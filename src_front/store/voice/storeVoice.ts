@@ -99,6 +99,25 @@ export const storeVoice = defineStore("voice", {
 					TriggerActionHandler.instance.execute(trigger);
 				},
 			);
+
+			/**
+			 * Init voicemod voice changer enabled/disabled event handler
+			 */
+			VoicemodWebSocket.instance.addEventListener(
+				VoicemodEvent.VOICE_CHANGER_STATE,
+				async (e: VoicemodEvent) => {
+					//Execute trigger
+					const trigger: TwitchatDataTypes.MessageVoicemodVoiceChangerStateData = {
+						id: Utils.getUUID(),
+						date: Date.now(),
+						type: TwitchatDataTypes.TwitchatMessageType.VOICEMOD_VOICE_CHANGER_STATE,
+						platform: "twitchat",
+						enabled: e.voiceChangerEnabled === true,
+						channel_id: StoreProxy.auth.twitch.user.id,
+					};
+					TriggerActionHandler.instance.execute(trigger);
+				},
+			);
 		},
 		setVoiceLang(value: string) {
 			this.voiceLang = value;

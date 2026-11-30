@@ -27,7 +27,6 @@ export default class VoicemodWebSocket extends EventDispatcher {
 
 	private static EVENT_VOICE_CHANGED_EVENT: string = "voiceLoadedEvent";
 	private static EVENT_VOICE_CHANGED_EVENT_V3: string = "voiceChangedEvent";
-	//Below events are captured but nothing is done with it so far
 	private static EVENT_VOICE_CHANGER_ON: string = "voiceChangerEnabledEvent";
 	private static EVENT_VOICE_CHANGER_OFF: string = "voiceChangerDisabledEvent";
 
@@ -54,6 +53,9 @@ export default class VoicemodWebSocket extends EventDispatcher {
 	private _voiceIdToImage: { [key: string]: string } = {};
 	private _hearMyselfState: boolean = false;
 	private _voiceChangerState: boolean = false;
+	//false until the voice changer state is received after connecting, so
+	//that initial state isn't mistaken for an actual state change
+	private _voiceChangerStateKnown: boolean = false;
 	private _connectAttempts: number = 0;
 	private _connectPromise!: Promise<void>;
 
@@ -423,6 +425,7 @@ export default class VoicemodWebSocket extends EventDispatcher {
 			//Request current "hear myself" state
 			this.send(VoicemodWebSocket.ACTION_GET_HEAR_MYSELF);
 			//Get current voice changer state
+			this._voiceChangerStateKnown = false;
 			this.send(VoicemodWebSocket.ACTION_GET_VOICE_CHANGER);
 			// this.send(VoicemodWebSocket.ACTION_GET_BITMAP, {voiceID:"nofx"});
 			return;
@@ -480,16 +483,20 @@ export default class VoicemodWebSocket extends EventDispatcher {
 				break;
 			}
 
+			case VoicemodWebSocket.ACTION_GET_VOICE_CHANGER:
 			case VoicemodWebSocket.ACTION_TOGGLE_VOICE_CHANGER: {
-				this._voiceChangerState = json.actionObject.value === true;
+				//Called when we request the status, when we change it, and
+				//when it's changed from Voicemod
+				const value = json.actionObject?.value;
+				if (typeof value === "boolean") this.onVoiceChangerState(value);
 				break;
 			}
 			case VoicemodWebSocket.EVENT_VOICE_CHANGER_ON: {
-				this._voiceChangerState = true;
+				this.onVoiceChangerState(true);
 				break;
 			}
 			case VoicemodWebSocket.EVENT_VOICE_CHANGER_OFF: {
-				this._voiceChangerState = false;
+				this.onVoiceChangerState(false);
 				break;
 			}
 
@@ -550,6 +557,21 @@ export default class VoicemodWebSocket extends EventDispatcher {
 		PublicAPI.instance.broadcast("ON_VOICEMOD_VOICE_CHANGE", { voiceId: voice.id });
 		this.dispatchEvent(
 			new VoicemodEvent(VoicemodEvent.VOICE_CHANGE, voice.id, voice.friendlyName),
+		);
+	}
+
+	/**
+	 * Called when receiving the voice changer state.
+	 * Dispatches a state change event only if the state actually changed.
+	 * The first state received after connecting is the initial state, not a change.
+	 */
+	private onVoiceChangerState(enabled: boolean): void {
+		const changed = this._voiceChangerStateKnown && this._voiceChangerState !== enabled;
+		this._voiceChangerState = enabled;
+		this._voiceChangerStateKnown = true;
+		if (!changed) return;
+		this.dispatchEvent(
+			new VoicemodEvent(VoicemodEvent.VOICE_CHANGER_STATE, undefined, undefined, enabled),
 		);
 	}
 }

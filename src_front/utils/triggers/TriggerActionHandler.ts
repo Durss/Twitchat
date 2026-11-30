@@ -646,6 +646,21 @@ export default class TriggerActionHandler {
 				break;
 			}
 
+			case TwitchatDataTypes.TwitchatMessageType.VOICEMOD_VOICE_CHANGER_STATE: {
+				const eventType = message.enabled
+					? TriggerTypes.VOICEMOD_VOICE_CHANGER_ON
+					: TriggerTypes.VOICEMOD_VOICE_CHANGER_OFF;
+				this.executeTriggersByType(
+					eventType,
+					message,
+					testMode,
+					undefined,
+					undefined,
+					forcedTriggerId,
+				);
+				break;
+			}
+
 			case TwitchatDataTypes.TwitchatMessageType.SHOUTOUT: {
 				if (message.received) {
 					this.executeTriggersByType(

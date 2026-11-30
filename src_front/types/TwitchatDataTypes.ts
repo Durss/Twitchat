@@ -5373,6 +5373,7 @@ export namespace TwitchatDataTypes {
 		COMMUNITY_BOOST_COMPLETE: "community_boost_complete",
 		OBS_PLAYBACK_STATE_UPDATE: "obs_playback_state_update",
 		OBS_WS_CONNECT_STATE_CHANGE: "obs_ws_connect_state_change",
+		VOICEMOD_VOICE_CHANGER_STATE: "voicemod_voice_changer_state",
 		MELDSTUDIO_TRACK_MUTE_CHANGE: "meldstudio_track_mute_change",
 		COMMUNITY_CHALLENGE_CONTRIBUTION: "community_challenge_contribution",
 		MELDSTUDIO_LAYER_VISIBILITY_CHANGE: "meldstudio_layer_visibility_change",
@@ -5521,6 +5522,7 @@ export namespace TwitchatDataTypes {
 		meldstudio_scene_change: false,
 		obs_playback_state_update: false,
 		obs_ws_connect_state_change: false,
+		voicemod_voice_changer_state: false,
 		meldstudio_track_mute_change: false,
 		community_challenge_contribution: true,
 		meldstudio_effect_visibility_change: false,
@@ -5604,6 +5606,7 @@ export namespace TwitchatDataTypes {
 		| MessageMusicAddedToQueueData
 		| MessageShoutoutData
 		| MessageVoicemodData
+		| MessageVoicemodVoiceChangerStateData
 		| MessageChatHighlightData
 		| MessageChatHighlightCloseData
 		| MessageConnectData
@@ -8039,6 +8042,17 @@ export namespace TwitchatDataTypes {
 		 * Sound name that got enabled
 		 */
 		soundName?: string;
+	}
+
+	/**
+	 * Represents a voicemod voice changer enabled state change
+	 */
+	export interface MessageVoicemodVoiceChangerStateData extends AbstractTwitchatMessage {
+		type: "voicemod_voice_changer_state";
+		/**
+		 * true if the voice changer got enabled, false if it got disabled
+		 */
+		enabled: boolean;
 	}
 
 	/**

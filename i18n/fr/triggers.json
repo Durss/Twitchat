@@ -998,7 +998,9 @@
 			"patreon": "Patreon",
 			"tiktok": "TikTok",
 			"twitch_charity": "Campagne caritative Twitch",
-			"streamloots": "Streamloots"
+			"streamloots": "Streamloots",
+			"voicemod": "Voicemod",
+			"stream": "Stream"
 		},
 		"placeholders": {
 			"trigger_name": "Nom du trigger actuel",
@@ -1666,6 +1668,14 @@
 			"VOICEMOD": {
 				"label": "Voicemod - changement de voix",
 				"description": "Actions à exécuter lorsqu'un nouveau filtre de voix est appliqué"
+			},
+			"VOICEMOD_VOICE_CHANGER_ON": {
+				"label": "Voicemod - changement de voix activé",
+				"description": "Actions à exécuter lorsque le changement de voix est activé sur Voicemod"
+			},
+			"VOICEMOD_VOICE_CHANGER_OFF": {
+				"label": "Voicemod - changement de voix désactivé",
+				"description": "Actions à exécuter lorsque le changement de voix est désactivé sur Voicemod"
 			},
 			"VOICEMOD_SOUND": {
 				"label": "Voicemod - lecture d'un son",
