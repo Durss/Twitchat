@@ -15,7 +15,7 @@
 					v-tooltip="t('chat.form.cmdsBt_aria')"
 					draggable="false"
 					icon="commands"
-					@click="emit('update:showCommands', true)"
+					@click="storeParams.openPanel('commands')"
 				/>
 
 				<VueDraggable
@@ -63,7 +63,7 @@
 					class="addPinBt"
 					icon="add"
 					v-tooltip="{ content: t('chat.form.addPinBt_aria') }"
-					@click="emit('update:showPins', true)"
+					@click="storeParams.openPanel('pins')"
 				/>
 			</div>
 
@@ -223,7 +223,7 @@
 				<ButtonNotification
 					:aria-label="t('chat.form.emoteBt_aria')"
 					icon="emote"
-					@click="emit('update:showEmotes', true)"
+					@click="storeParams.openPanel('emotes')"
 				/>
 
 				<transition name="blink">
@@ -237,7 +237,7 @@
 							onHidden: () => onHideTooltip('shoutout'),
 						}"
 						v-if="pendingShoutoutCount > 0"
-						@click="emit('update:showShoutout', true)"
+						@click="storeParams.openPanel('shoutout')"
 					/>
 				</transition>
 
@@ -485,7 +485,7 @@
 						v-if="creditsOverlayRunning"
 						:aria-label="t('chat.form.creditsBt_aria')"
 						v-tooltip="{ content: t('chat.form.creditsBt_aria') }"
-						@click="emit('update:showCredits', true)"
+						@click="storeParams.openPanel('credits')"
 						@click.ctrl="creditsOverlayRunning = false"
 					/>
 				</transition>
@@ -497,7 +497,7 @@
 						v-if="storeBingoGrid.gridList.filter((v) => v.enabled).length > 0"
 						:aria-label="t('chat.form.bingoGridBt_aria')"
 						v-tooltip="{ content: t('chat.form.bingoGridBt_aria') }"
-						@click="emit('update:showBingoGrid', true)"
+						@click="storeParams.openPanel('bingoGrid')"
 					/>
 				</transition>
 
@@ -524,7 +524,7 @@
 						:count="pinnedMessagesCount > 1 ? pinnedMessagesCount : undefined"
 						:aria-label="t('chat.form.pinBt_aria')"
 						v-tooltip="{ content: t('chat.form.pinBt_aria') }"
-						@click="emit('update:showPinnedMessage', true)"
+						@click="storeParams.openPanel('pinnedMessage')"
 					/>
 				</transition>
 
@@ -594,7 +594,7 @@
 					<ButtonNotification
 						:aria-label="t('chat.form.devmodeBt_aria')"
 						icon="debug"
-						@click="emit('update:showDevMenu', true)"
+						@click="storeParams.openPanel('devMenu')"
 						v-if="storeMain.devmode"
 					/>
 				</transition>
@@ -614,10 +614,10 @@
 					v-if="showGazaBtn"
 					v-tooltip="{
 						content: t('gaza.tooltip'),
-						showOnCreate: shouldShowTooltip('gaza'),
+						showOnCreate: false,
 						onHidden: () => onHideTooltip('gaza'),
 					}"
-					@click="emit('update:showGazaFunds', true)"
+					@click="storeParams.openPanel('gazaFunds')"
 					>🍉</ButtonNotification
 				>
 
@@ -773,11 +773,7 @@ import { VueDraggable } from "vue-draggable-plus";
 import GroqChannelAction from "./GroqChannelAction.vue";
 import TriggerUtils from "@/utils/TriggerUtils";
 import TriggerActionHandler from "@/utils/triggers/TriggerActionHandler";
-import type {
-	TriggerActionData,
-	TriggerData,
-	TriggerImportData,
-} from "@/types/TriggerActionDataTypes";
+import type { TriggerActionData, TriggerData } from "@/types/TriggerActionDataTypes";
 import SpotifyHelper from "@/utils/music/SpotifyHelper";
 import { useI18n } from "vue-i18n";
 import { useConfirm } from "@/composables/useConfirm";
@@ -813,20 +809,6 @@ import { storeBingo as useStoreBingo } from "@/store/bingo/storeBingo";
 import { storeExtension as useStoreExtension } from "@/store/extension/storeExtension";
 
 const emit = defineEmits<{
-	"update:showEmotes": [value: boolean];
-	"update:showCommands": [value: boolean];
-	"update:showRewards": [value: boolean];
-	"update:showDevMenu": [value: boolean];
-	"update:showShoutout": [value: boolean];
-	"update:showCredits": [value: boolean];
-	"update:showBingoGrid": [value: boolean];
-	"update:showPinnedMessage": [value: boolean];
-	"update:showQuiz": [value: boolean];
-	"update:showGroqHistory": [value: boolean];
-	"update:showGazaFunds": [value: boolean];
-	"update:showChatUsers": [value: boolean];
-	"update:showPins": [value: boolean];
-	"update:showSettingsImport": [data: TriggerImportData];
 	setCurrentNotification: [type: TwitchatDataTypes.NotificationTypes];
 }>();
 
@@ -1488,7 +1470,7 @@ async function sendMessage(event?: KeyboardEvent): Promise<void> {
 				false,
 			);
 			if (result.json.success) {
-				emit("update:showSettingsImport", result.json.data);
+				storeParams.openSettingsImport(result.json.data);
 			} else {
 				error.value = true;
 			}
@@ -1826,9 +1808,8 @@ function onClickMenuItem(entry: (typeof pinnedMenuItems.value)[number]): void {
 			};
 			void TriggerActionHandler.instance.executeTrigger(trigger, messageData, false);
 		}
-	} else if (item.modelValueName) {
-		// @ts-expect-error cannot dynamicaly type emit calls
-		emit(`update:${item.modelValueName}`, true);
+	} else if (item.panelId) {
+		storeParams.openPanel(item.panelId);
 	}
 }
 
@@ -1874,7 +1855,7 @@ function getPinnedMenuItemFromId(
 			label: triggerInfo.label,
 			isModal: false,
 			modalId: "",
-			modelValueName: "",
+			panelId: "",
 		};
 	}
 	return TwitchatDataTypes.PinnableMenuItems.find((v) => v.id == id)!;

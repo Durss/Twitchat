@@ -62,6 +62,20 @@ export namespace TwitchatDataTypes {
 		| "groqHistory"
 		| "quizForm";
 
+	export type PanelTypes =
+		| ""
+		| "emotes"
+		| "rewards"
+		| "commands"
+		| "chatUsers"
+		| "shoutout"
+		| "devMenu"
+		| "credits"
+		| "bingoGrid"
+		| "pinnedMessage"
+		| "pins"
+		| "gazaFunds";
+
 	export type NotificationTypes =
 		| ""
 		| "raffle"
@@ -5090,21 +5104,7 @@ export namespace TwitchatDataTypes {
 		isModal: boolean;
 		icon: string;
 		modalId: TwitchatDataTypes.ModalTypes | "";
-		modelValueName:
-			| ""
-			| "howEmotes"
-			| "showCommands"
-			| "showRewards"
-			| "showDevMenu"
-			| "showShoutout"
-			| "showCredits"
-			| "showBingoGrid"
-			| "showQuiz"
-			| "showGroqHistory"
-			| "showGazaFunds"
-			| "showChatUsers"
-			| "showPins"
-			| "showSettingsImport";
+		panelId: TwitchatDataTypes.PanelTypes;
 		labelKey: string;
 		label?: string;
 	}[] = [
@@ -5113,7 +5113,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "poll",
 			modalId: "poll",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.poll",
 		},
 		{
@@ -5121,7 +5121,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "chatPoll",
 			modalId: "chatPoll",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.chatPoll",
 		},
 		{
@@ -5129,7 +5129,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "prediction",
 			modalId: "pred",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.prediction",
 		},
 		{
@@ -5137,7 +5137,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "ticket",
 			modalId: "raffle",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.raffle",
 		},
 		{
@@ -5145,7 +5145,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "bingo",
 			modalId: "bingo",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.bingo",
 		},
 		{
@@ -5153,7 +5153,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "bingo_grid",
 			modalId: "bingo_grid",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.bingo_grid",
 		},
 		{
@@ -5161,7 +5161,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "quiz",
 			modalId: "quizForm",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.quiz",
 		},
 		{
@@ -5169,7 +5169,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "qna",
 			modalId: "qnaForm",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.qna",
 		},
 		{
@@ -5177,7 +5177,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "chatSugg",
 			modalId: "chatsuggForm",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.suggestions",
 		},
 		{
@@ -5185,7 +5185,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "timer",
 			modalId: "timer",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.timer",
 		},
 		{
@@ -5193,7 +5193,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "info",
 			modalId: "streamInfo",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.info",
 		},
 		{
@@ -5201,7 +5201,7 @@ export namespace TwitchatDataTypes {
 			isModal: true,
 			icon: "extension",
 			modalId: "extensions",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.extensions",
 		},
 		{
@@ -5209,7 +5209,7 @@ export namespace TwitchatDataTypes {
 			isModal: false,
 			icon: "clearChat",
 			modalId: "",
-			modelValueName: "",
+			panelId: "",
 			labelKey: "cmdmenu.chat",
 		},
 		{
@@ -5217,7 +5217,7 @@ export namespace TwitchatDataTypes {
 			isModal: false,
 			icon: "user",
 			modalId: "",
-			modelValueName: "showChatUsers",
+			panelId: "chatUsers",
 			labelKey: "cmdmenu.chatters",
 		},
 		{
@@ -5225,7 +5225,7 @@ export namespace TwitchatDataTypes {
 			isModal: false,
 			icon: "channelPoints",
 			modalId: "",
-			modelValueName: "showRewards",
+			panelId: "rewards",
 			labelKey: "cmdmenu.rewards",
 		},
 	];

@@ -20,6 +20,7 @@ import type {
 	TriggerActionTypes,
 	TriggerCallStack,
 	TriggerData,
+	TriggerImportData,
 	TriggerTreeItemData,
 } from "@/types/TriggerActionDataTypes";
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
@@ -1337,6 +1338,14 @@ export interface IParamsState {
 	 */
 	currentModal: TwitchatDataTypes.ModalTypes;
 	/**
+	 * Current panel opened above the chat form
+	 */
+	currentPanel: TwitchatDataTypes.PanelTypes;
+	/**
+	 * Settings preset to import. Opens the import form when not null.
+	 */
+	importedSettings: TriggerImportData | null;
+	/**
 	 * Defines if the changelog is opened.
 	 * It's handled apart from the "currentModal" system so opening
 	 * any other modal doesn't discard it.
@@ -1462,6 +1471,29 @@ export interface IParamsActions {
 	 * Closes currently opened modal
 	 */
 	closeModal(): void;
+	/**
+	 * Open the specified panel above the chat form.
+	 * Replaces any panel currently opened.
+	 * @param panel
+	 * @param toggle close the panel if it's already opened
+	 */
+	openPanel(panel: TwitchatDataTypes.PanelTypes, toggle?: boolean): void;
+	/**
+	 * Closes the opened panel.
+	 * If a panel is specified, only closes it if it's the one currently opened.
+	 * Avoids closing a panel that replaced it in the meantime.
+	 * @param panel
+	 */
+	closePanel(panel?: TwitchatDataTypes.PanelTypes): void;
+	/**
+	 * Opens the settings import form with the given preset
+	 * @param data
+	 */
+	openSettingsImport(data: TriggerImportData): void;
+	/**
+	 * Closes the settings import form
+	 */
+	closeSettingsImport(): void;
 	/**
 	 * Open the changelog.
 	 * Lives outside of the "openModal()" system so it isn't discarded
