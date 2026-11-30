@@ -420,13 +420,6 @@ const menuEntries: MenuEntry[] = [
 		newflag: { date: 0, id: "params_connexion_2" },
 	},
 	{
-		pinned: false,
-		icon: "broadcast",
-		page: TwitchatDataTypes.ParameterPages.TRIGGERS,
-		labelKey: "params.categories.triggers",
-		newflag: { date: 0, id: "paramsparams_triggers_3" },
-	},
-	{
 		pinned: true,
 		icon: "chatCommand",
 		page: TwitchatDataTypes.ParameterPages.CHAT_COMMANDS,
@@ -434,41 +427,23 @@ const menuEntries: MenuEntry[] = [
 		newflag: { date: Config.instance.NEW_FLAGS_DATE_V17, id: "params_chatcommands" },
 	},
 	{
-		pinned: false,
-		icon: "placeholder",
-		page: TwitchatDataTypes.ParameterPages.VALUES,
-		labelKey: "params.categories.values",
-		newflag: { date: 0, id: "paramsparams_values" },
+		pinned: true,
+		icon: "broadcast",
+		page: TwitchatDataTypes.ParameterPages.TRIGGERS,
+		labelKey: "params.categories.triggers",
+		newflag: { date: 0, id: "paramsparams_triggers_3" },
 	},
 	{
 		pinned: true,
-		icon: "count",
-		page: TwitchatDataTypes.ParameterPages.COUNTERS,
-		labelKey: "params.categories.counters",
-	},
-	{
-		pinned: false,
 		icon: "tts",
 		page: TwitchatDataTypes.ParameterPages.TTS,
 		labelKey: "params.categories.tts",
 	},
 	{
-		pinned: false,
+		pinned: true,
 		icon: "emergency",
 		page: TwitchatDataTypes.ParameterPages.EMERGENCY,
 		labelKey: "params.categories.emergency",
-	},
-	{
-		pinned: false,
-		icon: "mod",
-		page: TwitchatDataTypes.ParameterPages.AUTOMOD,
-		labelKey: "params.categories.automod",
-	},
-	{
-		pinned: false,
-		icon: "voice",
-		page: TwitchatDataTypes.ParameterPages.VOICE,
-		labelKey: "params.categories.voice",
 	},
 	{
 		pinned: true,
@@ -478,23 +453,48 @@ const menuEntries: MenuEntry[] = [
 	},
 	{
 		pinned: false,
-		icon: "info",
-		page: TwitchatDataTypes.ParameterPages.ABOUT,
-		labelKey: "params.categories.about",
-		newflag: { date: 0, id: "params_about" },
-	},
-	{
-		pinned: false,
 		icon: "timer",
 		page: TwitchatDataTypes.ParameterPages.TIMERS,
 		labelKey: "params.categories.timers",
 		newflag: { date: 0, id: "params_timers" },
 	},
 	{
-		pinned: true,
+		pinned: false,
+		icon: "placeholder",
+		page: TwitchatDataTypes.ParameterPages.VALUES,
+		labelKey: "params.categories.values",
+		newflag: { date: 0, id: "paramsparams_values" },
+	},
+	{
+		pinned: false,
+		icon: "count",
+		page: TwitchatDataTypes.ParameterPages.COUNTERS,
+		labelKey: "params.categories.counters",
+	},
+	{
+		pinned: false,
+		icon: "mod",
+		page: TwitchatDataTypes.ParameterPages.AUTOMOD,
+		labelKey: "params.categories.automod",
+	},
+	{
+		pinned: false,
 		icon: "save",
 		page: TwitchatDataTypes.ParameterPages.EXPORTER,
 		labelKey: "params.categories.exporter",
+	},
+	{
+		pinned: false,
+		icon: "voice",
+		page: TwitchatDataTypes.ParameterPages.VOICE,
+		labelKey: "params.categories.voice",
+	},
+	{
+		pinned: false,
+		icon: "info",
+		page: TwitchatDataTypes.ParameterPages.ABOUT,
+		labelKey: "params.categories.about",
+		newflag: { date: 0, id: "params_about" },
 	},
 ];
 
@@ -526,40 +526,28 @@ const searchMenuItem = computed(() => {
 	);
 });
 
-onBeforeMount(async () => {
+onBeforeMount(() => {
 	showCTA.value = DataStore.get(DataStore.PARAMS_SECTIONS_CTA) !== "true";
 
-	const sectionsJSON = DataStore.get(DataStore.PARAMS_SECTIONS);
-	if (sectionsJSON) {
-		const sections = JSON.parse(sectionsJSON);
-		if (!Array.isArray(sections)) return;
-		//Sort entries and set pinned states
-		for (let i = 0; i < sections.length; i++) {
-			const item = sections[i];
-			const entry = menuEntries.find((v) => v.page == item.id);
-			if (!entry) continue;
-			entry.pinned = item.pinned;
-			if (entry.pinned) {
-				pinnedMenuEntries.value.push(entry);
-			} else {
-				unpinnedMenuEntries.value.push(entry);
-			}
-		}
-	}
+	//Custom order and pinned states, saved when the user drags sections around
+	let saved: RawMenuEntry[] = [];
+	try {
+		const json = JSON.parse(DataStore.get(DataStore.PARAMS_SECTIONS) || "[]");
+		if (Array.isArray(json)) saved = json;
+	} catch {}
+	const savedIndex = (entry: MenuEntry) => saved.findIndex((v) => v.id == entry.page);
+	const isPinned = (entry: MenuEntry) =>
+		saved.find((v) => v.id == entry.page)?.pinned ?? entry.pinned;
 
-	//Check if any entry from the "menuEntries" is missing from the final
-	//list. Add them to the beginning if so.
-	for (const item of menuEntries) {
-		if (pinnedMenuEntries.value.findIndex((v) => v.page == item.page) > -1) continue;
-		if (unpinnedMenuEntries.value.findIndex((v) => v.page == item.page) > -1) continue;
-		//Missing item, add it to the top
-		if (item.pinned) {
-			pinnedMenuEntries.value.unshift(item);
-		} else {
-			unpinnedMenuEntries.value.unshift(item);
-			newFlagMoreParams.value = item.newflag ?? null;
-		}
-	}
+	//Sections missing from the saved layout (all of them for a new user, newly
+	//added ones otherwise) get index -1 so they go on top in declaration order
+	const sorted = [...menuEntries].sort((a, b) => savedIndex(a) - savedIndex(b));
+	pinnedMenuEntries.value = sorted.filter((v) => isPinned(v));
+	unpinnedMenuEntries.value = sorted.filter((v) => !isPinned(v));
+
+	//Flag the "more params" toggle if a new section landed in it
+	newFlagMoreParams.value =
+		unpinnedMenuEntries.value.find((v) => savedIndex(v) == -1 && v.newflag)?.newflag ?? null;
 });
 
 onMounted(async () => {
