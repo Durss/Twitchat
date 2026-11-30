@@ -7,7 +7,7 @@ import type { ObjectDirective } from "vue";
 export interface NewFlagParams {
 	/**
 	 * Date (timestamp in ms) at which the item has been flagged as new.
-	 * Use 0 to flag it forever until user clicks it.
+	 * Use 0 to to disable.
 	 */
 	date: number;
 	/**
