@@ -361,7 +361,7 @@ export const storeMain = defineStore("main", {
 					} else //Show "right click message" hint
 					if (!DataStore.get(DataStore.TWITCHAT_RIGHT_CLICK_HINT_PROMPT)) {
 						window.setTimeout(() => {
-							sChat.sendRightClickHint();
+							void sChat.sendRightClickHint();
 						}, 5000);
 					} else {
 						//Hot fix to make sure new changelog highlights are displayed properly

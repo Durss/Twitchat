@@ -881,7 +881,7 @@ export interface IChatActions {
 	/**
 	 * Sends the "hey try to right click here" message
 	 */
-	sendRightClickHint(): void;
+	sendRightClickHint(): Promise<void>;
 	/**
 	 * Add a message to the chat history
 	 * @param message

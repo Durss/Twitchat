@@ -16,15 +16,25 @@
 			</div>
 		</div>
 
-		<div class="loader" v-else-if="filteredUsers.length == 0">
+		<div class="loader" v-else-if="!ready">
 			<Icon class="loader" name="loader" />
 			<p>{{ t("global.loading") }}</p>
 		</div>
 
-		<div class="list search" v-if="filteredUsers.length > 0 && filter">
+		<div class="list search" v-if="showLists && filter">
+			<div class="loadingChannelEmotes" v-if="loadingChannelEmotes">
+				<Icon name="loader" />
+				<span>{{ t("global.loading_channel_emotes") }}</span>
+			</div>
 			<div class="item">
 				<div class="emotes">
-					<div v-if="filteredEmotes.length == 0 && filteredEmojis.length == 0">
+					<div
+						v-if="
+							filteredEmotes.length == 0 &&
+							filteredEmojis.length == 0 &&
+							!loadingChannelEmotes
+						"
+					>
 						{{ t("global.no_result") }}
 					</div>
 					<img
@@ -62,7 +72,11 @@
 			</div>
 		</div>
 
-		<div ref="listEl" class="list" v-if="filteredUsers.length > 0 && !filter">
+		<div ref="listEl" class="list" v-if="showLists && !filter">
+			<div class="loadingChannelEmotes" v-if="loadingChannelEmotes">
+				<Icon name="loader" />
+				<span>{{ t("global.loading_channel_emotes") }}</span>
+			</div>
 			<div
 				class="userEtry"
 				v-for="u in filteredUsers"
@@ -137,7 +151,15 @@
 			</div>
 		</div>
 
-		<div class="card-item userList" v-if="filteredUsers.length > 0 && !filter">
+		<div class="card-item userList" v-if="showLists && !filter">
+			<TTButton
+				class="user"
+				v-if="loadingChannelEmotes"
+				v-tooltip="t('global.loading_channel_emotes')"
+				@click="listEl?.scrollTo({ top: 0 })"
+			>
+				<Icon name="loader" class="avatar" />
+			</TTButton>
 			<TTButton
 				class="user"
 				v-for="u in filteredUsers"
@@ -162,7 +184,7 @@
 		>
 
 		<input
-			v-if="filteredUsers.length > 0"
+			v-if="showLists"
 			type="text"
 			v-autofocus
 			v-model="filter"
@@ -236,6 +258,10 @@ const users = ref<{ user: TwitchatDataTypes.TwitchatUser; emotes: TwitchatDataTy
 );
 const filter = ref("");
 const youtubeEmotes = ref<TwitchatDataTypes.Emote[]>([]);
+//True once a first list is built, even if channels emotes are still loading
+const ready = ref(false);
+const loadingChannelEmotes = ref(false);
+let disposed = false;
 const visibleSections = reactive(new Set<string>());
 
 const EMOJI_CHUNK_SIZE = 40;
@@ -256,6 +282,10 @@ const classes = computed(() => {
 		"blured-background-window": props.popoutMode === false,
 		popout: props.popoutMode,
 	};
+});
+
+const showLists = computed(() => {
+	return ready.value && sStream.currentChatChannel.platform != "youtube";
 });
 
 const canListUserEmotes = computed(() => {
@@ -520,6 +550,158 @@ function onClick(e: MouseEvent): void {
 	}
 }
 
+/**
+ * Groups emotes by owner and adds BTTV/7TV/FFZ sets
+ */
+async function buildSets(
+	emoteList: TwitchatDataTypes.Emote[],
+): Promise<{ user: TwitchatDataTypes.TwitchatUser; emotes: TwitchatDataTypes.Emote[] }[]> {
+	//Copy it, source list may be filled while we're waiting for users info
+	const emotes = emoteList.concat();
+	//Get unique owner IDs
+	const ownerIds = [...new Set(emotes.map((v) => v.owner!.id))]
+		//Remove users with wrong IDs (like "twitch") and the fake "global" user
+		.filter((id) => id !== "0" && parseInt(id).toString() === id);
+	//Load all users details to get their names
+	const tmpList = await TwitchUtils.getUserInfo(ownerIds);
+	const userList: TwitchatDataTypes.TwitchatUser[] = [];
+
+	for (const u of tmpList) {
+		const user = sUsers.getUserFrom("twitch", undefined, u.id, u.login, u.display_name);
+		user.avatarPath = u.profile_image_url;
+		userList.push(user);
+	}
+
+	//Sort them by name
+	userList.sort((a, b) => (a.displayName > b.displayName ? 1 : -1));
+	//Bring self to top
+	userList.sort((a) => (a.id === StoreProxy.auth.twitch.user.id ? -1 : 0));
+	//Build a fast access object to know the index of a user from their ID.
+	const uidToIndex: { [key: string]: number } = {};
+	for (let i = 0; i < userList.length; i++) {
+		uidToIndex[userList[i]!.id] = i;
+	}
+
+	//Add global emotes
+	uidToIndex["0"] = userList.length;
+	userList.push({
+		platform: "twitch",
+		login: "global",
+		displayName: "Global",
+		displayNameOriginal: "Global",
+		avatarPath: getAsset("icons/twitch.svg"),
+		id: "0",
+		is_affiliate: false,
+		is_partner: false,
+		is_tracked: false,
+		is_blocked: false,
+		pronouns: false,
+		pronounsLabel: false,
+		pronounsTooltip: false,
+		channelInfo: {},
+		is_bot: false,
+	});
+
+	//Build emotes list for each sorted user
+	const sets: {
+		user: TwitchatDataTypes.TwitchatUser;
+		emotes: TwitchatDataTypes.Emote[];
+	}[] = [];
+	for (const e of emotes) {
+		const index = uidToIndex[e.owner!.id]!;
+		if (!sets[index]) {
+			sets[index] = {
+				user: userList.find((v) => v.id == e.owner!.id)!,
+				emotes: [],
+			};
+		}
+		sets[index].emotes.push(e);
+	}
+
+	if (sParams.appearance.bttvEmotes.value === true) {
+		//Add BTTV emotes
+		sets.push({
+			user: {
+				platform: "twitch",
+				login: "BTTV",
+				displayName: "BTTV",
+				displayNameOriginal: "BTTV",
+				avatarPath: getAsset("icons/emote.svg"),
+				id: "1",
+				is_affiliate: false,
+				is_partner: false,
+				is_tracked: false,
+				is_blocked: false,
+				pronouns: false,
+				pronounsLabel: false,
+				pronounsTooltip: false,
+				channelInfo: {},
+				is_bot: true,
+			},
+			emotes: BTTVUtils.instance.emotes,
+		});
+	}
+
+	if (sParams.appearance.sevenTVEmotes.value === true) {
+		//Add 7TV emotes
+		sets.push({
+			user: {
+				platform: "twitch",
+				login: "7TV",
+				displayName: "7TV",
+				displayNameOriginal: "7TV",
+				avatarPath: getAsset("icons/emote.svg"),
+				id: "2",
+				is_affiliate: false,
+				is_partner: false,
+				is_tracked: false,
+				is_blocked: false,
+				pronouns: false,
+				pronounsLabel: false,
+				pronounsTooltip: false,
+				channelInfo: {},
+				is_bot: true,
+			},
+			emotes: SevenTVUtils.instance.emotes,
+		});
+	}
+
+	if (sParams.appearance.ffzEmotes.value === true) {
+		//Add FFZ emotes
+		sets.push({
+			user: {
+				platform: "twitch",
+				login: "FFZ",
+				displayName: "FFZ",
+				displayNameOriginal: "FFZ",
+				avatarPath: getAsset("icons/emote.svg"),
+				id: "3",
+				is_affiliate: false,
+				is_partner: false,
+				is_tracked: false,
+				is_blocked: false,
+				pronouns: false,
+				pronounsLabel: false,
+				pronounsTooltip: false,
+				channelInfo: {},
+				is_bot: true,
+			},
+			emotes: FFZUtils.instance.emotes,
+		});
+	}
+	return sets;
+}
+
+/**
+ * Builds the full emote list and caches it
+ */
+async function buildFullList(): Promise<void> {
+	const sets = await buildSets(await TwitchUtils.getEmotes());
+	//Save it to storage to avoid loading everything back again
+	sChat.setEmoteSelectorCache(sets);
+	users.value = sets;
+}
+
 onMounted(async () => {
 	clickHandler = (e: MouseEvent) => onClick(e);
 	document.addEventListener("mousedown", clickHandler);
@@ -545,147 +727,6 @@ onMounted(async () => {
 		youtubeEmotes.value = reactive(res);
 	});
 
-	if (Object.keys(sChat.emoteSelectorCache).length > 0) {
-		users.value = sChat.emoteSelectorCache;
-	} else {
-		const emotes = await TwitchUtils.getEmotes();
-		//Get unique owner IDs
-		const ownerIds = [...new Set(emotes.map((v) => v.owner!.id))]
-			//Remove users with wrong IDs (like "twitch")
-			.filter((id) => parseInt(id).toString() === id);
-		//Load all users details to get their names
-		const tmpList = await TwitchUtils.getUserInfo(ownerIds);
-		const userList: TwitchatDataTypes.TwitchatUser[] = [];
-
-		for (const u of tmpList) {
-			const user = sUsers.getUserFrom("twitch", undefined, u.id, u.login, u.display_name);
-			user.avatarPath = u.profile_image_url;
-			userList.push(user);
-		}
-
-		//Sort them by name
-		userList.sort((a, b) => (a.displayName > b.displayName ? 1 : -1));
-		//Bring self to top
-		userList.sort((a) => (a.id === StoreProxy.auth.twitch.user.id ? -1 : 0));
-		//Build a fast access object to know the index of a user from their ID.
-		const uidToIndex: { [key: string]: number } = {};
-		for (let i = 0; i < userList.length; i++) {
-			uidToIndex[userList[i]!.id] = i;
-		}
-
-		//Add global emotes
-		uidToIndex["0"] = userList.length;
-		userList.push({
-			platform: "twitch",
-			login: "global",
-			displayName: "Global",
-			displayNameOriginal: "Global",
-			avatarPath: getAsset("icons/twitch.svg"),
-			id: "0",
-			is_affiliate: false,
-			is_partner: false,
-			is_tracked: false,
-			is_blocked: false,
-			pronouns: false,
-			pronounsLabel: false,
-			pronounsTooltip: false,
-			channelInfo: {},
-			is_bot: false,
-		});
-
-		//Build emotes list for each sorted user
-		const sets: {
-			user: TwitchatDataTypes.TwitchatUser;
-			emotes: TwitchatDataTypes.Emote[];
-		}[] = [];
-		for (const e of emotes) {
-			const index = uidToIndex[e.owner!.id]!;
-			if (!sets[index]) {
-				sets[index] = {
-					user: userList.find((v) => v.id == e.owner!.id)!,
-					emotes: [],
-				};
-			}
-			sets[index].emotes.push(e);
-		}
-
-		if (sParams.appearance.bttvEmotes.value === true) {
-			//Add BTTV emotes
-			sets.push({
-				user: {
-					platform: "twitch",
-					login: "BTTV",
-					displayName: "BTTV",
-					displayNameOriginal: "BTTV",
-					avatarPath: getAsset("icons/emote.svg"),
-					id: "1",
-					is_affiliate: false,
-					is_partner: false,
-					is_tracked: false,
-					is_blocked: false,
-					pronouns: false,
-					pronounsLabel: false,
-					pronounsTooltip: false,
-					channelInfo: {},
-					is_bot: true,
-				},
-				emotes: BTTVUtils.instance.emotes,
-			});
-		}
-
-		if (sParams.appearance.sevenTVEmotes.value === true) {
-			//Add 7TV emotes
-			sets.push({
-				user: {
-					platform: "twitch",
-					login: "7TV",
-					displayName: "7TV",
-					displayNameOriginal: "7TV",
-					avatarPath: getAsset("icons/emote.svg"),
-					id: "2",
-					is_affiliate: false,
-					is_partner: false,
-					is_tracked: false,
-					is_blocked: false,
-					pronouns: false,
-					pronounsLabel: false,
-					pronounsTooltip: false,
-					channelInfo: {},
-					is_bot: true,
-				},
-				emotes: SevenTVUtils.instance.emotes,
-			});
-		}
-
-		if (sParams.appearance.ffzEmotes.value === true) {
-			//Add FFZ emotes
-			sets.push({
-				user: {
-					platform: "twitch",
-					login: "FFZ",
-					displayName: "FFZ",
-					displayNameOriginal: "FFZ",
-					avatarPath: getAsset("icons/emote.svg"),
-					id: "3",
-					is_affiliate: false,
-					is_partner: false,
-					is_tracked: false,
-					is_blocked: false,
-					pronouns: false,
-					pronounsLabel: false,
-					pronounsTooltip: false,
-					channelInfo: {},
-					is_bot: true,
-				},
-				emotes: FFZUtils.instance.emotes,
-			});
-		}
-
-		//Save it to storage to avoid loading everything back again
-		sChat.setEmoteSelectorCache(sets);
-		users.value = sets;
-	}
-
 	Database.instance.getAllEmojiShortcodes().then((data) => {
 		const dedupe = new Set<string>();
 		for (const emoji of data) {
@@ -697,6 +738,27 @@ onMounted(async () => {
 		dedupe.clear();
 	});
 
+	if (Object.keys(sChat.emoteSelectorCache).length > 0) {
+		users.value = sChat.emoteSelectorCache;
+	} else {
+		await TwitchUtils.loadGlobalEmotes(); // resolves instantly if already loaded
+		if (TwitchUtils.emotesLoaded) {
+			await buildFullList();
+		} else {
+			//Show global emotes right away, channels emotes are added once loaded
+			loadingChannelEmotes.value = true;
+			users.value = await buildSets(TwitchUtils.emotesCache);
+			void buildFullList().then(async () => {
+				loadingChannelEmotes.value = false;
+				if (disposed) return;
+				await nextTick();
+				scheduleVisibleSectionsUpdate();
+				emit("onLoad");
+			});
+		}
+	}
+	ready.value = true;
+
 	await nextTick();
 	open();
 	setupVirtualScroll();
@@ -705,6 +767,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+	disposed = true;
 	teardownVirtualScroll();
 	document.removeEventListener("mousedown", clickHandler);
 });
@@ -775,6 +838,23 @@ onBeforeUnmount(() => {
 		gap: 0.5em;
 		flex-shrink: 1;
 		color: var(--color-text);
+
+		.loadingChannelEmotes {
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			justify-content: center;
+			gap: 0.5em;
+			padding: 0.5em;
+			border-radius: 2em;
+			font-style: italic;
+			background-color: var(--background-color-fader);
+			.icon {
+				width: 1.25em;
+				height: 1.25em;
+				flex-shrink: 0;
+			}
+		}
 
 		.sticky {
 			top: 0;

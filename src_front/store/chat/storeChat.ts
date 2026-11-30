@@ -1345,7 +1345,9 @@ export const storeChat = defineStore("chat", {
 			});
 		},
 
-		sendRightClickHint(): void {
+		async sendRightClickHint(): Promise<void> {
+			// this message uses global emotes, wait for them to be loaded
+			await TwitchUtils.loadGlobalEmotes();
 			void StoreProxy.debug.simulateMessage<TwitchatDataTypes.MessageChatData>(
 				TwitchatDataTypes.TwitchatMessageType.MESSAGE,
 				(message) => {
