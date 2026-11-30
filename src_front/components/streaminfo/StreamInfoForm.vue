@@ -94,6 +94,13 @@
 					v-if="!presetEditing"
 				/>
 
+				<ParamItem
+					class="card-item save"
+					:paramData="param_namePreset"
+					v-model="param_namePreset.value"
+					v-else
+				/>
+
 				<div class="actions">
 					<TTButton
 						class="submitBt"
@@ -191,7 +198,10 @@ async function updateStreamInfo(): Promise<void> {
 	saving.value = true;
 	if (param_savePreset.value.value === true || presetEditing.value) {
 		const preset: TwitchatDataTypes.StreamInfoPreset = {
-			name: presetEditing.value?.name?.substring(0, 50) ?? param_namePreset.value.value,
+			name: (param_namePreset.value.value.trim() || presetEditing.value?.name || "").substring(
+				0,
+				50,
+			),
 			id: Utils.getUUID(),
 			title: title.value,
 		};
@@ -232,6 +242,7 @@ async function updateStreamInfo(): Promise<void> {
 		}
 	} else {
 		presetEditing.value = null;
+		param_namePreset.value.value = "";
 		forceOpenForm.value = false;
 	}
 	saving.value = false;
@@ -240,6 +251,7 @@ async function updateStreamInfo(): Promise<void> {
 
 function cancelPresetEdit(): void {
 	presetEditing.value = null;
+	param_namePreset.value.value = "";
 	forceOpenForm.value = false;
 }
 
@@ -263,6 +275,7 @@ async function editPreset(p: TwitchatDataTypes.StreamInfoPreset): Promise<void> 
 	loading.value = true;
 	forceOpenForm.value = true;
 	presetEditing.value = p;
+	param_namePreset.value.value = p.name;
 
 	try {
 		title.value = p.title;
