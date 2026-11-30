@@ -40,6 +40,7 @@ export default class TwitchUtils {
 	private static loadingChannelEmotes: { [uid: string]: boolean } = {};
 	private static loadingChannelEmotesPromise: { [uid: string]: Promise<void> } = {};
 	private static loadedChannelEmotes: { [uid: string]: boolean } = {};
+	private static globalEmotesPromise: Promise<void> | null = null;
 	private static requestScopesCallback: (scopes: TwitchScopesString[]) => void;
 	private static refreshTokenCallback: () => Promise<false | TwitchDataTypes.AuthTokenResult>;
 	private static userInfoCache = new Map<string, TwitchDataTypes.UserInfo>();
@@ -58,7 +59,7 @@ export default class TwitchUtils {
 	 * Gets if emotes are loaded
 	 */
 	public static get emotesLoaded(): boolean {
-		return this.emotesCache.length > 0;
+		return this.loadedChannelEmotes[this.uid] === true;
 	}
 
 	/**
@@ -688,8 +689,34 @@ export default class TwitchUtils {
 	 * Get the emotes list
 	 */
 	public static async getEmotes(): Promise<TwitchatDataTypes.Emote[]> {
-		if (this.emotesCache.length === 0) await this.loadEmoteSets(this.uid);
+		await this.loadEmoteSets(this.uid);
 		return this.emotesCache;
+	}
+
+	/**
+	 * Loads Twitch global emotes.
+	 * Shared by all channels and loaded only once.
+	 * Never rejects. On failure, a later call will try again.
+	 */
+	public static loadGlobalEmotes(): Promise<void> {
+		if (this.globalEmotesPromise) return this.globalEmotesPromise;
+
+		this.globalEmotesPromise = (async () => {
+			try {
+				const url = new URL(Config.instance.TWITCH_API_PATH + "chat/emotes/set");
+				url.searchParams.append("emote_set_id", "0");
+				const res = await this.callApi(url, { method: "GET" });
+				if (res.status == 200) {
+					const json: { data: TwitchDataTypes.Emote[] } = await res.json();
+					this.registerEmotes(json.data, this.uid, false);
+					return;
+				}
+			} catch (error) {
+				console.log(error);
+			}
+			this.globalEmotesPromise = null;
+		})();
+		return this.globalEmotesPromise;
 	}
 
 	/**
@@ -708,16 +735,8 @@ export default class TwitchUtils {
 			void (async () => {
 				let emotesTwitch: TwitchDataTypes.Emote[] = [];
 				if (!staticEmotes) {
-					//Twitch global emotes
-					const url = new URL(Config.instance.TWITCH_API_PATH + "chat/emotes/set");
-					url.searchParams.append("emote_set_id", "0");
-					const res = await this.callApi(url, { method: "GET" });
-					const json = await res.json();
-					if (res.status == 200) {
-						emotesTwitch = emotesTwitch.concat(json.data);
-					} else {
-						throw json;
-					}
+					//Twitch global emotes, registered right away
+					await this.loadGlobalEmotes();
 
 					if (this.hasScopes([TwitchScopes.READ_EMOTES])) {
 						let userEmotes = await this.getUserEmotes(channelId);
@@ -741,79 +760,90 @@ export default class TwitchUtils {
 					emotesTwitch.push(...staticEmotes);
 				}
 
-				const uid2User: { [key: string]: TwitchatDataTypes.TwitchatUser } = {}; //Avoid spamming user store
-
-				//Convert to twitchat's format
-				emotesTwitch
-					.filter((emote) => emote.owner_id != "twitch") //remove lots of useless emotes like ":p", ":o", ":-)", etc..
-					.filter((emote) => this.emotesCacheHashmap[emote.name] === undefined) //remove already registered emotes
-					.map((e: TwitchDataTypes.Emote): TwitchatDataTypes.Emote => {
-						//Extract latest format available.
-						//Should be either "static" or "animated" but doing it this way will load
-						//any potential new kind of emote in the future.
-						const flag = e.format[e.format.length - 1] ?? "static";
-						let owner!: TwitchatDataTypes.TwitchatUser;
-						if (e.owner_id == "0") {
-							//Create a fake user for the "global" emotes.
-							//They are linked to the twitch user "0" which does
-							//not exists.
-							owner = {
-								id: "0",
-								platform: "twitch",
-								displayName: "Global",
-								displayNameOriginal: "Global",
-								login: "Global",
-								is_affiliate: false,
-								is_partner: false,
-								is_tracked: false,
-								is_blocked: false,
-								pronouns: false,
-								is_bot: true,
-								pronounsLabel: "",
-								pronounsTooltip: "",
-								channelInfo: {},
-							};
-						} else {
-							owner =
-								uid2User[e.owner_id] ??
-								StoreProxy.users.getUserFrom("twitch", channelId, e.owner_id);
-							uid2User[e.owner_id] = owner;
-						}
-						return {
-							id: e.id,
-							code: e.name,
-							is_public: e.emote_type === "globals",
-							images: {
-								// this : replace("static", flag)
-								//replaces the static flag by "animated" if available
-								url_1x: e.images.url_1x.replace("/static/", "/" + flag + "/"),
-								url_2x: e.images.url_2x.replace("/static/", "/" + flag + "/"),
-								url_4x: e.images.url_4x.replace("/static/", "/" + flag + "/"),
-							},
-							owner,
-							platform: "twitch",
-							ownerOnly: channelId != this.uid,
-						};
-					})
-					.forEach((emote) => {
-						this.emotesCacheHashmap[emote.code] = emote;
-						this.emotesCache.push(emote);
-					});
-
-				//Sort them by name length DESC to make manual emote parsing easier.
-				//When sending a message on IRC, we don't get a clean callback
-				//message with parsed emotes (nor id, timestamp and other stuff)
-				//This means that every message sent from this interface must be
-				//parsed manually. Love it..
-				this.emotesCache.sort((a, b) => b.code.length - a.code.length);
-
+				this.registerEmotes(emotesTwitch, channelId, channelId != this.uid);
 				this.loadedChannelEmotes[channelId] = true;
 				this.loadingChannelEmotes[channelId] = false;
-				//Invalidate cache
-				StoreProxy.chat.setEmoteSelectorCache([]);
 				resolve();
 			})();
 		});
+	}
+
+	/**
+	 * Converts emotes to Twitchat's format and adds them to the cache
+	 * @param ownerOnly true if emotes can only be used on their owner's channel
+	 */
+	private static registerEmotes(
+		emotes: TwitchDataTypes.Emote[],
+		channelId: string,
+		ownerOnly: boolean,
+	): void {
+		const uid2User: { [key: string]: TwitchatDataTypes.TwitchatUser } = {}; //Avoid spamming user store
+
+		//Convert to twitchat's format
+		emotes
+			.filter((emote) => emote.owner_id != "twitch") //remove lots of useless emotes like ":p", ":o", ":-)", etc..
+			.filter((emote) => this.emotesCacheHashmap[emote.name] === undefined) //remove already registered emotes
+			.map((e: TwitchDataTypes.Emote): TwitchatDataTypes.Emote => {
+				//Extract latest format available.
+				//Should be either "static" or "animated" but doing it this way will load
+				//any potential new kind of emote in the future.
+				const flag = e.format[e.format.length - 1] ?? "static";
+				let owner!: TwitchatDataTypes.TwitchatUser;
+				if (e.owner_id == "0") {
+					//Create a fake user for the "global" emotes.
+					//They are linked to the twitch user "0" which does
+					//not exists.
+					owner = {
+						id: "0",
+						platform: "twitch",
+						displayName: "Global",
+						displayNameOriginal: "Global",
+						login: "Global",
+						is_affiliate: false,
+						is_partner: false,
+						is_tracked: false,
+						is_blocked: false,
+						pronouns: false,
+						is_bot: true,
+						pronounsLabel: "",
+						pronounsTooltip: "",
+						channelInfo: {},
+					};
+				} else {
+					owner =
+						uid2User[e.owner_id] ??
+						StoreProxy.users.getUserFrom("twitch", channelId, e.owner_id);
+					uid2User[e.owner_id] = owner;
+				}
+				return {
+					id: e.id,
+					code: e.name,
+					is_public: e.emote_type === "globals",
+					images: {
+						// this : replace("static", flag)
+						//replaces the static flag by "animated" if available
+						url_1x: e.images.url_1x.replace("/static/", "/" + flag + "/"),
+						url_2x: e.images.url_2x.replace("/static/", "/" + flag + "/"),
+						url_4x: e.images.url_4x.replace("/static/", "/" + flag + "/"),
+					},
+					owner,
+					platform: "twitch",
+					ownerOnly,
+				};
+			})
+			.forEach((emote) => {
+				this.emotesCacheHashmap[emote.code] = emote;
+				this.emotesCache.push(emote);
+			});
+
+		//Sort them by name length DESC to make manual emote parsing easier.
+		//When sending a message on IRC, we don't get a clean callback
+		//message with parsed emotes (nor id, timestamp and other stuff)
+		//This means that every message sent from this interface must be
+		//parsed manually. Love it..
+		this.emotesCache.sort((a, b) => b.code.length - a.code.length);
+		//Invalidate cache
+		StoreProxy.chat.setEmoteSelectorCache([]);
 	}
 
 	/**
