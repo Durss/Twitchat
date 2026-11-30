@@ -372,14 +372,9 @@ function populate(): void {
 
 	if (search.value) {
 		const premiumSearch = search.value.toLowerCase() == "premium";
-		const reg = new RegExp(search.value, "i");
 		triggerTypeList = triggerTypeList.filter((v) => {
 			if (premiumSearch && v.trigger?.premium === true) return true;
-			let matches = false;
-			v.searchTerms.forEach((v) => {
-				matches ||= reg.test(v);
-			});
-			return matches;
+			return v.searchTerms.some((term) => Utils.search(term, search.value));
 		});
 	}
 	if (triggerTypeList.length === 0) return;

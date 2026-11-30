@@ -1446,6 +1446,19 @@ export const storeDebug = defineStore("debug", {
 					break;
 				}
 
+				case TwitchatDataTypes.TwitchatMessageType.VOICEMOD_VOICE_CHANGER_STATE: {
+					const m: TwitchatDataTypes.MessageVoicemodVoiceChangerStateData = {
+						id: Utils.getUUID(),
+						date: Date.now(),
+						platform: "twitch",
+						type,
+						enabled: Math.random() > 0.5,
+						channel_id: uid,
+					};
+					data = m;
+					break;
+				}
+
 				case TwitchatDataTypes.TwitchatMessageType.BAN:
 				case TwitchatDataTypes.TwitchatMessageType.YOUTUBE_BAN: {
 					await StoreProxy.users.waitUserLoaded(fakeUser);

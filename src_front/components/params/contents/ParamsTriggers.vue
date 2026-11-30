@@ -996,6 +996,12 @@ function testTrigger(trigger: TriggerData): void {
 					} else if (triggerEvent.value == TriggerTypes.VOICEMOD_SOUND_EFFECT) {
 						delete (m as TwitchatDataTypes.MessageVoicemodData).voiceID;
 						delete (m as TwitchatDataTypes.MessageVoicemodData).voiceName;
+					} else if (
+						triggerEvent.value == TriggerTypes.VOICEMOD_VOICE_CHANGER_ON ||
+						triggerEvent.value == TriggerTypes.VOICEMOD_VOICE_CHANGER_OFF
+					) {
+						(m as TwitchatDataTypes.MessageVoicemodVoiceChangerStateData).enabled =
+							triggerEvent.value == TriggerTypes.VOICEMOD_VOICE_CHANGER_ON;
 					} else if (triggerEvent.value == TriggerTypes.MONITOR_RESTRICT_OFF) {
 						(m as TwitchatDataTypes.MessageLowtrustTreatmentData).restricted = (
 							m as TwitchatDataTypes.MessageLowtrustTreatmentData
