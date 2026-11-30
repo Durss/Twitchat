@@ -118,10 +118,7 @@
 			<div class="menuItem">
 				<TTButton
 					@click.capture="
-						if (hasChannelPoints) {
-							emit('update:showRewards', true);
-							close();
-						}
+						if (hasChannelPoints) storeParams.openPanel('rewards');
 					"
 					icon="channelPoints"
 					v-tooltip="hasChannelPoints ? t('cmdmenu.rewards') : t('cmdmenu.not_affiliate')"
@@ -131,10 +128,7 @@
 			</div>
 			<div class="menuItem">
 				<TTButton
-					@click.capture="
-						emit('update:showChatUsers', true);
-						close();
-					"
+					@click.capture="storeParams.openPanel('chatUsers')"
 					v-tooltip="t('cmdmenu.chatters')"
 					icon="user"
 					>{{ t("cmdmenu.chatters") }}</TTButton
@@ -317,15 +311,8 @@ import TTButton from "../TTButton.vue";
 import ParamItem from "../params/ParamItem.vue";
 import SearchUserForm from "../SearchUserForm.vue";
 
-defineProps<{
-	showChatUsers: boolean;
-	showRewards: boolean;
-}>();
-
 const emit = defineEmits<{
 	close: [];
-	"update:showChatUsers": [value: boolean];
-	"update:showRewards": [value: boolean];
 }>();
 
 const { t } = useI18n();

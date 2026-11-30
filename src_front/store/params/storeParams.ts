@@ -1,6 +1,7 @@
 import DataStore from "@/store/DataStore";
 import { TranslatableLanguagesMap } from "@/TranslatableLanguages";
 import type { GoXLRTypes } from "@/types/GoXLRTypes";
+import type { TriggerImportData } from "@/types/TriggerActionDataTypes";
 import type { StoreActions } from "@/types/pinia-helpers";
 import { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import BTTVUtils from "@/utils/emotes/BTTVUtils";
@@ -21,6 +22,8 @@ export const storeParams = defineStore("params", {
 		currentParamSearch: "",
 		currentPageSubContent: "",
 		currentModal: "",
+		currentPanel: "",
+		importedSettings: null,
 		showChangelog: false,
 		donationReminderEnabled: false,
 		updatesReminderEnabled: false,
@@ -1172,6 +1175,22 @@ export const storeParams = defineStore("params", {
 
 		closeModal(): void {
 			this.currentModal = "";
+		},
+
+		openPanel(panel: TwitchatDataTypes.PanelTypes, toggle: boolean = false): void {
+			this.currentPanel = toggle && this.currentPanel == panel ? "" : panel;
+		},
+
+		closePanel(panel?: TwitchatDataTypes.PanelTypes): void {
+			if (!panel || this.currentPanel == panel) this.currentPanel = "";
+		},
+
+		openSettingsImport(data: TriggerImportData): void {
+			this.importedSettings = data;
+		},
+
+		closeSettingsImport(): void {
+			this.importedSettings = null;
 		},
 
 		openChangelog(): void {

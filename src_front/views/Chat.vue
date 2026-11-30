@@ -214,100 +214,76 @@
 				v-if="buildIndex >= 3 + storeParams.chatColumnsConfig.length"
 				@search="searchMessage"
 				@setCurrentNotification="setCurrentNotification"
-				v-model:showEmotes="showEmotes"
-				@update:showEmotes="(v: boolean) => (showEmotes = v)"
-				v-model:showRewards="showRewards"
-				@update:showRewards="(v: boolean) => (showRewards = v)"
-				v-model:showCommands="showCommands"
-				@update:showCommands="(v: boolean) => (showCommands = v)"
-				v-model:showChatUsers="showChatUsers"
-				@update:showChatUsers="(v: boolean) => (showChatUsers = v)"
-				v-model:showShoutout="showShoutout"
-				@update:showShoutout="(v: boolean) => (showShoutout = v)"
-				v-model:showDevMenu="showDevMenu"
-				@update:showDevMenu="(v: boolean) => (showDevMenu = v)"
-				v-model:showCredits="showCredits"
-				@update:showCredits="(v: boolean) => (showCredits = v)"
-				v-model:showBingoGrid="showBingoGrid"
-				@update:showBingoGrid="(v: boolean) => (showBingoGrid = v)"
-				v-model:showPinnedMessage="showPinnedMessage"
-				@update:showPinnedMessage="(v: boolean) => (showPinnedMessage = v)"
-				v-model:showGazaFunds="showGazaFunds"
-				@update:showGazaFunds="(v: boolean) => (showGazaFunds = v)"
-				v-model:showPins="showPins"
-				@update:showPins="(v: boolean) => (showPins = v)"
-				v-model:showSettingsImport="importedSettings"
-				@update:showSettingsImport="(v: TriggerImportData | null) => (importedSettings = v)"
 			/>
 		</div>
 
 		<RewardsList
 			class="contentWindows rewards"
-			v-if="showRewards"
-			@close="showRewards = false"
+			v-if="storeParams.currentPanel == 'rewards'"
+			@close="storeParams.closePanel('rewards')"
 		/>
 
 		<DevmodeMenu
 			class="contentWindows devmode"
-			v-if="showDevMenu"
+			v-if="storeParams.currentPanel == 'devMenu'"
 			@triggersLogs="storeParams.openModal('triggersLogs')"
 			@obsHeatLogs="storeParams.openModal('obsHeatLogs')"
-			@close="showDevMenu = false"
+			@close="storeParams.closePanel('devMenu')"
 		/>
 
 		<CommandHelper
 			class="contentWindows actions"
-			v-if="showCommands"
-			v-model:showChatUsers="showChatUsers"
-			@update:showChatUsers="(v: boolean) => (showChatUsers = v)"
-			v-model:showRewards="showRewards"
-			@update:showRewards="(v: boolean) => (showRewards = v)"
-			@close="showCommands = false"
+			v-if="storeParams.currentPanel == 'commands'"
+			@close="storeParams.closePanel('commands')"
 		/>
 
 		<EmoteSelector
 			class="contentWindows emotes"
-			v-if="showEmotes"
+			v-if="storeParams.currentPanel == 'emotes'"
 			@select="onSelectEmote"
-			@close="showEmotes = false"
+			@close="storeParams.closePanel('emotes')"
 		/>
 
 		<UserList
 			class="contentWindows users"
-			v-if="showChatUsers"
-			@close="showChatUsers = false"
+			v-if="storeParams.currentPanel == 'chatUsers'"
+			@close="storeParams.closePanel('chatUsers')"
 		/>
 
 		<ShoutoutList
 			class="contentWindows shoutout"
-			v-if="showShoutout"
-			@close="showShoutout = false"
+			v-if="storeParams.currentPanel == 'shoutout'"
+			@close="storeParams.closePanel('shoutout')"
 		/>
 
 		<EndingCreditsControls
 			class="contentWindows credits"
-			v-if="showCredits"
-			@close="showCredits = false"
+			v-if="storeParams.currentPanel == 'credits'"
+			@close="storeParams.closePanel('credits')"
 		/>
 
 		<BingoGridControls
 			class="contentWindows bingoGrid"
-			v-if="showBingoGrid"
-			@close="showBingoGrid = false"
+			v-if="storeParams.currentPanel == 'bingoGrid'"
+			@close="storeParams.closePanel('bingoGrid')"
 		/>
 
 		<PinnedChatForm
 			class="contentWindows pinnedMessage"
-			v-if="showPinnedMessage"
-			@close="showPinnedMessage = false"
+			v-if="storeParams.currentPanel == 'pinnedMessage'"
+			@close="storeParams.closePanel('pinnedMessage')"
 		/>
 
-		<PinsList class="contentWindows pins" v-if="showPins" @close="showPins = false" />
+		<PinsList
+			class="contentWindows pins"
+			v-if="storeParams.currentPanel == 'pins'"
+			@close="storeParams.closePanel('pins')"
+		/>
 
 		<SettingsImportForm
-			v-if="importedSettings"
-			:importedSettings="importedSettings"
-			@close="importedSettings = null"
+			v-if="storeParams.importedSettings"
+			:importedSettings="storeParams.importedSettings"
+			@close="storeParams.closeSettingsImport()"
 		/>
 
 		<Parameters v-if="buildIndex >= 5 + storeParams.chatColumnsConfig.length" />
@@ -339,7 +315,10 @@
 
 		<ChatAlertMessage v-if="buildIndex >= 4 + storeParams.chatColumnsConfig.length" />
 
-		<HelpGenocideVictims v-if="showGazaFunds" @close="showGazaFunds = false" />
+		<HelpGenocideVictims
+			v-if="storeParams.currentPanel == 'gazaFunds'"
+			@close="storeParams.closePanel('gazaFunds')"
+		/>
 
 		<PromptModal v-if="storeMain.promptParams.length > 0" />
 
@@ -401,7 +380,6 @@ import TriggersLogs from "@/components/triggerslogs/TriggersLogs.vue";
 import DonorBadge from "@/components/user/DonorBadge.vue";
 import WhispersState from "@/components/whispers/WhispersState.vue";
 import MessengerProxy from "@/messaging/MessengerProxy";
-import type { TriggerImportData } from "@/types/TriggerActionDataTypes";
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import Config from "@/utils/Config";
 import Utils from "@/utils/Utils";
@@ -482,20 +460,8 @@ function setColumnRef(el: HTMLDivElement | ComponentPublicInstance | null, id: s
 // Reactive state
 const showOnboarding = ref(DataStore.get(DataStore.ONBOARDING_PENDING) === "true");
 const buildIndex = ref(showOnboarding.value ? -1 : 0);
-const showPins = ref(false);
-const showEmotes = ref(false);
-const showRewards = ref(false);
-const showDevMenu = ref(false);
-const showCredits = ref(false);
-const showCommands = ref(false);
-const showShoutout = ref(false);
-const showBingoGrid = ref(false);
-const showGazaFunds = ref(false);
-const showChatUsers = ref(false);
-const showDonorBadge = ref(true);
+const showDonorBadge = ref(false);
 const showBlinkLayer = ref(false);
-const showPinnedMessage = ref(false);
-const importedSettings = ref<TriggerImportData | null>(null);
 const greetColIndexTarget = ref(0);
 const panelsColIndexTarget = ref(0);
 const forceEmergencyFollowClose = ref(false);
