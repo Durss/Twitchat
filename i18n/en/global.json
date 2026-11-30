@@ -114,6 +114,7 @@
 		"cmd_twitch": "Twtich command",
 		"cmd_premium": "Premium command",
 		"emote_scope": "Grant access to all my emotes",
+		"loading_channel_emotes": "Loading channel emotes...",
 		"empty_list1": "No entry exist.",
 		"empty_list2": "Write to create one.",
 		"twitch_emote": "Twitch Emote",
