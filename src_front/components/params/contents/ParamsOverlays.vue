@@ -571,28 +571,33 @@ defineExpose({ reload, onNavigateBack });
 			padding: 0;
 			margin: 0;
 			aspect-ratio: 16/9;
+			height: auto;
 			transition:
 				filter 0.25s,
 				opacity 0.25s,
 				transform 0.25s;
 			border: none;
 			position: relative;
-			border-radius: var(--border-radius);
 			background-color: var(--background-color-fadest);
-			overflow: hidden;
+			border-radius: var(--border-radius);
 			img {
 				position: relative;
 				width: 100%;
+				height: 100%;
 				z-index: 1;
+				border-radius: var(--border-radius);
+				display: block;
 			}
 			&:hover {
 				filter: brightness(1.5);
 			}
 			.label {
 				position: absolute;
+				top: 50%;
+				left: 50%;
 				width: calc(100% - 2em);
 				color: var(--color-text);
-				transform: translateX(-50%);
+				transform: translate(-50%, -50%);
 			}
 			.platform {
 				width: 2em;
@@ -603,6 +608,7 @@ defineExpose({ reload, onNavigateBack });
 				top: 0;
 				left: 0;
 				position: absolute;
+				border-top-left-radius: var(--border-radius);
 				border-bottom-right-radius: calc(var(--border-radius) * 2);
 				.icon {
 					top: 0;
@@ -627,6 +633,12 @@ defineExpose({ reload, onNavigateBack });
 		:deep(.newFlag) {
 			img {
 				border: 3px solid var(--color-secondary);
+				border-radius: var(--border-radius);
+			}
+			.platform {
+				top: 3px;
+				left: 2px;
+				border-top-left-radius: calc(var(--border-radius) * 0.75);
 			}
 		}
 	}
