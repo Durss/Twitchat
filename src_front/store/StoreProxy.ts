@@ -309,8 +309,9 @@ export interface IMainActions {
 	startApp(authenticate: boolean, callback: (value: unknown) => void): Promise<void>;
 	/**
 	 * Called when user is authenticated
+	 * @param followersLoaded resolves once followers count is known
 	 */
-	onAuthenticated(): void;
+	onAuthenticated(followersLoaded: Promise<void>): void;
 	/**
 	 * Loads data from local storage
 	 */
@@ -1403,6 +1404,11 @@ export interface IParamsActions {
 	 * @param after
 	 */
 	addChatColumn(after?: TwitchatDataTypes.ChatColumnsConfig): TwitchatDataTypes.ChatColumnsConfig;
+	/**
+	 * Replaces all chat columns by a single one showing everything
+	 * except joins/leaves
+	 */
+	setSingleChatColumn(): void;
 	/**
 	 * Delete a chat columns
 	 * @param column

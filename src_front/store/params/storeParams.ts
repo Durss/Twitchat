@@ -729,7 +729,6 @@ export const storeParams = defineStore("params", {
 					streamloots_emote: false,
 					streamloots_purchase: false,
 					streamloots_reaction: false,
-					hype_train_cooled_down: false,
 					twitch_charity_donation: false,
 					community_boost_complete: false,
 					shared_chat_session: false,
@@ -804,7 +803,6 @@ export const storeParams = defineStore("params", {
 					streamloots_purchase: true,
 					streamloots_reaction: true,
 					music_added_to_queue: true,
-					hype_train_cooled_down: true,
 					twitch_charity_donation: true,
 					community_boost_complete: true,
 					shared_chat_session: true,
@@ -880,10 +878,11 @@ export const storeParams = defineStore("params", {
 				this.chatColumnsConfig = JSON.parse(chatColConfs);
 				for (let i = 0; i < this.chatColumnsConfig.length; i++) {
 					this.chatColumnsConfig[i]!.id = Utils.getUUID();
-					this.chatColumnStates[i] = { paused: false };
 				}
 				DataStore.set(DataStore.CHAT_COLUMNS_CONF, this.chatColumnsConfig);
 			}
+			//Default columns aren't stored until edited, they need a state as well
+			this.chatColumnStates = this.chatColumnsConfig.map(() => ({ paused: false }));
 
 			//If no col is defined to receive the "greet them" section, force it
 			if (this.chatColumnsConfig.findIndex((v) => v.showGreetHere === true) == -1) {
@@ -891,7 +890,6 @@ export const storeParams = defineStore("params", {
 				if (!col) {
 					col = this.chatColumnsConfig[0]!;
 					col.showPanelsHere = true;
-					this.chatColumnStates[0] = { paused: false };
 				}
 				col.showGreetHere = true;
 			}
@@ -1006,7 +1004,6 @@ export const storeParams = defineStore("params", {
 					streamloots_purchase: false,
 					streamloots_reaction: false,
 					music_added_to_queue: false,
-					hype_train_cooled_down: false,
 					twitch_charity_donation: false,
 					community_boost_complete: false,
 					shared_chat_session: false,
@@ -1041,6 +1038,38 @@ export const storeParams = defineStore("params", {
 			}
 			this.saveChatColumnConfs();
 			return col;
+		},
+
+		setSingleChatColumn(): void {
+			const filters = {} as TwitchatDataTypes.ChatColumnsConfig["filters"];
+			for (const filter of TwitchatDataTypes.MessageListFilterTypes) {
+				filters[filter.type] = true;
+			}
+			filters.join = false;
+			filters.leave = false;
+
+			const messageFilters = {} as TwitchatDataTypes.ChatColumnsConfigMessageFilters;
+			for (const filter of TwitchatDataTypes.MessageListChatMessageFilterTypes) {
+				messageFilters[filter.type] = true;
+			}
+
+			this.chatColumnsConfig = [
+				{
+					id: Utils.getUUID(),
+					order: 0,
+					size: 1,
+					liveLockCount: 3,
+					showPanelsHere: true,
+					showGreetHere: true,
+					commandsBlockList: [],
+					userBlockList: [],
+					whispersPermissions: Utils.getDefaultPermissions(),
+					filters,
+					messageFilters,
+				},
+			];
+			this.chatColumnStates = [{ paused: false }];
+			this.saveChatColumnConfs();
 		},
 
 		delChatColumn(column: TwitchatDataTypes.ChatColumnsConfig): void {

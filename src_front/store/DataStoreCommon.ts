@@ -14,6 +14,7 @@ export default class DataStoreCommon {
 	public static SYNC_STATE: string = "syncState";
 	public static DATA_OWNER: string = "dataOwner";
 	public static UPDATE_INDEX: string = "updateIndex";
+	public static ONBOARDING_PENDING: string = "onboardingPending";
 	public static GREET_AUTO_DELETE_AFTER: string = "greetAutoDeleteAfter";
 	public static GREET_AUTO_SCROLL_DOWN: string = "greetScrollDownAuto";
 	public static GREET_AUTO_HEIGHT: string = "greetHeight";

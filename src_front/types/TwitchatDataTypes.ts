@@ -5731,7 +5731,6 @@ export namespace TwitchatDataTypes {
 		| typeof TwitchatMessageType.POLL
 		| typeof TwitchatMessageType.PREDICTION
 		| typeof TwitchatMessageType.HYPE_TRAIN_SUMMARY
-		| typeof TwitchatMessageType.HYPE_TRAIN_COOLED_DOWN
 		| typeof TwitchatMessageType.COMMUNITY_BOOST_COMPLETE
 		| typeof TwitchatMessageType.COMMUNITY_CHALLENGE_CONTRIBUTION
 		| typeof TwitchatMessageType.BINGO
@@ -5908,7 +5907,6 @@ export namespace TwitchatDataTypes {
 			scopes: [TwitchScopes.READ_HYPE_TRAIN],
 			newFlag: 0,
 		},
-		// {type:TwitchatMessageType.HYPE_TRAIN_COOLED_DOWN,				labelKey:"chat.filters.message_types.hype_train_cooled_down",				icon:"train",			scopes:[TwitchScopes.READ_HYPE_TRAIN],	newFlag:0},
 		{
 			type: TwitchatMessageType.COMMUNITY_BOOST_COMPLETE,
 			labelKey: "chat.filters.message_types.community_boost_complete",

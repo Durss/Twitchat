@@ -1036,10 +1036,6 @@ function computeShouldShowMessage(m: TwitchatDataTypes.ChatMessageTypes): boolea
 			return props.config.filters.countdown === true && m.stopped;
 		}
 
-		case TwitchatDataTypes.TwitchatMessageType.HYPE_TRAIN_COOLED_DOWN: {
-			return props.config.filters.hype_train_cooled_down === true;
-		}
-
 		case TwitchatDataTypes.TwitchatMessageType.COMMUNITY_CHALLENGE_CONTRIBUTION: {
 			return props.config.filters.community_challenge_contribution === true;
 		}
