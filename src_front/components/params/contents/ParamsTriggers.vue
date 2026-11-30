@@ -13,7 +13,7 @@
 				tag="p"
 				class="small"
 				keypath="triggers.logs.cmd_info"
-				v-if="!currentTriggerData"
+				v-if="!currentTriggerData && !noTrigger"
 			>
 				<template #CMD
 					><a class="logsLink" href="#" @click.stop="openLogs()">{{
@@ -23,7 +23,23 @@
 			</i18n-t>
 		</div>
 
-		<div class="card-item" v-if="noTrigger">{{ $t("triggers.usage") }}</div>
+		<section class="card-item emptyState" v-if="noTrigger && !showForm">
+			<p>{{ $t("triggers.empty.subtitle") }}</p>
+			<ul class="examples">
+				<li v-for="example in emptyExamples" :key="example.eventKey">
+					<Icon :name="example.eventIcon" />
+					<div class="holder">
+						<span class="event">{{ $t(example.eventKey) }}</span>
+						<span class="action"
+							><Icon :name="example.actionIcon" />{{ $t(example.actionKey) }}</span
+						>
+					</div>
+				</li>
+			</ul>
+			<TTButton class="createBt" icon="add" primary @click="openForm()">{{
+				$t("triggers.add_triggerBt")
+			}}</TTButton>
+		</section>
 
 		<div class="ctas" v-if="showForm || currentTriggerData">
 			<TTButton
@@ -104,7 +120,7 @@
 			>
 		</div>
 
-		<template v-if="showList && !showForm">
+		<template v-if="showList && !showForm && !noTrigger">
 			<TTButton
 				class="createBt"
 				v-if="
@@ -285,6 +301,76 @@ const noTrigger = computed<boolean>(() => {
 	return storeTriggers.triggerList?.length === 0;
 });
 
+//Examples displayed when user has no trigger yet
+const emptyExamples = [
+	{
+		eventIcon: "follow",
+		actionIcon: "obs",
+		eventKey: "triggers.empty.follow_event",
+		actionKey: "triggers.empty.follow_action",
+	},
+	{
+		eventIcon: "channelPoints",
+		actionIcon: "spotify",
+		eventKey: "triggers.empty.reward_event",
+		actionKey: "triggers.empty.reward_action",
+	},
+	{
+		eventIcon: "online",
+		actionIcon: "discord",
+		eventKey: "triggers.empty.live_event",
+		actionKey: "triggers.empty.live_action",
+	},
+	{
+		eventIcon: "train",
+		actionIcon: "obs",
+		eventKey: "triggers.empty.hypetrain_event",
+		actionKey: "triggers.empty.hypetrain_action",
+	},
+	{
+		eventIcon: "bits",
+		actionIcon: "voicemod",
+		eventKey: "triggers.empty.cheer_event",
+		actionKey: "triggers.empty.cheer_action",
+	},
+	{
+		eventIcon: "firstTime",
+		actionIcon: "obs",
+		eventKey: "triggers.empty.first_message_event",
+		actionKey: "triggers.empty.first_message_action",
+	},
+	{
+		eventIcon: "channelPoints",
+		actionIcon: "goxlr",
+		eventKey: "triggers.empty.reward_goxlr_event",
+		actionKey: "triggers.empty.reward_goxlr_action",
+	},
+	{
+		eventIcon: "sub",
+		actionIcon: "animate",
+		eventKey: "triggers.empty.sub_event",
+		actionKey: "triggers.empty.sub_action",
+	},
+	{
+		eventIcon: "kofi",
+		actionIcon: "whispers",
+		eventKey: "triggers.empty.kofi_event",
+		actionKey: "triggers.empty.kofi_action",
+	},
+	{
+		eventIcon: "goxlr",
+		actionIcon: "prediction",
+		eventKey: "triggers.empty.goxlr_button_event",
+		actionKey: "triggers.empty.goxlr_button_action",
+	},
+	{
+		eventIcon: "click",
+		actionIcon: "obs",
+		eventKey: "triggers.empty.heat_event",
+		actionKey: "triggers.empty.heat_action",
+	},
+];
+
 onBeforeMount(() => {
 	//List all available trigger types
 	let events: TriggerTypeDefinition[] = TriggerTypesDefinitionList().concat();
@@ -304,11 +390,6 @@ onBeforeMount(() => {
 	}
 	if (storeMixitup.connected) {
 		listMixItUp();
-	}
-	//No trigger yet, just show form
-	if (noTrigger.value) {
-		// showForm.value = true;
-		headerLabelKey.value = "triggers.header_select_trigger";
 	}
 
 	renameOBSElementHandler = async () => {
@@ -976,6 +1057,66 @@ defineExpose({
 	}
 	.createBt {
 		margin: auto;
+	}
+
+	.emptyState {
+		align-items: center;
+		text-align: center;
+		gap: 1em;
+		.examples {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5em;
+			width: 100%;
+			list-style: none;
+			flex-direction: column;
+			font-size: 0.9em;
+			li {
+				display: flex;
+				flex-direction: row;
+				gap: 1.2em;
+				text-align: left;
+				padding: 0.5em 0.75em;
+				border-radius: var(--border-radius);
+				background-color: var(--background-color-fadest);
+				background-image: linear-gradient(
+					90deg,
+					var(--color-text-fader) 3.2em,
+					transparent 3.2em
+				);
+				& > .icon {
+					height: 1.75em;
+					width: 1.75em;
+					max-width: unset;
+					opacity: 0.85;
+					color: var(--color-text-inverse);
+				}
+			}
+			.event,
+			.action {
+				display: flex;
+				align-items: flex-start;
+				gap: 0.5em;
+			}
+			.event {
+				color: var(--color-secondary);
+				font-weight: 600;
+			}
+			.action {
+				font-size: 0.9em;
+				opacity: 0.75;
+				padding-left: 0.5em;
+				&::before {
+					content: "↳";
+				}
+			}
+			.icon {
+				height: 1em;
+				max-width: 1em;
+				flex-shrink: 0;
+				margin-top: 0.1em;
+			}
+		}
 	}
 
 	.premiumLimit {
