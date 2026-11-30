@@ -285,6 +285,8 @@ export const storeAuth = defineStore("auth", {
 				try {
 					window.setInitMessage("migrating local parameter data");
 					DataStore.setDataOwner(this.dataOwner);
+					//Must be checked before migrating as migration always sets a data version
+					const hasLocalData = DataStore.get(DataStore.DATA_VERSION) != null;
 					await DataStore.emergencyBackupStorage();
 					await DataStore.migrateLocalStorage();
 
@@ -301,6 +303,13 @@ export const storeAuth = defineStore("auth", {
 								true,
 							);
 							return;
+						}
+
+						//No data anywhere, this is a first time user.
+						//Skip the current changelog and show them the onboarding
+						if (!hasLocalData && DataStore.remoteDataEmpty) {
+							DataStore.set(DataStore.UPDATE_INDEX, sMain.latestUpdateIndex);
+							DataStore.set(DataStore.ONBOARDING_PENDING, true);
 						}
 					}
 
@@ -365,6 +374,7 @@ export const storeAuth = defineStore("auth", {
 					void TwitchUtils.getPredictions();
 				}
 
+				let followersLoaded: Promise<void> = Promise.resolve();
 				if (TwitchUtils.hasScopes([TwitchScopes.LIST_FOLLOWERS])) {
 					//Refresh followers count and latest follower regularly
 					const loadFollowers = async () => {
@@ -395,7 +405,7 @@ export const storeAuth = defineStore("auth", {
 						this.noAd = res.total < Config.instance.AD_MIN_FOLLOWERS_COUNT;
 						StoreProxy.labels.updateLabelValue("FOLLOWER_COUNT", res.total);
 					};
-					void loadFollowers();
+					followersLoaded = loadFollowers();
 					SetIntervalWorker.instance.create(() => loadFollowers(), 5 * 60000);
 				}
 
@@ -425,7 +435,7 @@ export const storeAuth = defineStore("auth", {
 					}
 				});
 
-				sMain.onAuthenticated();
+				sMain.onAuthenticated(followersLoaded);
 
 				if (cb) cb(true);
 			} catch (error) {

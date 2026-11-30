@@ -326,6 +326,8 @@
 
 		<Changelog v-if="storeParams.showChangelog" @close="storeParams.closeChangelog()" />
 
+		<Onboarding v-if="showOnboarding" @complete="onOnboardingComplete()" />
+
 		<Gngngn v-if="storeParams.currentModal == 'gngngn'" @close="storeParams.closeModal()" />
 
 		<Login v-if="storeAuth.newScopesToRequest.length > 0" scopeOnly />
@@ -445,6 +447,8 @@ import { storeCommon as useStoreCommon } from "@/store/common/storeCommon";
 import { asset } from "@/composables/useAsset";
 import PinnedChatForm from "@/components/chatform/PinnedChatForm.vue";
 import PromptModal from "@/components/modals/PromptModal.vue";
+import Onboarding from "@/components/onboarding/Onboarding.vue";
+import DataStore from "@/store/DataStore";
 
 const { t } = useI18n();
 const { getAsset } = asset();
@@ -476,7 +480,8 @@ function setColumnRef(el: HTMLDivElement | ComponentPublicInstance | null, id: s
 }
 
 // Reactive state
-const buildIndex = ref(0);
+const showOnboarding = ref(DataStore.get(DataStore.ONBOARDING_PENDING) === "true");
+const buildIndex = ref(showOnboarding.value ? -1 : 0);
 const showPins = ref(false);
 const showEmotes = ref(false);
 const showRewards = ref(false);
@@ -742,13 +747,7 @@ onBeforeMount(() => {
 		// console.error(`${error.name}, ${error.message}`);
 	});
 
-	for (let i = 0; i < storeParams.chatColumnsConfig.length + 10; i++) {
-		Utils.promisedTimeout(500).then(() => {
-			buildIndex.value++;
-			//Necessary so side panels know where to open
-			computeWindowsSizes();
-		});
-	}
+	if (!showOnboarding.value) startBuild();
 });
 
 onMounted(() => {
@@ -795,6 +794,28 @@ onBeforeUnmount(() => {
 	PublicAPI.instance.removeEventListener("SET_SEND_MESSAGE", publicApiEventHandler);
 	PublicAPI.instance.removeEventListener("SET_MERGE_TOGGLE", publicApiEventHandler);
 });
+
+/**
+ * Progressively builds the columns and panels
+ */
+function startBuild(): void {
+	buildIndex.value = 0;
+	for (let i = 0; i < storeParams.chatColumnsConfig.length + 10; i++) {
+		Utils.promisedTimeout(500).then(() => {
+			buildIndex.value++;
+			//Necessary so side panels know where to open
+			computeWindowsSizes();
+		});
+	}
+}
+
+/**
+ * Called when first time user picked a layout
+ */
+function onOnboardingComplete(): void {
+	showOnboarding.value = false;
+	startBuild();
+}
 
 function closeDonorCard(): void {
 	if (closingDonorState) return;

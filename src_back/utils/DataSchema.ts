@@ -1721,6 +1721,7 @@ const UserDataSchema = {
 			],
 		},
 		updateIndex: { type: "integer" },
+		onboardingPending: { type: "boolean" },
 		raffle_message: { type: "string", maxLength: 500 },
 		raffle_messageEnabled: { type: "boolean" },
 		bingo_message: { type: "string", maxLength: 500 },

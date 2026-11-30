@@ -39,6 +39,7 @@ export default class DataStore extends DataStoreCommon {
 	private static isSaving: boolean = false;
 	private static pendingSave: boolean = false;
 	private static pedingDataShareStorageKey: string = "pendingDataShareToken";
+	public static remoteDataEmpty: boolean = false;
 
 	/********************
 	 * GETTER / SETTERS *
@@ -204,6 +205,7 @@ export default class DataStore extends DataStoreCommon {
 				//Import data to local storage.
 				if (res.json.success === true) {
 					const remoteData = res.json.data;
+					this.remoteDataEmpty = remoteData?.[this.DATA_VERSION] == undefined;
 					const remoteSaveId: string | undefined = remoteData?.[this.SAVE_ID];
 					const syncState = this.getSyncState();
 					if (

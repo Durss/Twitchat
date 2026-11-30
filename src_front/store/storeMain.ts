@@ -294,7 +294,7 @@ export const storeMain = defineStore("main", {
 			callback(null);
 		},
 
-		onAuthenticated(): void {
+		onAuthenticated(followersLoaded: Promise<void>): void {
 			//Only listen for these events if authenticated.
 			//This avoids them from being listened from the overlay or homepage where it's useless
 
@@ -321,42 +321,55 @@ export const storeMain = defineStore("main", {
 				if (event.data) this.setMaintenanceState(event.data);
 			});
 
-			//Warn the user about the automatic "ad" message sent every 2h
-			if (
-				DataStore.get(DataStore.TWITCHAT_AD_WARNED) !== "true" &&
-				sAuth.donorLevel == -1 &&
-				!sAuth.isPremium &&
-				!sAuth.noAd
-			) {
-				window.setTimeout(() => {
-					sChat.sendTwitchatAd(TwitchatDataTypes.TwitchatAdTypes.TWITCHAT_AD_WARNING);
-				}, 5000);
-			} else //Warn the user about the new ad break capabilities
-			if (
-				DataStore.get(DataStore.AD_BREAK_SCOPES_REQUEST) !== "true" &&
-				!TwitchUtils.hasScopes([TwitchScopes.ADS_READ, TwitchScopes.ADS_SNOOZE])
-			) {
-				window.setTimeout(() => {
-					sChat.sendTwitchatAd(TwitchatDataTypes.TwitchatAdTypes.AD_BREAK_SCOPE_REQUEST);
-				}, 5000);
-			} else //Ask the user if they want to make their donation public
-			if (!DataStore.get(DataStore.TWITCHAT_SPONSOR_PUBLIC_PROMPT) && sAuth.donorLevel > -1) {
-				window.setTimeout(() => {
-					sChat.sendTwitchatAd(
-						TwitchatDataTypes.TwitchatAdTypes.TWITCHAT_SPONSOR_PUBLIC_PROMPT,
-					);
-				}, 5000);
-			} else //Show "right click message" hint
-			if (!DataStore.get(DataStore.TWITCHAT_RIGHT_CLICK_HINT_PROMPT)) {
-				window.setTimeout(() => {
-					sChat.sendRightClickHint();
-				}, 5000);
-			} else {
-				//Hot fix to make sure new changelog highlights are displayed properly
-				window.setTimeout(() => {
-					sChat.sendTwitchatAd();
-				}, 1000);
-			}
+			//Wait for followers count before picking a hint, users with too
+			//few followers are exempt from the ad and must not be warned about it
+			void followersLoaded
+				.catch(() => {})
+				.then(() => {
+					//Warn the user about the automatic "ad" message sent every 2h
+					if (
+						DataStore.get(DataStore.TWITCHAT_AD_WARNED) !== "true" &&
+						sAuth.donorLevel == -1 &&
+						!sAuth.isPremium &&
+						!sAuth.noAd
+					) {
+						window.setTimeout(() => {
+							sChat.sendTwitchatAd(
+								TwitchatDataTypes.TwitchatAdTypes.TWITCHAT_AD_WARNING,
+							);
+						}, 5000);
+					} else //Warn the user about the new ad break capabilities
+					if (
+						DataStore.get(DataStore.AD_BREAK_SCOPES_REQUEST) !== "true" &&
+						!TwitchUtils.hasScopes([TwitchScopes.ADS_READ, TwitchScopes.ADS_SNOOZE])
+					) {
+						window.setTimeout(() => {
+							sChat.sendTwitchatAd(
+								TwitchatDataTypes.TwitchatAdTypes.AD_BREAK_SCOPE_REQUEST,
+							);
+						}, 5000);
+					} else //Ask the user if they want to make their donation public
+					if (
+						!DataStore.get(DataStore.TWITCHAT_SPONSOR_PUBLIC_PROMPT) &&
+						sAuth.donorLevel > -1
+					) {
+						window.setTimeout(() => {
+							sChat.sendTwitchatAd(
+								TwitchatDataTypes.TwitchatAdTypes.TWITCHAT_SPONSOR_PUBLIC_PROMPT,
+							);
+						}, 5000);
+					} else //Show "right click message" hint
+					if (!DataStore.get(DataStore.TWITCHAT_RIGHT_CLICK_HINT_PROMPT)) {
+						window.setTimeout(() => {
+							sChat.sendRightClickHint();
+						}, 5000);
+					} else {
+						//Hot fix to make sure new changelog highlights are displayed properly
+						window.setTimeout(() => {
+							sChat.sendTwitchatAd();
+						}, 1000);
+					}
+				});
 
 			const lastUpdateRead = parseInt(DataStore.get(DataStore.UPDATE_INDEX));
 			if (isNaN(lastUpdateRead) || lastUpdateRead < StoreProxy.main.latestUpdateIndex) {
