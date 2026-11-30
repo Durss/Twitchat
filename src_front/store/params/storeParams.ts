@@ -127,7 +127,7 @@ export const storeParams = defineStore("params", {
 			},
 			autoTranslateModel: {
 				type: "list",
-				value: "lande",
+				value: "eld_m",
 				multiple: false,
 				listValues: [
 					{ value: "lande", labelKey: "params.autoTranslate_models.lande" },
@@ -330,7 +330,7 @@ export const storeParams = defineStore("params", {
 			},
 			multiChatAvatar: {
 				type: "boolean",
-				value: false,
+				value: true,
 				labelKey: "params.multiChatAvatar",
 				id: 47,
 				icon: "avatar",
@@ -338,7 +338,7 @@ export const storeParams = defineStore("params", {
 			},
 			multiChatColor: {
 				type: "boolean",
-				value: false,
+				value: true,
 				labelKey: "params.multiChatColor",
 				id: 51,
 				icon: "color",
@@ -542,7 +542,7 @@ export const storeParams = defineStore("params", {
 			},
 			recentAccountUserBadge: {
 				type: "boolean",
-				value: false,
+				value: true,
 				labelKey: "params.recentAccountUserBadge",
 				id: 46,
 				icon: "date",
@@ -603,7 +603,7 @@ export const storeParams = defineStore("params", {
 			},
 			bttvEmotes: {
 				type: "boolean",
-				value: false,
+				value: true,
 				labelKey: "params.bttvEmotes",
 				id: 3,
 				icon: "emote",
