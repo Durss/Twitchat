@@ -311,6 +311,7 @@ const componentRef = computed<VueComponent | null>(() => {
 
 	.message {
 		width: 100%;
+		min-width: 0;
 		position: relative;
 
 		&[data-msg-time]:not(.highlight):not(:has(.messageWithTime))::after,
