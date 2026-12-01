@@ -539,7 +539,8 @@ const classes = computed<string[]>(() => {
 		if (
 			message.directlyAnswersTo &&
 			storeParams.appearance.fadeAnswers.value === true &&
-			!props.disableAnswerParent
+			!props.disableAnswerParent &&
+			props.lightMode === false
 		)
 			res.push("fade");
 		if (message.cleared) res.push("cleared");

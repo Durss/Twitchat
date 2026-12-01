@@ -545,6 +545,7 @@
 									<div class="subholder">
 										<MessageItem
 											class="message"
+											lightMode
 											disableConversation
 											:messageData="entry.message"
 										/>
@@ -1782,6 +1783,7 @@ watch(
 					overflow-x: hidden;
 					.subholder {
 						margin-bottom: 3px;
+						width: 100%;
 					}
 					.dateSplitter {
 						font-size: 0.8em;
