@@ -16,6 +16,7 @@
 		/>
 
 		<VueDraggable
+			v-if="storeAnimatedText.animatedTextList.length > 0"
 			class="entryList"
 			v-model="storeAnimatedText.animatedTextList"
 			:group="{ name: 'labels' }"

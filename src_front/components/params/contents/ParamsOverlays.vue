@@ -286,7 +286,7 @@
 			</button>
 		</TransitionGroup>
 
-		<div class="form">
+		<div class="content">
 			<OverlayParamsCredits
 				class="block"
 				:open="subContent == 'credits'"
@@ -525,6 +525,7 @@ defineExpose({ reload, onNavigateBack });
 
 <style scoped lang="less">
 .paramsoverlays {
+	min-height: 100%;
 	&:not(.contentOpened) {
 		max-width: 1200px !important;
 	}
@@ -549,10 +550,6 @@ defineExpose({ reload, onNavigateBack });
 				margin-bottom: 0.5em;
 			}
 		}
-	}
-	.block {
-		width: 100%;
-		flex-grow: 1;
 	}
 
 	.unified {
@@ -640,6 +637,18 @@ defineExpose({ reload, onNavigateBack });
 				left: 2px;
 				border-top-left-radius: calc(var(--border-radius) * 0.75);
 			}
+		}
+	}
+
+	.content {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-height: 100%;
+		.block {
+			width: 100%;
+			flex: 1;
+			min-height: 100%;
 		}
 	}
 

@@ -30,7 +30,7 @@
 					<td>• {{ line[0] }}</td>
 					<td colspan="2" class="half">
 						<Icon name="checkmark" v-if="line[1] === 1" />
-						<Icon name="cross" v-else-if="line[1] === 0" />
+						<Icon name="cross" class="fade" v-else-if="line[1] === 0" />
 						<span
 							class="tild"
 							v-else-if="(Config.instance.getParamByKey(line[1]!) || line[1]) === '~'"
@@ -42,7 +42,7 @@
 					</td>
 					<td class="premium">
 						<Icon name="checkmark" v-if="line[3] === 1" />
-						<Icon name="cross" v-else-if="line[3] === 0" />
+						<Icon name="cross" class="fade" v-else-if="line[3] === 0" />
 						<span
 							class="tild"
 							v-else-if="(Config.instance.getParamByKey(line[3]!) || line[3]) === '~'"
@@ -56,7 +56,7 @@
 				<td v-else v-for="(item, index) in line">
 					<template v-if="index == 0">• </template>
 					<Icon name="checkmark" v-if="item === 1" />
-					<Icon name="cross" v-else-if="item === 0" />
+					<Icon name="cross" class="fade" v-else-if="item === 0" />
 					<span
 						class="tild"
 						v-else-if="(Config.instance.getParamByKey(item) || item) === '~'"
@@ -252,6 +252,11 @@ function expandRows(rowIndex: number, animate: boolean = true): void {
 				}
 				.icon {
 					height: 1em;
+					&.fade {
+						height: 0.75em;
+						opacity: 0.75;
+						color: black;
+					}
 				}
 				.tild {
 					font-size: 2em;

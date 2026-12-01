@@ -8,7 +8,7 @@
 			<Icon name="newtab" theme="light" />
 		</a> -->
 
-		<BingoGridForm embedMode></BingoGridForm>
+		<BingoGridForm class="content" embedMode></BingoGridForm>
 	</div>
 </template>
 
@@ -18,5 +18,8 @@ import BingoGridForm from "@/components/bingo_grid/BingoGridForm.vue";
 
 <style scoped lang="less">
 .overlayparamsbingogrid {
+	.content {
+		flex: 1;
+	}
 }
 </style>

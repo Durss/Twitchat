@@ -1200,7 +1200,7 @@ async function addSlot(
 		param_showAmounts.value[id] = {
 			type: "boolean",
 			icon,
-			value: entry.showAmounts || true,
+			value: entry.showAmounts ?? true,
 			labelKey: getDefinitionFromSlot(slotType).amountLabel,
 			premiumOnly: true,
 		};

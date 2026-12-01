@@ -24,6 +24,7 @@
 		/>
 
 		<VueDraggable
+			v-if="storeDonationGoals.overlayList.length > 0"
 			class="overlayList"
 			v-model="storeDonationGoals.overlayList"
 			:group="{ name: 'bingo_grids' }"

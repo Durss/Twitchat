@@ -43,6 +43,7 @@
 		/>
 
 		<VueDraggable
+			v-if="storeHeat.screenList.length > 0"
 			class="areaList"
 			v-model="storeHeat.screenList"
 			:animation="250"

@@ -24,6 +24,7 @@
 		/>
 
 		<VueDraggable
+			v-if="storeCustomTrain.customTrainList.length > 0"
 			class="entryList"
 			v-model="storeCustomTrain.customTrainList"
 			:group="{ name: 'labels' }"

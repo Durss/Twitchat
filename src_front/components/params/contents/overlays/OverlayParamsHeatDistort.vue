@@ -27,18 +27,20 @@
 				:maxPremium="$config.MAX_DISTORTION_OVERLAYS_PREMIUM"
 			/>
 
-			<template v-for="(item, index) in distortionList" :key="item.id">
-				<HeatDistortParams
-					v-model="distortionList[index]!"
-					@delete="deleteDistorsion"
-					@created="distortionCreated"
-					:ref="
-						(el) => {
-							if (el) distortionRefs[item.id]! = el as ComponentPublicInstance;
-							else delete distortionRefs[item.id];
-						}
-					"
-				/>
+			<template v-if="distortionList.length > 0">
+				<template v-for="(item, index) in distortionList" :key="item.id">
+					<HeatDistortParams
+						v-model="distortionList[index]!"
+						@delete="deleteDistorsion"
+						@created="distortionCreated"
+						:ref="
+							(el) => {
+								if (el) distortionRefs[item.id]! = el as ComponentPublicInstance;
+								else delete distortionRefs[item.id];
+							}
+						"
+					/>
+				</template>
 			</template>
 
 			<div

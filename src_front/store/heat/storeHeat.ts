@@ -23,19 +23,31 @@ import { TriggerTypes } from "@/types/TriggerTypes";
 
 let activeAreaDiff = "";
 let invalidateTimeout = -1;
-const userCooldowns = new Map<string, number>();
+const areaCooldowns = new Map<`${string}_${string}`, number>();
 
 /**
- * Apply area cooldown if any
+ * Apply area cooldown if any.
  * @returns true if user is on cooldown
  */
 function isCooledDown(area: HeatArea, userId: string): boolean {
-	if (StoreProxy.auth.isPremium) return false;
+	// Cooldown is a premium-only option
+	if (!StoreProxy.auth.isPremium) return false;
 	if (!area.cooldown_s) return false;
-	if (!userCooldowns.has(userId)) {
-		userCooldowns.set(userId, Date.now() + area.cooldown_s);
+
+	const now = Date.now();
+	const key: `${string}_${string}` = `${area.id}_${userId}`;
+	const expiresAt = areaCooldowns.get(key);
+	if (expiresAt !== undefined && now < expiresAt) return true;
+
+	// cleanup expired cooldowns
+	if (areaCooldowns.size > 1000) {
+		for (const [k, expiry] of areaCooldowns) {
+			if (expiry <= now) areaCooldowns.delete(k);
+		}
 	}
-	return Date.now() < userCooldowns.get(userId)!;
+
+	areaCooldowns.set(key, now + area.cooldown_s * 1000);
+	return false;
 }
 
 export const storeHeat = defineStore("heat", {
