@@ -56,16 +56,20 @@
 				:paramData="param_triggerOnly"
 				v-model="props.modelValue.triggerOnly"
 				noBackground
-				inverseChildrenCondition
 			>
-				<ParamItem
-					class="offset"
-					:paramData="param_anon"
-					v-model="props.modelValue.refuseAnon"
-					noBackground
-				>
-					<PermissionsForm class="permissions" v-model="props.modelValue.permissions" />
-				</ParamItem>
+				<template #child_off>
+					<ParamItem
+						class="offset"
+						:paramData="param_anon"
+						v-model="props.modelValue.refuseAnon"
+						noBackground
+					>
+						<PermissionsForm
+							class="permissions"
+							v-model="props.modelValue.permissions"
+						/>
+					</ParamItem>
+				</template>
 			</ParamItem>
 
 			<TTButton

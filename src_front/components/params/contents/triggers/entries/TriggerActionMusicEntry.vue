@@ -31,15 +31,16 @@
 				<ParamItem
 					:paramData="param_playlistPos"
 					v-model="action.playlistAddToEnd"
-					inverseChildrenCondition
 				>
-					<ParamItem
-						:paramData="param_playlistPosIndex"
-						v-model="action.playlistAddAt"
-						class="child"
-						noBackground
-						placeholdersAsPopout
-					/>
+					<template #child_off>
+						<ParamItem
+							:paramData="param_playlistPosIndex"
+							v-model="action.playlistAddAt"
+							class="child"
+							noBackground
+							placeholdersAsPopout
+						/>
+					</template>
 				</ParamItem>
 			</template>
 			<template v-if="showTrackInput">

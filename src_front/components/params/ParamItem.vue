@@ -738,6 +738,12 @@
 			</div>
 		</transition>
 
+		<transition @enter="onShowItem" @leave="onHideItem">
+			<div class="child" v-if="showChildrenOff" :inert="premiumLocked">
+				<slot name="child_off"></slot>
+			</div>
+		</transition>
+
 		<TTButton
 			class="moreFontsBt"
 			icon="lock_fit"
@@ -813,7 +819,6 @@ const props = withDefaults(
 		noPremiumLock?: boolean;
 		noBackground?: boolean;
 		autoFade?: boolean;
-		inverseChildrenCondition?: boolean;
 		tabindex?: number;
 		placeholdersAsPopout?: boolean;
 		forceChildDisplay?: boolean;
@@ -969,15 +974,24 @@ const multiline = computed((): boolean => {
 	return useTextarea.value && (props.paramData.longText === true || autoMultiline.value);
 });
 
-const showChildren = computed((): boolean => {
-	if (props.forceChildDisplay !== false) return true;
-	let state =
+const isValueOn = computed((): boolean => {
+	return (
 		(props.paramData.type == "boolean" && props.paramData.value === true) ||
 		(props.paramData.type == "string" && props.paramData.value != "") ||
-		!!props.paramData.value;
-	if (props.inverseChildrenCondition) state = !state;
+		!!props.paramData.value
+	);
+});
 
-	return (!isEmptySlot(slots.default) || !isEmptySlot(slots.child)) && state;
+const showChildren = computed((): boolean => {
+	if (props.forceChildDisplay !== false) return true;
+	return (!isEmptySlot(slots.default) || !isEmptySlot(slots.child)) && isValueOn.value;
+});
+
+/**
+ * Content of the "child_off" slot is only displayed when the value is off
+ */
+const showChildrenOff = computed((): boolean => {
+	return !isValueOn.value && !isEmptySlot(slots.child_off);
 });
 
 const premiumLocked = computed((): boolean => {
