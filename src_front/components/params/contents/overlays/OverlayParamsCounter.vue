@@ -12,7 +12,7 @@
 
 		<template v-if="storeCounters.counterList.length == 0">
 			<div class="header">{{ t("overlay.counters.head_empty") }}</div>
-			<TTButton class="center" icon="add" @click="createCounter()">{{
+			<TTButton class="center" icon="edit" @click="createCounter()">{{
 				t("overlay.counters.createBt")
 			}}</TTButton>
 			<OverlayCounter class="counterExample" embed :staticCounterData="counterExample" />

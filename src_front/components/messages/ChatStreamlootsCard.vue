@@ -22,7 +22,7 @@
 				<template #RARITY>
 					<strong>{{ $t("chat.streamloots.rarity." + messageData.rarity) }}</strong>
 				</template>
-				<template #TROLL v-if="messageData.trolled || true">
+				<template #TROLL v-if="messageData.trolled">
 					<strong>{{ $t("chat.streamloots.trolled") }}</strong>
 				</template>
 			</i18n-t>

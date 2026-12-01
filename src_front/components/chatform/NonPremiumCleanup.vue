@@ -542,6 +542,36 @@
 					</div>
 				</ToggleBlock>
 
+				<ToggleBlock
+					:icons="['goal']"
+					:title="t('premium.cleanup.donation_goals')"
+					:alert="!donationGoalsOK"
+					:open="!donationGoalsOK"
+					v-if="storeDonationGoals.overlayList.filter((v) => v.enabled).length > 0"
+				>
+					<template #right_actions>
+						<Icon :name="donationGoalsOK ? 'checkmark' : 'alert'" />
+						<strong
+							>{{ storeDonationGoals.overlayList.filter((v) => v.enabled).length }}/{{
+								config.MAX_DONATION_GOALS
+							}}</strong
+						>
+					</template>
+					<div class="itemList">
+						<div class="rowItem" v-for="item in storeDonationGoals.overlayList">
+							<span class="label">{{
+								item.title || t("donation_goals.default_title")
+							}}</span>
+							<div class="toggle">
+								<ToggleButton
+									v-model="item.enabled"
+									@change="toggleDonationGoal(item)"
+								/>
+							</div>
+						</div>
+					</div>
+				</ToggleBlock>
+
 				<div class="card-item warning" v-if="!allOK">
 					{{ t("premium.cleanup.disable_more_items") }}
 				</div>
@@ -561,6 +591,7 @@ import { storeBidWar as useStoreBidWar } from "@/store/bid_war/storeBidWar";
 import { storeBingoGrid as useStoreBingoGrid } from "@/store/bingo_grid/storeBingoGrid";
 import { storeCounters as useStoreCounters } from "@/store/counters/storeCounters";
 import { storeCustomTrain as useStoreCustomTrain } from "@/store/customtrain/storeCustomTrain";
+import { storeDonationGoals as useStoreDonationGoals } from "@/store/donation_goals/storeDonationGoals";
 import { storeHeat as useStoreHeat } from "@/store/heat/storeHeat";
 import { storeLabels as useStoreLabels } from "@/store/labels/storeLabels";
 import { storeParams as useStoreParams } from "@/store/params/storeParams";
@@ -612,6 +643,7 @@ const storeBidWar = useStoreBidWar();
 const storeCustomTrain = useStoreCustomTrain();
 const storeQuiz = useStoreQuiz();
 const storeChatCommands = useStoreChatCommands();
+const storeDonationGoals = useStoreDonationGoals();
 
 const dimmer = useTemplateRef<HTMLElement>("dimmer");
 const holder = useTemplateRef<HTMLElement>("holder");
@@ -696,6 +728,11 @@ const quizOK = computed<boolean>(() => {
 const chatCommandsOK = computed<boolean>(() => {
 	return storeChatCommands.entryList.filter((v) => v.enabled).length <= config.MAX_CHAT_COMMANDS;
 });
+const donationGoalsOK = computed<boolean>(() => {
+	return (
+		storeDonationGoals.overlayList.filter((v) => v.enabled).length <= config.MAX_DONATION_GOALS
+	);
+});
 const allOK = computed<boolean>(() => {
 	return (
 		triggersOK.value &&
@@ -713,7 +750,8 @@ const allOK = computed<boolean>(() => {
 		bidWarsOK.value &&
 		customTrainOK.value &&
 		quizOK.value &&
-		chatCommandsOK.value
+		chatCommandsOK.value &&
+		donationGoalsOK.value
 	);
 });
 
@@ -987,6 +1025,10 @@ function toggleCustomTrain(item: TwitchatDataTypes.CustomTrainData): void {
 
 function toggleQuiz(item: TwitchatDataTypes.QuizParams): void {
 	storeQuiz.saveData();
+}
+
+function toggleDonationGoal(item: TwitchatDataTypes.DonationGoalOverlayConfig): void {
+	storeDonationGoals.saveData(item.id);
 }
 
 function onToggleTrigger(): void {

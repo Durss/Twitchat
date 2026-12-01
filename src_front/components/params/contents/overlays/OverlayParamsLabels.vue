@@ -24,6 +24,7 @@
 		/>
 
 		<VueDraggable
+			v-if="storeLabels.labelList.length > 0"
 			class="labelList"
 			v-model="storeLabels.labelList"
 			:group="{ name: 'labels' }"

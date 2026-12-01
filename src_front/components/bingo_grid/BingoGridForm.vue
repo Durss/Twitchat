@@ -134,6 +134,7 @@
 			/>
 
 			<VueDraggable
+				v-if="editableGrids.length > 0"
 				class="gridList"
 				v-model="editableGrids"
 				:group="{ name: 'bingo_grids' }"

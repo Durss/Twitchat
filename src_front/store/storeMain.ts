@@ -110,7 +110,9 @@ export const storeMain = defineStore("main", {
 				StoreProxy.quiz.quizList.filter((v) => v.enabled).length >
 					Config.instance.MAX_QUIZ ||
 				StoreProxy.chatCommands.entryList.filter((v) => v.enabled).length >
-					Config.instance.MAX_CHAT_COMMANDS
+					Config.instance.MAX_CHAT_COMMANDS ||
+				StoreProxy.donationGoals.overlayList.filter((v) => v.enabled).length >
+					Config.instance.MAX_DONATION_GOALS
 			);
 		},
 	} satisfies StoreGetters<IMainGetters, IMainState>,

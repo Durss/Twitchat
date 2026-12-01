@@ -33,6 +33,7 @@
 			/>
 
 			<VueDraggable
+				v-if="storeQuiz.quizList.length > 0"
 				class="quizList"
 				v-model="storeQuiz.quizList"
 				:group="{ name: 'quiz' }"

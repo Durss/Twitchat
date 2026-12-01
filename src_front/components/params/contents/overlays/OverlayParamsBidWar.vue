@@ -10,6 +10,7 @@
 		/>
 
 		<VueDraggable
+			v-if="storeBidWar.bidWarList.length > 0"
 			class="entryList"
 			v-model="storeBidWar.bidWarList"
 			:group="{ name: 'bidwars' }"
