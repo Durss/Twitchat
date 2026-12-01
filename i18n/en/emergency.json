@@ -30,6 +30,8 @@
 		},
 		"params": {
 			"shieldmode": "Enable Twitch shield mode",
+			"shieldmode_twitch": "Change Twitch {URL}",
+			"shieldmode_twitch_url": "shield mode settings",
 			"chatCommand": "Chat command",
 			"autoEnableOnFollowbot": "Automatically start on followbot raid",
 			"autoEnableOnFollowbot_tt": "A raid is detected when receiving 20 follow events with less than 0,5s between each follow",

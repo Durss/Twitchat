@@ -44,32 +44,50 @@
 				<ParamItem
 					:paramData="param_enableShieldMode"
 					v-model="param_enableShieldMode.value"
-					inverseChildrenCondition
 				>
-					<ParamItem
-						noBackground
-						:paramData="param_followersOnly"
-						v-model="param_followersOnly.value"
-						class="childItem"
-					/>
-					<ParamItem
-						noBackground
-						:paramData="param_subsOnly"
-						v-model="param_subsOnly.value"
-						class="childItem"
-					/>
-					<ParamItem
-						noBackground
-						:paramData="param_emotesOnly"
-						v-model="param_emotesOnly.value"
-						class="childItem"
-					/>
-					<ParamItem
-						noBackground
-						:paramData="param_slowMode"
-						v-model="param_slowMode.value"
-						class="childItem"
-					/>
+					<template #child_off>
+						<ParamItem
+							noBackground
+							:paramData="param_followersOnly"
+							v-model="param_followersOnly.value"
+							class="childItem"
+						/>
+						<ParamItem
+							noBackground
+							:paramData="param_subsOnly"
+							v-model="param_subsOnly.value"
+							class="childItem"
+						/>
+						<ParamItem
+							noBackground
+							:paramData="param_emotesOnly"
+							v-model="param_emotesOnly.value"
+							class="childItem"
+						/>
+						<ParamItem
+							noBackground
+							:paramData="param_slowMode"
+							v-model="param_slowMode.value"
+							class="childItem"
+						/>
+					</template>
+					<template #default>
+						<i18n-t
+							keypath="emergency.params.shieldmode_twitch"
+							tag="p"
+							class="parameter-child shieldModeParams"
+						>
+							<template #URL>
+								<a
+									href="https://www.twitch.tv/popout/moderator/durssbot/shield-mode/settings"
+									target="_blank"
+									><Icon name="newtab" />{{
+										t("emergency.params.shieldmode_twitch_url")
+									}}</a
+								>
+							</template>
+						</i18n-t>
+					</template>
 				</ParamItem>
 				<ParamItem :paramData="param_noTrigger" v-model="param_noTrigger.value" />
 				<ParamItem :paramData="param_autoTO" />
@@ -639,6 +657,15 @@ defineExpose<IParameterContent>({ onNavigateBack });
 
 			.childItem {
 				margin-top: 0.25em;
+			}
+			.shieldModeParams {
+				opacity: 0.8;
+				font-style: italic;
+				.icon {
+					height: 1em;
+					vertical-align: middle;
+					margin-right: 0.25em;
+				}
 			}
 		}
 	}
