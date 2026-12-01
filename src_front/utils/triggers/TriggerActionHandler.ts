@@ -1972,7 +1972,8 @@ export default class TriggerActionHandler {
 						);
 						break;
 					}
-					case TwitchatDataTypes.TwitchatNoticeType.FOLLOW_ONLY_ON: {
+					case TwitchatDataTypes.TwitchatNoticeType.FOLLOW_ONLY_ON:
+					case TwitchatDataTypes.TwitchatNoticeType.FOLLOW_ONLY_ON_ZERO: {
 						this.executeTriggersByType(
 							TriggerTypes.FOLLOW_ONLY_ON,
 							message,

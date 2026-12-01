@@ -82,7 +82,8 @@ const classes = computed<string[]>(() => {
 		props.messageData.noticeId == TwitchatDataTypes.TwitchatNoticeType.SUB_ONLY_ON ||
 		props.messageData.noticeId == TwitchatDataTypes.TwitchatNoticeType.SLOW_MODE_ON ||
 		props.messageData.noticeId == TwitchatDataTypes.TwitchatNoticeType.EMOTE_ONLY_ON ||
-		props.messageData.noticeId == TwitchatDataTypes.TwitchatNoticeType.FOLLOW_ONLY_ON
+		props.messageData.noticeId == TwitchatDataTypes.TwitchatNoticeType.FOLLOW_ONLY_ON ||
+		props.messageData.noticeId == TwitchatDataTypes.TwitchatNoticeType.FOLLOW_ONLY_ON_ZERO
 	) {
 		res.push("highlight", "error");
 	}
@@ -111,6 +112,7 @@ onMounted(() => {
 			isTemporaryState.value = pendingRestrictions?.subOnly === true;
 			break;
 		case TwitchatDataTypes.TwitchatNoticeType.FOLLOW_ONLY_ON:
+		case TwitchatDataTypes.TwitchatNoticeType.FOLLOW_ONLY_ON_ZERO:
 			icon.value = "follow";
 			theme.value = "";
 			break;
