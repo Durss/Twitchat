@@ -1676,13 +1676,13 @@ export default class TwitchMessengerClient extends EventDispatcher {
 				let [msgid, _url, _cmd, channel, message] = (parsed.raw as string)
 					.replace(/@msg-id=(.*) :(.*) (.*) (#.*) :(.*)/gi, "$1::$2::$3::$4::$5")
 					.split("::");
-				console.log("NOTICE::", msgid, message);
 				const msgIdToNoticeId: {
 					[msgId: string]: TwitchatDataTypes.TwitchatNoticeStringType;
 				} = {
 					subs_on: TwitchatDataTypes.TwitchatNoticeType.SUB_ONLY_ON,
 					subs_off: TwitchatDataTypes.TwitchatNoticeType.SUB_ONLY_OFF,
 					followers_on: TwitchatDataTypes.TwitchatNoticeType.FOLLOW_ONLY_ON,
+					followers_on_zero: TwitchatDataTypes.TwitchatNoticeType.FOLLOW_ONLY_ON_ZERO,
 					followers_off: TwitchatDataTypes.TwitchatNoticeType.FOLLOW_ONLY_OFF,
 					emote_only_on: TwitchatDataTypes.TwitchatNoticeType.EMOTE_ONLY_ON,
 					emote_only_off: TwitchatDataTypes.TwitchatNoticeType.EMOTE_ONLY_OFF,

@@ -5556,6 +5556,7 @@ export namespace TwitchatDataTypes {
 		SUB_ONLY_ON: "subs_on",
 		SUB_ONLY_OFF: "subs_off",
 		FOLLOW_ONLY_ON: "followers_on",
+		FOLLOW_ONLY_ON_ZERO: "followers_on_zero",
 		FOLLOW_ONLY_OFF: "followers_off",
 		EMOTE_ONLY_ON: "emote_only_on",
 		EMOTE_ONLY_OFF: "emote_only_off",
