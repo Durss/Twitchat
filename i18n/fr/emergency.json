@@ -30,6 +30,8 @@
 		},
 		"params": {
 			"shieldmode": "Activer le mode bouclier Twitch",
+			"shieldmode_twitch": "Changer les {URL} Twitch",
+			"shieldmode_twitch_url": "paramètres du mode bouclier",
 			"chatCommand": "Commande de tchat",
 			"autoEnableOnFollowbot": "Activer en cas de raid de followbot",
 			"autoEnableOnFollowbot_tt": "Un raid est détecté si<br>20 follows ont lieu avec moins<br>de 0,5s entre chaque",
