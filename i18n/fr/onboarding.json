@@ -1,0 +1,13 @@
+{
+	"onboarding": {
+		"title": "Bienvenue sur Twitchat !",
+		"description": "Comment veux-tu organiser ton tchat ?",
+		"single_title": "Une colonne",
+		"single_description": "Les messages et tous les événements (follows, subs, raids...) au même endroit.",
+		"double_title": "Deux colonnes",
+		"double_description": "Les messages d'un côté, les événements et alertes de modération de l'autre.",
+		"recommended": "Recommandé pour cette taille de fenêtre",
+		"change_info": "Tu peux changer ça à tout moment depuis les options de chaque colonne.",
+		"start": "C'est parti !"
+	}
+}
