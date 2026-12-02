@@ -2264,16 +2264,6 @@ export namespace TwitchatDataTypes {
 	}
 
 	/**
-	 * Represents an anchor for the homepage
-	 */
-	export interface AnchorData {
-		label: string;
-		icon: string;
-		div: HTMLElement;
-		selected: boolean;
-	}
-
-	/**
 	 * Represents music player params for overlay
 	 */
 	export interface MusicPlayerParamsData {

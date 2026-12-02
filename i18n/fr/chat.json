@@ -679,7 +679,8 @@
 			"action": "{USER} a utilisé l'action StreamSocket \"{ACTION}\""
 		},
 		"many_replies": {
-			"label": "Ce message attire l'attention avec {COUNT} réponses directes ou indirectes"
+			"label": "Ce message attire l'attention avec {COUNT} réponses directes ou indirectes",
+			"view_replies": "voir les réponses"
 		},
 		"quiz_result": {
 			"title": "Quiz \"{TITLE}\" terminé.",
