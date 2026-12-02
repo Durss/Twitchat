@@ -1,14 +1,23 @@
 <template>
-	<div class="sponsortable card-item">
+	<div class="sponsortable card-item" :class="{ expand: props.expand }">
 		<table ref="list">
 			<tr>
 				<th
 					v-for="(header, index) in headers"
-					:class="'card-item ' + ['', 'primary', 'secondary', 'premium'][index]"
+					class="card-item"
+					:class="[
+						['', 'primary', 'secondary', 'premium'][index],
+						{ link: !props.noLinks && index > 1 },
+					]"
 					v-tooltip="
-						['', '', t('params.categories.donate'), t('premium.become_premiumBt')][
-							index
-						]
+						props.noLinks
+							? ''
+							: [
+									'',
+									'',
+									t('params.categories.donate'),
+									t('premium.become_premiumBt'),
+								][index]
 					"
 					@click="clickHeader(index)"
 				>
@@ -27,7 +36,7 @@
 				"
 			>
 				<template v-if="line[1] == line[2]">
-					<td>• {{ line[0] }}</td>
+					<td>{{ line[0] }}</td>
 					<td colspan="2" class="half">
 						<Icon name="checkmark" v-if="line[1] === 1" />
 						<Icon name="cross" class="fade" v-else-if="line[1] === 0" />
@@ -54,7 +63,6 @@
 					</td>
 				</template>
 				<td v-else v-for="(item, index) in line">
-					<template v-if="index == 0">• </template>
 					<Icon name="checkmark" v-if="item === 1" />
 					<Icon name="cross" class="fade" v-else-if="item === 0" />
 					<span
@@ -89,9 +97,12 @@ import { useI18n } from "vue-i18n";
 
 const props = withDefaults(
 	defineProps<{
+		/** Shows the full list, without the expand/collapse button */
 		expand?: boolean;
+		/** Disables the links to the donate and premium pages on the header */
+		noLinks?: boolean;
 	}>(),
-	{ expand: false },
+	{ expand: false, noLinks: false },
 );
 
 const emit = defineEmits<{ scrollBy: [added: number] }>();
@@ -120,6 +131,7 @@ const totalEntries = computed(() => {
 });
 
 function clickHeader(index: number): void {
+	if (props.noLinks) return;
 	if (index == 2) {
 		storeParams.openParamsPage(TwitchatDataTypes.ParameterPages.DONATE);
 	}
@@ -129,7 +141,8 @@ function clickHeader(index: number): void {
 }
 
 onMounted(() => {
-	expandRows(props.expand !== false ? entries.value.length : 10, false);
+	//When fully expanded the height is left to CSS so it follows text wrapping
+	if (!props.expand) expandRows(10, false);
 });
 
 onBeforeUnmount(() => {
@@ -203,21 +216,21 @@ function expandRows(rowIndex: number, animate: boolean = true): void {
 				}
 				&:nth-child(3) {
 					color: var(--color-light);
-					cursor: pointer;
-					&:hover {
+					&.link:hover {
 						background-color: var(--color-secondary-light);
 					}
 				}
 				&:nth-child(4) {
 					color: var(--color-light);
-					cursor: pointer;
-					&:hover {
+					&.link:hover {
 						background-color: var(--color-premium-light);
 					}
 				}
+				&.link {
+					cursor: pointer;
+				}
 				.icon {
 					height: 1em;
-					margin-bottom: 0.25em;
 					display: inline-block;
 				}
 			}
@@ -226,6 +239,7 @@ function expandRows(rowIndex: number, animate: boolean = true): void {
 				padding: 0.5em;
 				text-align: center;
 				vertical-align: middle;
+				border-bottom: var(--color-text-fadest) 1px solid;
 				&:nth-child(1) {
 					text-align: left;
 				}
@@ -254,8 +268,7 @@ function expandRows(rowIndex: number, animate: boolean = true): void {
 					height: 1em;
 					&.fade {
 						height: 0.75em;
-						opacity: 0.75;
-						color: black;
+						opacity: 0.35;
 					}
 				}
 				.tild {
@@ -274,11 +287,38 @@ function expandRows(rowIndex: number, animate: boolean = true): void {
 		}
 	}
 
+	&.expand table {
+		height: auto;
+	}
+
 	.moreFeaturesBt {
 		width: 100%;
 		color: var(--color-text-inverse);
 		background-color: var(--color-text);
 		font-weight: bold;
+	}
+}
+
+@media only screen and (max-width: 960px) {
+	.sponsortable {
+		table {
+			tr {
+				th {
+					&:nth-child(2),
+					&:nth-child(3),
+					&:nth-child(4) {
+						font-size: 0.65em;
+					}
+				}
+				td {
+					&:nth-child(2),
+					&:nth-child(3),
+					&:nth-child(4) {
+						font-size: 0.65em;
+					}
+				}
+			}
+		}
 	}
 }
 </style>

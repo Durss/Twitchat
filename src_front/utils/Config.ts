@@ -123,7 +123,7 @@ export default class Config {
 	/**
 	 * No twitchat ad for users with less than this amount of followers
 	 */
-	public AD_MIN_FOLLOWERS_COUNT = 1000;
+	public AD_MIN_FOLLOWERS_COUNT = 2000;
 	/**
 	 * Time to wait between to SO
 	 */
