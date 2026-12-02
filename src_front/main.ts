@@ -95,6 +95,7 @@ import { storeTiltify } from "./store/tiltify/storeTiltify";
 import { storeTwitchCharity } from "./store/twitch_charity/storeTwitchCharity";
 import { storeTwitchBot } from "./store/twitchbot/storeTwitchBot";
 import Config from "./utils/Config";
+import PageTranslationWatcher from "./utils/PageTranslationWatcher";
 import PerfWatchdog from "./utils/PerfWatchdog";
 import {
 	configureI18n,
@@ -136,7 +137,10 @@ const i18n = createI18n<false>({
 //Keep the document language in sync with the UI locale so assistive
 //technologies (screen readers, braille displays) use the right voice.
 watchEffect(() => {
-	document.documentElement.lang = i18n.global.locale.value;
+	const locale = i18n.global.locale.value;
+	const isFallback =
+		i18n.global.te("global.lang", "en") && !i18n.global.te("global.lang", locale);
+	PageTranslationWatcher.instance.documentLang = isFallback ? "en" : locale;
 });
 
 //Load labels before everything else so they are available when

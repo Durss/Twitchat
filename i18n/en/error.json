@@ -141,6 +141,7 @@
 		"local_network_access_denied": "You refused to grant Twitchat access to your local network.\nCheck your browser settings to allow local network access.",
 		"failed_updating_ebs": "Something went wrong when updating configuration",
 		"quick_quiz_failed": "Something went wrong when creating quiz",
-		"banword_not_found": "\"{WORDS}\" is not part of your banned terms"
+		"banword_not_found": "\"{WORDS}\" is not part of your banned terms",
+		"page_translated": "Your browser or an extension is translating Twitchat automatically.\nThis may alter the messages you receive. It is strongly recommended to disable translation for this site."
 	}
 }

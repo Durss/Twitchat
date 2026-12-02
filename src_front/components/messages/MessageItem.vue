@@ -1,5 +1,5 @@
 <template>
-	<div class="holder">
+	<div class="holder" translate="no">
 		<img
 			v-if="
 				messageData.channelSource?.pic &&

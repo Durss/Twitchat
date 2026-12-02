@@ -15,8 +15,8 @@
 			</h2>
 
 			<div class="message">
-				<strong class="login">{{ entry.message.sender_user_name }}</strong>
-				<p class="text">
+				<strong class="login" translate="no">{{ entry.message.sender_user_name }}</strong>
+				<p class="text" translate="no">
 					<ChatMessageChunksParser
 						:chunks="entry.parsedChunks"
 						:channel="entry.channelId"

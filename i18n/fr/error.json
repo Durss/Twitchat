@@ -141,6 +141,7 @@
 		"local_network_access_denied": "Vous avez refusé d'accorder l'accès à votre réseau local à Twitchat.\nVérifiez les paramètres de votre navigateur pour l'autoriser.",
 		"failed_updating_ebs": "Une erreur est survenue lors de la configuration",
 		"quick_quiz_failed": "Une erreur est survenue lors de la création du quiz",
-		"banword_not_found": "\"{WORDS}\" ne fait pas partie de vos termes bloqués"
+		"banword_not_found": "\"{WORDS}\" ne fait pas partie de vos termes bloqués",
+		"page_translated": "Votre navigateur ou une extension traduit Twitchat automatiquement.\nCeci risque de modifier les messages que vous recevez. Il est fortement conseillé de désactiver la traduction de ce site."
 	}
 }
