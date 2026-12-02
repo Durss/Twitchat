@@ -139,6 +139,7 @@ export default class DataStoreCommon {
 	public static BLUESKY_LINK: string = "blueskyLink";
 	public static MELD_STUDIO_CONFIGS: string = "meldStudioConfigs";
 	public static JUMPSCARE_REWARDS: string = "jumpscareRewards";
+	public static PAGE_TRANSLATION_WARNED: string = "pageTranslationWarned";
 
 	protected static store: Storage;
 	protected static dataPrefix: string = "twitchat_";
@@ -183,6 +184,7 @@ export default class DataStoreCommon {
 		this.EMERGENCY_FOLLOWERS,
 		this.STREAM_SOCKET_SECRET,
 		this.BLUESKY_LINK,
+		this.PAGE_TRANSLATION_WARNED,
 	];
 
 	/********************

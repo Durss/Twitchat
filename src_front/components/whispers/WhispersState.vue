@@ -12,7 +12,7 @@
 		</div>
 
 		<div class="content" v-if="isConversation">
-			<div class="messageList" ref="messageList">
+			<div class="messageList" ref="messageList" translate="no">
 				<div
 					v-for="m in storeChat.whispers[selectedUserId]!.messages"
 					:key="m.id"

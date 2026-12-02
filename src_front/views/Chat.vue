@@ -382,6 +382,7 @@ import WhispersState from "@/components/whispers/WhispersState.vue";
 import MessengerProxy from "@/messaging/MessengerProxy";
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import Config from "@/utils/Config";
+import PageTranslationWatcher from "@/utils/PageTranslationWatcher";
 import Utils from "@/utils/Utils";
 import TwitchUtils from "@/utils/twitch/TwitchUtils";
 import { gsap } from "gsap/gsap-core";
@@ -723,10 +724,7 @@ onMounted(() => {
 		gsap.from(el, { bottom: "-350px", duration: 2, ease: "back.out", delay: 1 });
 	}
 	computeWindowsSizes();
-
-	// window.setTimeout(() => {
-	// 	this.$store.params.openModal("shareParams");
-	// }, 1000);
+	PageTranslationWatcher.instance.start();
 });
 
 onBeforeUnmount(() => {

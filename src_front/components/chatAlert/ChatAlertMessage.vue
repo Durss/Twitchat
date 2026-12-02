@@ -8,7 +8,7 @@
 		<div class="user">
 			{{ $t("global.chat_alert_title", { USER: message.user.displayName }) }}
 		</div>
-		<div class="message">
+		<div class="message" translate="no">
 			<ChatMessageChunksParser
 				:chunks="chunks"
 				:channel="message.channel_id"
