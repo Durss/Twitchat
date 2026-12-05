@@ -10,7 +10,7 @@ import { gsap } from "gsap/gsap-core";
 import { createPinia } from "pinia";
 import "tippy.js/animations/scale.css";
 import "tippy.js/dist/tippy.css";
-import { createApp } from "vue";
+import { createApp, watchEffect } from "vue";
 import { createI18n } from "vue-i18n";
 import type { NavigationGuardNext, RouteLocation } from "vue-router";
 import VueTippy, { setDefaultProps } from "vue-tippy";
@@ -40,6 +40,15 @@ const i18n = createI18n<false>({
 	warnHtmlMessage: false,
 	fallbackWarn: Config.instance.IS_PROD,
 	missingWarn: Config.instance.IS_PROD,
+});
+
+//Keep the document language in sync with the UI locale, as main.ts does
+//so assistive technologies (screen readers, braille displays) use the right voice.
+watchEffect(() => {
+	const locale = i18n.global.locale.value;
+	const isFallback =
+		i18n.global.te("global.lang", "en") && !i18n.global.te("global.lang", locale);
+	document.documentElement.lang = isFallback ? "en" : locale;
 });
 
 //Load labels before everything else so they are available when
