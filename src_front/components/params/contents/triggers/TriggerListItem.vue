@@ -47,14 +47,20 @@
 			<ToggleButton
 				v-model="entryData.trigger.enabled"
 				@change="$emit('changeState', $el)"
-				:aria-label="entryData.trigger.enabled ? 'trigger enabled' : 'trigger disabled'"
+				:aria-label="
+					entryData.trigger.enabled
+						? $t('triggers.toggle_enabled')
+						: $t('triggers.toggle_disabled')
+				"
 			/>
 		</div>
 
 		<div class="toggle" v-if="noEdit !== false || selectMode !== false">
 			<ToggleButton
 				v-model="selected"
-				:aria-label="entryData.trigger.enabled ? 'trigger selected' : 'trigger unselected'"
+				:aria-label="
+					selected ? $t('triggers.toggle_selected') : $t('triggers.toggle_unselected')
+				"
 			/>
 		</div>
 
