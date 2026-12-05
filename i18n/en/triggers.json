@@ -2,6 +2,10 @@
 	"triggers": {
 		"header": "Automate things based on {COUNT} event types",
 		"header_select_trigger": "Select the trigger type to create amongst the {COUNT} available",
+		"toggle_enabled": "Trigger enabled",
+		"toggle_disabled": "Trigger disabled",
+		"toggle_selected": "Trigger selected",
+		"toggle_unselected": "Trigger unselected",
 		"header_select_reward": "Select a channel point reward",
 		"header_select_powerUp": "Select a Power Up",
 		"header_select_counter": "Select a counter",
