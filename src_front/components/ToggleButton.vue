@@ -20,6 +20,7 @@
 		</div>
 		<Icon name="cross" class="cross" />
 		<input
+			v-bind="inputAttrs"
 			:id="inputId ? inputId : undefined"
 			type="checkbox"
 			v-model="localValue"
@@ -32,7 +33,17 @@
 
 <script setup lang="ts">
 import Icon from "@/components/Icon.vue";
-import { computed, ref, watch } from "vue";
+import { computed, ref, useAttrs, watch } from "vue";
+
+defineOptions({ inheritAttrs: false });
+
+//Attributes such as aria-label or title go to the native input, which is the
+//element that gets the name and the focus. class and style stay on the root.
+const attrs = useAttrs();
+const inputAttrs = computed(() => {
+	const { class: _class, style: _style, ...rest } = attrs;
+	return rest;
+});
 
 const props = withDefaults(
 	defineProps<{
