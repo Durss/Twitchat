@@ -4,7 +4,7 @@
 
 		<div class="aboveTheFold">
 			<div class="lang">
-				<select v-model="$i18n.locale">
+				<select v-model="locale" :aria-label="$t('global.language')">
 					<option :value="lang" v-for="lang in enabledLocales" :key="lang">
 						{{ $t("global.lang_label", 1, { locale: lang }) }}
 					</option>
@@ -12,10 +12,12 @@
 			</div>
 
 			<div class="logo" ref="logo">
-				<img src="@/assets/logo.svg" alt="Twitchat" />
+				<h1 class="logoHeading"><img src="@/assets/logo.svg" alt="Twitchat" /></h1>
 				<p class="small">
 					<span>{{ $t("home.info") }}</span>
-					<a href="https://www.durss.ninja" target="_blank">Durss</a>
+					<a href="https://www.durss.ninja" target="_blank"
+						>Durss<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span></a
+					>
 				</p>
 				<ThemeSelector class="themeSelector" />
 			</div>
@@ -43,6 +45,7 @@
 						target="_blank"
 						type="link"
 						class="discordBt"
+						:aria-label="$t('home.discordBt') + ' (' + $t('global.opens_new_tab') + ')'"
 						ref="discordBt"
 						v-tooltip="{ content: $t('home.discordBt'), placement: 'bottom' }"
 					></Button>
@@ -54,6 +57,9 @@
 						target="_blank"
 						type="link"
 						class="elgatoBt"
+						:aria-label="
+							$t('home.streamdeckBt') + ' (' + $t('global.opens_new_tab') + ')'
+						"
 						ref="streamDeckBt"
 						v-tooltip="{ content: $t('home.streamdeckBt'), placement: 'bottom' }"
 					></Button>
@@ -65,6 +71,7 @@
 						target="_blank"
 						type="link"
 						class="youtubeBt"
+						:aria-label="$t('home.youtubeBt') + ' (' + $t('global.opens_new_tab') + ')'"
 						ref="youtubeBt"
 						v-tooltip="{ content: $t('home.youtubeBt'), placement: 'bottom' }"
 					></Button>
@@ -79,10 +86,15 @@
 				</div>
 			</div>
 
-			<div class="splitter" ref="featuresTitle" @click="onSelectAnchor(anchors[0]!)">
-				<div>{{ $t("home.features.title") }}</div>
-				<Icon name="arrowDown" alt="scroll down" class="icon" />
-			</div>
+			<button
+				type="button"
+				class="splitter"
+				ref="featuresTitle"
+				@click="onSelectAnchor(anchors[0]!)"
+			>
+				<span class="splitterLabel">{{ $t("home.features.title") }}</span>
+				<Icon name="arrowDown" aria-hidden="true" class="icon" />
+			</button>
 		</div>
 
 		<div class="sectionsHolder">
@@ -97,10 +109,19 @@
 							v-if="s.video"
 							loading="lazy"
 							:src="$asset('img/homepage/' + s.video)"
-							alt="emergency"
-							autoplay
+							:data-video="s.video"
+							:autoplay="!reduceMotion"
 							loop
-							@click="toggleVideo($event as PointerEvent)"
+							tabindex="0"
+							role="button"
+							:aria-label="
+								videoPlaying[s.video!]
+									? $t('home.video_pause')
+									: $t('home.video_play')
+							"
+							@click="toggleVideo($event)"
+							@keydown.enter.prevent="toggleVideo($event)"
+							@keydown.space.prevent="toggleVideo($event)"
 							@pause="onVideoStop($event)"
 							@play="onVideoStart($event)"
 						></video>
@@ -108,10 +129,10 @@
 							v-if="s.image"
 							loading="lazy"
 							:src="$asset('img/homepage/' + s.image)"
-							:alt="s.title"
+							alt=""
 						/>
 					</div>
-					<Icon :name="s.icon" :alt="s.icon" class="icon" />
+					<Icon :name="s.icon" aria-hidden="true" class="icon" />
 					<div class="infos">
 						<h2>{{ s.title }}</h2>
 						<div class="description" v-html="s.description"></div>
@@ -119,7 +140,7 @@
 				</div>
 
 				<div class="content" v-else>
-					<Icon :name="s.icon" :alt="s.icon" class="icon" />
+					<Icon :name="s.icon" aria-hidden="true" class="icon" />
 					<div class="infos">
 						<h2>{{ s.title }}</h2>
 						<div class="description">
@@ -136,7 +157,9 @@
 		<div class="footer">
 			<p>
 				<span>{{ $t("home.footer.title") }}</span>
-				<a href="https://github.com/Durss/Twitchat" target="_blank">Github</a>
+				<a href="https://github.com/Durss/Twitchat" target="_blank"
+					>Github<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span></a
+				>
 			</p>
 			<p>
 				<a :href="$router.resolve({ name: 'privacypolicy' }).href" target="_blank">{{
@@ -151,9 +174,10 @@
 			<p class="note" v-html="$t('home.footer.disclaimer')"></p>
 		</div>
 
-		<div class="floatingLetters">
+		<div class="floatingLetters" aria-hidden="true">
 			<img
 				v-for="i of 20"
+				alt=""
 				ref="letter"
 				:key="i"
 				:src="$asset('img/homepage/letters/' + getLetter() + '.svg')"
@@ -210,6 +234,11 @@ const featuresTitle = ref<HTMLDivElement | null>(null);
 const letter = ref<HTMLImageElement[]>([]);
 
 const showLogin = ref(false);
+//Motion is skipped (not just shortened) when the user asks for reduced motion
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const dur = (d: number): number => (reduceMotion ? 0 : d);
+//Playing state of each feature video, used for its accessible name
+const videoPlaying = ref<Record<string, boolean>>({});
 const anchors = ref<TwitchatDataTypes.AnchorData[]>([]);
 
 let index = 0;
@@ -283,7 +312,7 @@ function updateAnchors(isInit: boolean = false): void {
 	anchors.value = newAnchors;
 }
 
-function toggleVideo(event: PointerEvent): void {
+function toggleVideo(event: Event): void {
 	const video = event.target as HTMLVideoElement;
 	if (video.paused) video.play().catch(() => {});
 	else video.pause();
@@ -292,12 +321,14 @@ function toggleVideo(event: PointerEvent): void {
 function onVideoStart(event: Event): void {
 	const video = event.target as HTMLVideoElement;
 	video.classList.add("playing");
+	videoPlaying.value[video.dataset["video"]!] = true;
 	(video.parentElement as HTMLDivElement).classList.remove("clickToPlay");
 }
 
 function onVideoStop(event: Event): void {
 	const video = event.target as HTMLVideoElement;
 	video.classList.remove("playing");
+	videoPlaying.value[video.dataset["video"]!] = false;
 	(video.parentElement as HTMLDivElement).classList.add("clickToPlay");
 }
 
@@ -311,7 +342,7 @@ function onSelectAnchor(data: TwitchatDataTypes.AnchorData): void {
 	const offsetY = (window.innerHeight - data.div.getBoundingClientRect().height) / 2;
 	const scrollable = rootEl.value!.parentElement;
 	gsap.to(scrollable, {
-		duration: 1,
+		duration: dur(1),
 		scrollTo: { y: data.div, offsetY },
 		ease: "sine.inOut",
 	});
@@ -325,27 +356,30 @@ function showItem(entries: IntersectionObserverEntry[]): void {
 				target.dataset["done"] = "1";
 
 				gsap.to(target.getElementsByClassName("infos")[0]!, {
-					duration: 1,
+					duration: dur(1),
 					opacity: 1,
 					y: 0,
 					ease: "back.out(2)",
 				});
 				gsap.to(target.getElementsByClassName("icon")[0]!, {
-					duration: 1,
+					duration: dur(1),
 					scale: 1,
 					ease: "back.out(3)",
 				});
 				const screen = target.getElementsByClassName("screen")[0];
 
 				if (screen) {
-					gsap.to(screen, { duration: 1.5, opacity: 1, y: 0, ease: "back.out(2)" });
+					gsap.to(screen, { duration: dur(1.5), opacity: 1, y: 0, ease: "back.out(2)" });
 				}
 
 				const video = target.getElementsByTagName("video")[0];
 				if (video) {
-					video.play().catch(() => {
+					if (reduceMotion)
 						(video.parentElement as HTMLDivElement).classList.add("clickToPlay");
-					});
+					else
+						video.play().catch(() => {
+							(video.parentElement as HTMLDivElement).classList.add("clickToPlay");
+						});
 				}
 			}
 		}
@@ -375,6 +409,8 @@ function moveLetters(ts: number): void {
 		a.selected = false;
 	}
 	if (closestToCenter) closestToCenter.selected = true;
+
+	if (reduceMotion) return;
 
 	//Make letters move up
 	const letters = letter.value;
@@ -429,12 +465,12 @@ onMounted(async () => {
 		let el = refElements[i]!.value as unknown as HTMLElement | ComponentPublicInstance;
 		if ((el as ComponentPublicInstance).$el)
 			el = (el as ComponentPublicInstance).$el as HTMLElement;
-		const delay = i * 0.1 + 0.5;
+		const delay = reduceMotion ? 0 : i * 0.1 + 0.5;
 		gsap.fromTo(
 			el,
 			{ opacity: 0, y: -20, scale: 0.85 },
 			{
-				duration: 0.5,
+				duration: dur(0.5),
 				scale: 1,
 				opacity: 1,
 				y: 0,
@@ -535,6 +571,11 @@ body.light {
 			}
 		}
 
+		.logoHeading {
+			margin: 0;
+			font-size: inherit;
+			font-weight: inherit;
+		}
 		.logo {
 			width: 80vw;
 			max-width: 400px;
@@ -635,6 +676,14 @@ body.light {
 			}
 		}
 
+		button.splitter {
+			background: none;
+			border: none;
+			color: inherit;
+			font-family: inherit;
+			width: 100%;
+			padding: 0 0 1em;
+		}
 		.splitter {
 			font-size: 2em;
 			display: block;
@@ -885,6 +934,19 @@ body.light {
 		}
 	}
 
+	.srOnly {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.floatingLetters {
+			display: none;
+		}
+	}
 	.floatingLetters {
 		z-index: 0;
 		position: absolute;

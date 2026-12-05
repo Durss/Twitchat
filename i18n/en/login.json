@@ -1,6 +1,7 @@
 {
 	"login": {
 		"closed_beta": "Beta is closed 🤓",
+		"dialog_title": "Log in to Twitchat",
 		"prodBt": "Go back to Twitchat.fr",
 		"transfer_details": "You can transfer your parameters from Beta to Production server. Here are the details about your current parameters:",
 		"transfer_details_beta": "Beta",

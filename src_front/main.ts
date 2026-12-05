@@ -53,7 +53,7 @@ import { gsap } from "gsap/gsap-core";
 import { createPinia } from "pinia";
 import "tippy.js/animations/scale.css";
 import "tippy.js/dist/tippy.css";
-import { createApp, watchEffect } from "vue";
+import { createApp, watch, watchEffect } from "vue";
 import CountryFlag from "vue-country-flag-next";
 import { createI18n } from "vue-i18n";
 import type { NavigationGuardNext, RouteLocation } from "vue-router";
@@ -136,7 +136,16 @@ const i18n = createI18n<false>({
 //Keep the document language in sync with the UI locale so assistive
 //technologies (screen readers, braille displays) use the right voice.
 watchEffect(() => {
-	document.documentElement.lang = i18n.global.locale.value;
+	const locale = i18n.global.locale.value;
+	//Labels of a locale can be missing, the UI then falls back to english
+	const isFallback =
+		i18n.global.te("global.lang", "en") && !i18n.global.te("global.lang", locale);
+	document.documentElement.lang = isFallback ? "en" : locale;
+});
+
+//Remember the choice made from any language selector (home, sponsor, params)
+watch(i18n.global.locale, (locale) => {
+	DataStore.set(DataStore.LANGUAGE, locale);
 });
 
 //Load labels before everything else so they are available when

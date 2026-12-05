@@ -1,6 +1,7 @@
 {
 	"login": {
 		"closed_beta": "La beta est fermée 🤓",
+		"dialog_title": "Connexion à Twitchat",
 		"prodBt": "Retourner sur Twitchat.fr",
 		"transfer_details": "Vous pouvez transférer vos paramètres depuis la beta vers la production. Voici le détail de vos paramètres actuels :",
 		"transfer_details_beta": "Beta",

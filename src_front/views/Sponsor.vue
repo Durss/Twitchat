@@ -7,7 +7,7 @@
 		</div>
 
 		<div class="lang">
-			<select v-model="$i18n.locale">
+			<select v-model="locale">
 				<option :value="lang" v-for="lang in enabledLocales" :key="lang">
 					{{ $t("global.lang_label", 1, { locale: lang }) }}
 				</option>
@@ -30,7 +30,7 @@ import { useI18n } from "vue-i18n";
 import TTButton from "../components/TTButton.vue";
 import ParamsSponsor from "../components/params/contents/ParamsSponsor.vue";
 
-const { availableLocales } = useI18n();
+const { availableLocales, locale } = useI18n();
 
 const backBt = ref<InstanceType<typeof TTButton> | null>(null);
 

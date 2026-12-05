@@ -10,6 +10,7 @@
 				class="toggle"
 				v-model="selected"
 				noCheckmark
+				:aria-label="inputLabel || undefined"
 				:big="big"
 				:small="small"
 				:secondary="secondary"
@@ -40,6 +41,8 @@ const props = withDefaults(
 		secondary?: boolean;
 		alert?: boolean;
 		modelValue?: T;
+		//Accessible name of the switch itself, the labels are visual only
+		inputLabel?: string;
 	}>(),
 	{
 		labels: () => ["", ""],
@@ -49,6 +52,7 @@ const props = withDefaults(
 		small: false,
 		secondary: false,
 		alert: false,
+		inputLabel: "",
 	},
 );
 
