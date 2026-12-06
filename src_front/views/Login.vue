@@ -1,5 +1,12 @@
 <template>
-	<div :class="classes">
+	<div
+		:class="classes"
+		role="dialog"
+		aria-modal="true"
+		:aria-label="t('login.dialog_title')"
+		@keydown.esc="close()"
+		@keydown.tab="trapFocus($event)"
+	>
 		<div class="dimmer" ref="dimmer" @click="close()"></div>
 
 		<div class="holder" ref="holder">
@@ -105,11 +112,15 @@
 			<div class="footer" v-if="!props.scopeOnly">
 				<p>
 					<span>{{ t("home.info") }}</span>
-					<a href="https://www.durss.ninja" target="_blank">Durss</a>
+					<a href="https://www.durss.ninja" target="_blank"
+						>Durss<span class="srOnly"> ({{ t("global.opens_new_tab") }})</span></a
+					>
 				</p>
 				<p>
 					<span>{{ t("home.footer.title") }}</span>
-					<a href="https://github.com/Durss/Twitchat" target="_blank">Github</a>
+					<a href="https://github.com/Durss/Twitchat" target="_blank"
+						>Github<span class="srOnly"> ({{ t("global.opens_new_tab") }})</span></a
+					>
 				</p>
 				<p class="note" v-html="t('home.footer.disclaimer')"></p>
 			</div>
@@ -259,6 +270,36 @@ watch(
 	},
 );
 
+//Motion is skipped (not just shortened) when the user asks for reduced motion
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const dur = (d: number): number => (reduceMotion ? 0 : d);
+//Element that had the focus before the dialog opened, given it back on close
+let lastFocus: HTMLElement | null = null;
+
+function getFocusables(): HTMLElement[] {
+	const selector = "button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])";
+	const list = holder.value?.querySelectorAll<HTMLElement>(selector) ?? [];
+	return Array.from(list).filter((el) => !el.hasAttribute("disabled"));
+}
+
+/**
+ * Keeps the keyboard focus inside the dialog while it is open
+ * @param event
+ */
+function trapFocus(event: KeyboardEvent): void {
+	const list = getFocusables();
+	if (list.length === 0) return;
+	const first = list[0]!;
+	const last = list[list.length - 1]!;
+	if (event.shiftKey && document.activeElement === first) {
+		event.preventDefault();
+		last.focus();
+	} else if (!event.shiftKey && document.activeElement === last) {
+		event.preventDefault();
+		first.focus();
+	}
+}
+
 /**
  * Open window
  */
@@ -266,23 +307,29 @@ async function open(): Promise<void> {
 	//Uncomment to debug forced scopes state
 	// storeAuth.newScopesToRequest = ['moderator:read:chatters', 'channel:read:redemptions', 'channel:manage:polls'];
 
+	lastFocus = document.activeElement as HTMLElement | null;
 	await nextTick();
+	getFocusables()[0]?.focus();
 	if (dimmer.value) {
 		gsap.killTweensOf(dimmer.value);
 		gsap.fromTo(
 			dimmer.value,
 			{ opacity: 0 },
-			{ opacity: 1, ease: "sine.out", duration: 0.2, clearProps: "all" },
+			{ opacity: 1, ease: "sine.out", duration: dur(0.2), clearProps: "all" },
 		);
 	}
 	holder.value!.removeAttribute("style");
 	await nextTick();
 	gsap.killTweensOf(holder.value!);
-	gsap.fromTo(holder.value!, { scaleX: 0.1 }, { scaleX: 1, ease: "elastic.out", duration: 1 });
+	gsap.fromTo(
+		holder.value!,
+		{ scaleX: 0.1 },
+		{ scaleX: 1, ease: "elastic.out", duration: dur(1) },
+	);
 	gsap.fromTo(
 		holder.value!,
 		{ scaleY: 0.1 },
-		{ scaleY: 1, ease: "elastic.out", duration: 1, delay: 0.1, clearProps: "all" },
+		{ scaleY: 1, ease: "elastic.out", duration: dur(1), delay: 0.1, clearProps: "all" },
 	);
 }
 
@@ -359,7 +406,7 @@ async function close(): Promise<void> {
 		gsap.to(dimmer.value, {
 			opacity: 0,
 			ease: "sine.in",
-			duration: 0.2,
+			duration: dur(0.2),
 		});
 	}
 	gsap.killTweensOf(holder.value!);
@@ -367,11 +414,13 @@ async function close(): Promise<void> {
 		scaleX: 0.1,
 		scaleY: 0.1,
 		ease: "back.in",
-		duration: 0.35,
+		duration: dur(0.35),
 		clearProps: "all",
 		onComplete: () => {
 			storeAuth.newScopesToRequest = [];
 			emit("close");
+			//Wait for the page behind to leave its inert state, it can't take focus before
+			void nextTick(() => lastFocus?.focus());
 		},
 	});
 }
@@ -440,6 +489,15 @@ function redirect(): void {
 </script>
 
 <style scoped lang="less">
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 .login {
 	position: fixed;
 	top: 0;
