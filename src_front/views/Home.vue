@@ -6,13 +6,14 @@
 			<span v-for="(l, i) in pageLetters" :key="i" class="letter" :style="l.style">
 				<img
 					class="drift"
+					alt=""
 					:src="$asset('img/homepage/letters/' + l.char + '.svg')"
 					:style="l.driftStyle"
 				/>
 			</span>
 		</div>
 
-		<div class="page">
+		<div class="page" :inert="showLogin">
 			<header
 				ref="topBarEl"
 				class="topBar"
@@ -26,7 +27,7 @@
 						:aria-label="$t('home.nav.back_to_top')"
 						@click.prevent="scrollToSection('top')"
 					>
-						<img src="@/assets/logo.svg" />
+						<img src="@/assets/logo.svg" alt="" />
 					</a>
 
 					<div id="homeMenu" class="topMenu" :class="{ open: showBurgerMenu }">
@@ -44,7 +45,10 @@
 
 						<div class="topSettings">
 							<label class="lang">
-								<select v-model="$i18n.locale">
+								<select
+									v-model="$i18n.locale"
+									:aria-label="$t('home.nav.language')"
+								>
 									<option
 										:value="lang"
 										v-for="lang in enabledLocales"
@@ -111,28 +115,31 @@
 							:href="Config.instance.DISCORD_URL"
 							target="_blank"
 						>
-							<Icon name="discord" />{{ $t("home.hero.discordBt") }}
+							<Icon name="discord" />{{ $t("home.hero.discordBt")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span>
 						</a>
 						<a
 							class="social elgato bigButton"
 							href="https://apps.elgato.com/plugins/fr.twitchat"
 							target="_blank"
 						>
-							<Icon name="elgato" />{{ $t("home.hero.streamdeckBt") }}
+							<Icon name="elgato" />{{ $t("home.hero.streamdeckBt")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span>
 						</a>
 						<a
 							class="social youtube bigButton"
 							:href="Config.instance.YOUTUBE_URL"
 							target="_blank"
 						>
-							<Icon name="youtube" />{{ $t("home.hero.youtubeBt") }}
+							<Icon name="youtube" />{{ $t("home.hero.youtubeBt")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span>
 						</a>
 					</div>
 				</div>
 
 				<div class="preview" :class="{ twoColumns: previewTwoColumns }">
 					<HomeChatPreview v-model:twoColumns="previewTwoColumns" />
-					<img class="previewShadow" src="@/assets/img/homepage/shadow.png" />
+					<img class="previewShadow" src="@/assets/img/homepage/shadow.png" alt="" />
 				</div>
 			</section>
 
@@ -162,18 +169,40 @@
 							/>
 
 							<div v-else class="innerMedia tilt">
-								<!-- Muted, otherwise browsers block the autoplay -->
-								<video
-									v-if="h.video"
-									:src="$asset('img/homepage/' + h.video)"
-									:width="h.width"
-									:height="h.height"
-									:aria-label="$t('home.features.highlights.' + h.id + '.alt')"
-									autoplay
-									muted
-									loop
-									playsinline
-								></video>
+								<template v-if="h.video">
+									<!-- Muted, otherwise browsers block the autoplay -->
+									<video
+										:src="$asset('img/homepage/' + h.video)"
+										:width="h.width"
+										:height="h.height"
+										:aria-label="
+											$t('home.features.highlights.' + h.id + '.alt')
+										"
+										:autoplay="!reduceMotion"
+										muted
+										loop
+										playsinline
+										@play="videoPlaying[h.id] = true"
+										@pause="videoPlaying[h.id] = false"
+									></video>
+									<button
+										type="button"
+										class="videoBt"
+										:aria-label="
+											$t(
+												videoPlaying[h.id]
+													? 'home.features.video_pause'
+													: 'home.features.video_play',
+											)
+										"
+										@click="toggleVideo($event)"
+									>
+										<Icon
+											:name="videoPlaying[h.id] ? 'pause' : 'play'"
+											theme="light"
+										/>
+									</button>
+								</template>
 								<img
 									v-else
 									loading="lazy"
@@ -318,7 +347,8 @@
 						</ToggleBlock>
 					</div>
 					<a class="faqDiscord" :href="Config.instance.DISCORD_URL" target="_blank">
-						<Icon name="discord" />{{ $t("home.faq.discord") }}
+						<Icon name="discord" />{{ $t("home.faq.discord")
+						}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span>
 					</a>
 				</div>
 			</section>
@@ -335,6 +365,7 @@
 							>
 								<img
 									class="drift"
+									alt=""
 									:src="$asset('img/homepage/letters/' + l.char + '.svg')"
 									:style="l.driftStyle"
 								/>
@@ -360,23 +391,38 @@
 				<div class="wrapper">
 					<p class="madeBy">
 						<span>{{ $t("home.info") + " " }}</span>
-						<a href="https://www.durss.ninja" target="_blank">Durss</a>
+						<a href="https://www.durss.ninja" target="_blank"
+							>Durss<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span></a
+						>
 					</p>
 					<nav class="footerLinks" :aria-label="$t('home.footer.nav_label')">
-						<a href="https://github.com/Durss/Twitchat" target="_blank">GitHub</a>
-						<a :href="Config.instance.DISCORD_URL" target="_blank">Discord</a>
-						<a :href="Config.instance.YOUTUBE_URL" target="_blank">YouTube</a>
-						<a href="https://apps.elgato.com/plugins/fr.twitchat" target="_blank">{{
-							$t("home.hero.streamdeckBt")
-						}}</a>
-						<a
-							:href="$router.resolve({ name: 'privacypolicy' }).href"
-							target="_blank"
-							>{{ $t("global.privacy") }}</a
+						<a href="https://github.com/Durss/Twitchat" target="_blank"
+							>GitHub<span class="srOnly">
+								({{ $t("global.opens_new_tab") }})</span
+							></a
 						>
-						<a :href="$router.resolve({ name: 'termsofuse' }).href" target="_blank">{{
-							$t("global.terms")
-						}}</a>
+						<a :href="Config.instance.DISCORD_URL" target="_blank"
+							>Discord<span class="srOnly">
+								({{ $t("global.opens_new_tab") }})</span
+							></a
+						>
+						<a :href="Config.instance.YOUTUBE_URL" target="_blank"
+							>YouTube<span class="srOnly">
+								({{ $t("global.opens_new_tab") }})</span
+							></a
+						>
+						<a href="https://apps.elgato.com/plugins/fr.twitchat" target="_blank"
+							>{{ $t("home.hero.streamdeckBt")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span></a
+						>
+						<a :href="$router.resolve({ name: 'privacypolicy' }).href" target="_blank"
+							>{{ $t("global.privacy")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span></a
+						>
+						<a :href="$router.resolve({ name: 'termsofuse' }).href" target="_blank"
+							>{{ $t("global.terms")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span></a
+						>
 					</nav>
 					<p class="note" v-html="$t('home.footer.disclaimer')"></p>
 				</div>
@@ -413,6 +459,10 @@ const showPremiumTable = ref(false);
 const previewTwoColumns = ref(false);
 const scrolled = ref(false);
 const activeSection = ref("");
+//Videos don't start on their own when the user asks for reduced motion
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+//Playing state of each feature video, used by its play/pause button
+const videoPlaying = ref<Record<string, boolean>>({});
 
 const faqItems = computed(() => tm("home.faq.items") as { q: string; i: string; a: string }[]);
 const pageLetters = buildLetters(50, 0.03, 0.08, 2, 7.5);
@@ -562,8 +612,17 @@ function scrollToSection(id: string): void {
 	showBurgerMenu.value = false;
 	const target = id == "top" ? rootEl.value : rootEl.value?.querySelector<HTMLElement>("#" + id);
 	if (!target) return;
-	const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+}
+
+/**
+ * Plays or pauses the video next to the clicked button
+ */
+function toggleVideo(event: MouseEvent): void {
+	const video = (event.currentTarget as HTMLElement).parentElement?.querySelector("video");
+	if (!video) return;
+	if (video.paused) video.play().catch(() => {});
+	else video.pause();
 }
 
 function onSectionIntersect(entries: IntersectionObserverEntry[]): void {
@@ -707,6 +766,15 @@ body.light .home {
 
 	.page {
 		position: relative;
+	}
+
+	.srOnly {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	section[data-nav] {
@@ -1250,6 +1318,7 @@ body.light .home {
 		}
 
 		.innerMedia {
+			position: relative;
 			width: 100%;
 			max-width: 24em;
 			overflow: hidden;
@@ -1261,6 +1330,24 @@ body.light .home {
 				display: block;
 				width: 100%;
 				height: auto;
+			}
+		}
+
+		.videoBt {
+			position: absolute;
+			right: 0.6em;
+			bottom: 0.6em;
+			display: flex;
+			width: 2.5em;
+			height: 2.5em;
+			padding: 0.65em;
+			border: none;
+			border-radius: 50%;
+			background-color: rgba(0, 0, 0, 0.6);
+			cursor: pointer;
+			.icon {
+				width: 100%;
+				height: 100%;
 			}
 		}
 

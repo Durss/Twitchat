@@ -32,6 +32,8 @@
 		"start": "Start",
 		"search": "Search",
 		"close": "Close",
+		"light_mode": "Light mode",
+		"opens_new_tab": "opens in a new tab",
 		"empty": "empty",
 		"update": "Update",
 		"login_placeholder": "login...",

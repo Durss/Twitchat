@@ -31,6 +31,8 @@
 		"start": "Démarrer",
 		"search": "Chercher",
 		"close": "Fermer",
+		"light_mode": "Mode clair",
+		"opens_new_tab": "ouvre un nouvel onglet",
 		"empty": "vide",
 		"update": "Mettre à jour",
 		"login_placeholder": "pseudo...",
