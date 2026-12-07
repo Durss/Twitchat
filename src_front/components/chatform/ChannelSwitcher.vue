@@ -1,16 +1,13 @@
 <template>
 	<div class="channelswitcher">
-		<div
+		<button
+			type="button"
 			class="current"
 			v-if="currentChannel"
-			v-tooltip="{
-				content:
-					channels.length == 1
-						? t('chat.form.connect_extra_chan')
-						: t('chat.form.extra_chan_tt', {
-								USER: currentChannel.user.displayNameOriginal,
-							}),
-			}"
+			v-tooltip="{ content: openerLabel }"
+			:aria-label="openerLabel"
+			aria-haspopup="true"
+			:aria-expanded="expand"
 			@click.capture="open($event)"
 			@click.right="cycleChannel($event)"
 		>
@@ -24,7 +21,7 @@
 			/>
 			<div class="avatar" :style="{ color: currentChannel.color }" v-else></div>
 			<Icon :name="currentChannel.platform" class="platformIcon" />
-		</div>
+		</button>
 
 		<div class="popin blured-background-window" ref="popin" v-if="expand">
 			<template v-if="showForm && !user">
@@ -240,6 +237,18 @@ const channels = computed<ChannelEntry[]>(() => {
 	});
 
 	return chans;
+});
+
+/**
+ * Label of the button that opens the channel list: used as tooltip and accessible name
+ */
+const openerLabel = computed<string>(() => {
+	if (!currentChannel.value) return "";
+	return channels.value.length == 1
+		? t("chat.form.connect_extra_chan")
+		: t("chat.form.extra_chan_tt", {
+				USER: currentChannel.value.user.displayNameOriginal,
+			});
 });
 
 /**
