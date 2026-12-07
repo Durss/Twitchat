@@ -6,7 +6,7 @@
 			<p>{{ $t("twitchat_companion.header") }}</p>
 		</div>
 
-		<ExtensionInstaller no-error-state @extensionReady="storeExtension.ensureEBSConfigured()" />
+		<ExtensionInstaller no-error-state />
 
 		<template v-if="storeExtension.companionEnabled">
 			<TTButton
