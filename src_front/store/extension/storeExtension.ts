@@ -96,6 +96,8 @@ export const storeExtension = defineStore("Extension", {
 
 			if (allExtensions) this.availableExtensions = allExtensions;
 
+			const wasCompanionEnabled = this.companionEnabled;
+
 			if (enabledExtensions) {
 				this.availableSlots.panel = Object.keys(enabledExtensions.panel).length;
 				this.availableSlots.overlay = Object.keys(enabledExtensions.overlay).length;
@@ -127,7 +129,7 @@ export const storeExtension = defineStore("Extension", {
 				this.enabledExtensions = extensions;
 			}
 
-			if (isInit && this.companionEnabled) {
+			if (this.companionEnabled && (isInit || !wasCompanionEnabled)) {
 				// This makes sure EBS config contain the server-declared "env" prop
 				// letting clients know which env the streamer is running on.
 				void this.ensureEBSConfigured();
