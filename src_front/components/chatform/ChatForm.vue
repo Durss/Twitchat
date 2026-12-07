@@ -285,7 +285,7 @@
 
 				<transition name="blink">
 					<ButtonNotification
-						:aria-label="t('chat.form.trainBt_aria')"
+						:aria-label="trainAriaLabel"
 						icon="train"
 						v-tooltip="{
 							content: t('chat.form.trainBt_aria'),
@@ -828,6 +828,18 @@ const storeQna = useStoreQna();
 const storeUsers = useStoreUsers();
 const storeMain = useStoreMain();
 const storeTriggers = useStoreTriggers();
+
+// Name of the hype train button: its title plus the level and percent shown on it.
+// Only depends on the train data, not on the clock, so it changes on train events only.
+const trainAriaLabel = computed((): string => {
+	const train = storeStream.hypeTrain;
+	const title = t("chat.form.trainBt_aria");
+	if (!train) return title;
+	const percent = train.goal
+		? Math.max(0, Math.min(100, Math.floor((train.currentValue / train.goal) * 100)))
+		: 0;
+	return `${title}, ${t("train.short_progress", { LEVEL: train.level, PERCENT: percent })}`;
+});
 const storeOBS = useStoreOBS();
 const storeTimer = useStoreTimer();
 const storePatreon = useStorePatreon();
