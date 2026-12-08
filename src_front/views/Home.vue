@@ -130,8 +130,8 @@
 					</div>
 				</div>
 
-				<div class="preview">
-					<HomeChatPreview />
+				<div class="preview" :class="{ twoColumns: previewTwoColumns }">
+					<HomeChatPreview v-model:twoColumns="previewTwoColumns" />
 					<img class="previewShadow" src="@/assets/img/homepage/shadow.png" />
 				</div>
 			</section>
@@ -410,6 +410,7 @@ const topBarEl = useTemplateRef("topBarEl");
 const showLogin = ref(false);
 const showBurgerMenu = ref(false);
 const showPremiumTable = ref(false);
+const previewTwoColumns = ref(false);
 const scrolled = ref(false);
 const activeSection = ref("");
 
@@ -1120,6 +1121,11 @@ body.light .home {
 		max-width: 34em;
 		margin: 4em auto 0;
 		padding: 0 1em;
+		transition: max-width 0.3s;
+
+		&.twoColumns {
+			max-width: max(34em, min(56em, 100vw - 28em));
+		}
 
 		.previewShadow {
 			display: block;
@@ -1566,6 +1572,7 @@ body.light .home {
 			animation: none;
 		}
 		.bigButton,
+		.preview,
 		.features .tilt,
 		.premium .premiumTable {
 			transition: none;

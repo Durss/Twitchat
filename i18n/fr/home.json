@@ -30,6 +30,8 @@
 			"sticker_readmark_info": "(cliquez un message)",
 			"sticker_spoiler": "spoiler",
 			"sticker_emergency": "bouton d'urgence",
+			"columns_label": "Colonnes du tchat",
+			"columns": "{COUNT} colonne | {COUNT}+ colonnes",
 			"msg_raid": "coucou ! je viens du raid",
 			"msg_overlays": "coucou le tchat ! les overlays sont trop beaux aujourd'hui",
 			"follow_only_on": "Ce salon est maintenant en mode followers uniquement (1 mois).",
@@ -68,6 +70,60 @@
 					"tu meurs dans la salle d'après",
 					"le boss final a une deuxième phase",
 					"le chat était un fantôme depuis le début"
+				],
+				"polls": [
+					{
+						"title": "Je joue quoi ?",
+						"choices": ["Chevalier", "Archer", "Mage", "Barde"]
+					},
+					{
+						"title": "Ananas sur la pizza...",
+						"choices": ["Oh miam miam", "hérésie!", "quel débat nul..."]
+					},
+					{
+						"title": "Vous préférez quel jour ?",
+						"choices": ["Samedi", "Dimanche", "Ballec"]
+					},
+					{
+						"title": "je tente le mode difficile ?",
+						"choices": ["go", "surtout pas"]
+					},
+					{
+						"title": "quelle team ...?",
+						"choices": ["coquillettes", "falafel", "penne"]
+					}
+				],
+				"predictions": [
+					{
+						"title": "Boss battu du premier coup ?",
+						"outcomes": ["Oui", "Non"]
+					},
+					{
+						"title": "Je termine en combien de temps ?",
+						"outcomes": ["- de 5min", "+ de 5min"]
+					},
+					{
+						"title": "Je termine le jeu ce soir ?",
+						"outcomes": ["Évidemment", "Jamais"]
+					}
+				],
+				"raids": [
+					{
+						"title": "Première partie, sans guide, à l'aide",
+						"category": "Hollow Knight: Silksong"
+					},
+					{
+						"title": "On construit un village cosy avec le chat",
+						"category": "Minecraft"
+					},
+					{
+						"title": "Dernier stream avant les vacances !",
+						"category": "Stardew Valley"
+					},
+					{
+						"title": "Entraînement speedrun, tentatives de PB",
+						"category": "Celeste"
+					}
 				]
 			}
 		},

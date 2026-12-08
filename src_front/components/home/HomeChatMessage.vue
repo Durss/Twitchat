@@ -28,7 +28,7 @@
 	</span>
 
 	<span v-else-if="message.kind == 'sub'" class="homechatmessage notice">
-		<Icon name="sub" class="subIcon" />
+		<Icon name="sub" class="noticeIcon" />
 		<span class="noticeText">
 			<i18n-t scope="global" keypath="chat.subscription.resub" tag="span">
 				<template #USER
@@ -42,15 +42,88 @@
 			</i18n-t>
 			<i18n-t scope="global" keypath="chat.subscription.sub_duration" tag="span" class="dim">
 				<template #COUNT
-					><strong>{{
-						t(
-							"chat.subscription.duration_months",
-							{ COUNT: message.months },
-							message.months,
-						)
-					}}</strong></template
+					><strong>{{ formatedDuration(message.months) }}</strong>
+					<i v-if="message.months > 12"
+						>&nbsp;({{
+							t(
+								"chat.subscription.duration_months",
+								{ COUNT: message.months },
+								message.months,
+							)
+						}})</i
+					></template
 				>
 			</i18n-t>
+		</span>
+	</span>
+
+	<span v-else-if="message.kind == 'follow'" class="homechatmessage notice">
+		<Icon name="follow" class="noticeIcon followIcon" />
+		<i18n-t scope="global" keypath="chat.follow" tag="span">
+			<template #USER
+				><strong class="userlink">{{ message.user.name }}</strong></template
+			>
+		</i18n-t>
+	</span>
+
+	<span v-else-if="message.kind == 'raid'" class="homechatmessage notice streamNotice">
+		<Icon name="raid" class="noticeIcon raidIcon" />
+		<span class="noticeText">
+			<i18n-t scope="global" keypath="chat.raid.text" tag="span" :plural="message.viewers">
+				<template #USER
+					><strong class="userlink">{{ message.user.name }}</strong></template
+				>
+				<template #COUNT
+					><strong>{{ message.viewers }}</strong></template
+				>
+			</i18n-t>
+			<span class="streamInfo">
+				<span class="quote">
+					<span>{{ message.stream.title }}</span>
+					<span class="details">
+						<span class="tag">{{ message.stream.category }}</span>
+						<span class="tag"><Icon name="timer" />{{ streamDuration }}</span>
+					</span>
+				</span>
+				<TTButton class="soButton" small icon="shoutout" disabled>{{
+					t("chat.soBt")
+				}}</TTButton>
+			</span>
+		</span>
+	</span>
+
+	<span
+		v-else-if="message.kind == 'poll' || message.kind == 'prediction'"
+		class="homechatmessage notice pollResult"
+	>
+		<Icon :name="message.kind" class="noticeIcon" />
+		<span class="content">
+			<span class="title">{{ message.title }}</span>
+			<span class="choices">
+				<span
+					v-for="(c, index) in choices"
+					:key="index"
+					class="choice"
+					:class="{ winner: c.winner }"
+				>
+					<span class="infos">
+						<Icon class="check" name="checkmark" />
+						<span class="label">{{ c.label }}</span>
+						<span class="details">
+							<span class="percent">{{ c.percent }}%</span>
+							<span class="users"
+								><Icon class="icon" name="user" />{{ c.voters }}</span
+							>
+							<span v-if="c.points != undefined" class="points"
+								><Icon class="icon" name="channelPoints" />{{
+									c.points.toLocaleString()
+								}}</span
+							>
+						</span>
+					</span>
+					<span class="bar" :style="{ backgroundSize: c.percent + '% 100%' }"></span>
+				</span>
+			</span>
 		</span>
 	</span>
 
@@ -77,6 +150,7 @@ import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import Utils from "@/utils/Utils";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import TTButton from "../TTButton.vue";
 import type { Entry, PreviewUser } from "./HomeChatPreview.vue";
 
 const props = withDefaults(
@@ -94,10 +168,76 @@ const text = computed(() => {
 	return props.message.textKey ? t(props.message.textKey) : (props.message.text ?? "");
 });
 
+const followColor = computed(() => (StoreProxy.common.theme == "dark" ? "#ff38db" : "#c516a5"));
+const raidColor = computed(() => (StoreProxy.common.theme == "dark" ? "#ebeb00" : "#949400"));
+
+const streamDuration = computed(() =>
+	props.message.kind == "raid" ? Utils.formatDuration(props.message.stream.duration) : "",
+);
+
+interface ResultChoice {
+	label: string;
+	percent: number;
+	voters: number;
+	points?: number;
+	winner: boolean;
+}
+
+/**
+ * Poll/prediction results
+ */
+const choices = computed((): ResultChoice[] => {
+	const m = props.message;
+	if (m.kind == "poll") {
+		const total = Math.max(
+			1,
+			m.choices.reduce((sum, c) => sum + c.votes, 0),
+		);
+		const max = Math.max(...m.choices.map((c) => c.votes));
+		return m.choices.map((c) => ({
+			label: c.label,
+			percent: Math.round((c.votes / total) * 100),
+			voters: c.votes,
+			winner: c.votes == max,
+		}));
+	}
+	if (m.kind == "prediction") {
+		const total = Math.max(
+			1,
+			m.outcomes.reduce((sum, o) => sum + o.votes, 0),
+		);
+		return m.outcomes.map((o, index) => ({
+			label: o.label,
+			percent: Math.round((o.votes / total) * 100),
+			voters: o.voters,
+			points: o.votes,
+			winner: index == m.winnerIndex,
+		}));
+	}
+	return [];
+});
+
 const accountAge = computed(() => {
 	if (props.message.kind != "chat" || !props.message.user.createdAt) return "";
 	return Utils.elapsedDuration(props.message.user.createdAt);
 });
+
+/**
+ * Formats a months count as "2 years and 1 month"
+ */
+function formatedDuration(months: number): string {
+	months ||= 1;
+	const years = Math.floor(months / 12);
+	months = months - years * 12;
+	const chunks: string[] = [];
+	if (years > 0) {
+		chunks.push(t("chat.subscription.duration_years", { COUNT: years }, years));
+	}
+	if (months > 0) {
+		chunks.push(t("chat.subscription.duration_months", { COUNT: months }, months));
+	}
+	return chunks.join(" " + t("global.and") + " ");
+}
 
 /**
  * Makes the user's color readable on the current theme
@@ -188,11 +328,23 @@ function userColor(user: PreviewUser): string {
 		&:hover {
 			background-color: var(--background-color-fader);
 		}
-		.subIcon {
+		.noticeIcon {
+			flex-shrink: 0;
 			align-self: flex-start;
+			width: 1.25em;
 			height: 1.25em;
 			margin-right: 0.25em;
 			color: var(--color-twitch);
+		}
+		.followIcon {
+			color: v-bind(followColor);
+		}
+		.raidIcon {
+			color: v-bind(raidColor);
+		}
+		.userlink {
+			color: var(--color-secondary);
+			white-space: nowrap;
 		}
 		.noticeText {
 			display: flex;
@@ -202,6 +354,49 @@ function userColor(user: PreviewUser): string {
 		.dim {
 			opacity: 0.8;
 		}
+	}
+
+	&.streamNotice .noticeText {
+		flex-grow: 1;
+		min-width: 0;
+	}
+	.streamInfo {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5em 1em;
+		.quote {
+			flex: 1 1 14em;
+		}
+		.details {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5em;
+			margin-top: 0.5em;
+		}
+		.tag {
+			display: flex;
+			align-items: center;
+			gap: 0.5em;
+			padding: 0.15em 0.75em;
+			border-radius: var(--border-radius);
+			background-color: var(--background-color-fadest);
+			color: var(--color-text);
+			font-size: 0.9em;
+			font-style: normal;
+			.icon {
+				height: 1em;
+			}
+		}
+		.soButton {
+			flex-shrink: 0;
+			margin: auto;
+		}
+	}
+
+	// The rest comes from the global .pollResult styles, written for divs
+	&.pollResult .title {
+		display: block;
 	}
 
 	&.emergencyNotice {
