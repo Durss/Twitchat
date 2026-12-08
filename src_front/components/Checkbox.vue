@@ -1,8 +1,8 @@
 <template>
-	<div :class="classes">
-		<div class="checkmark">
+	<label :class="classes">
+		<span class="checkmark">
 			<Icon v-if="checked" class="icon" name="checkmark" />
-		</div>
+		</span>
 		<span class="label" v-if="!isEmptySlot(slots.default)"><slot /></span>
 		<input
 			type="checkbox"
@@ -11,7 +11,7 @@
 			v-model="checked"
 			@change="onChange()"
 		/>
-	</div>
+	</label>
 </template>
 
 <script setup lang="ts" generic="T">
