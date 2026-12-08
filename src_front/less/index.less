@@ -345,6 +345,16 @@ h1 {
 	border: 2px solid var(--color-secondary);
 }
 
+//Hidden on screen but still read by screen readers
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 .errorCard {
 	color: var(--color-light);
 	padding: 5px 10px;

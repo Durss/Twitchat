@@ -768,15 +768,6 @@ body.light .home {
 		position: relative;
 	}
 
-	.srOnly {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-
 	section[data-nav] {
 		scroll-margin-top: 4.5em;
 	}
