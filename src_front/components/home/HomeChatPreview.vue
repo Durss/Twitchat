@@ -1,5 +1,27 @@
 <template>
-	<div class="homechatpreview" ref="rootEl" role="group" :aria-label="t('home.preview.label')">
+	<div
+		class="homechatpreview"
+		:class="{ twoColumns }"
+		ref="rootEl"
+		role="group"
+		:aria-label="t('home.preview.label')"
+	>
+		<div class="columnsToggle" role="group" :aria-label="t('home.preview.columns_label')">
+			<button
+				v-for="count in [1, 2]"
+				:key="count"
+				type="button"
+				class="columnsBt"
+				:aria-pressed="twoColumns == (count == 2)"
+				@click="twoColumns = count == 2"
+			>
+				<span class="columnsIcon" aria-hidden="true"
+					><span v-for="i in count" :key="i"></span
+				></span>
+				<span>{{ t("home.preview.columns", { COUNT: count }, count) }}</span>
+			</button>
+		</div>
+
 		<div class="chat">
 			<div
 				class="greetPanel"
@@ -71,24 +93,20 @@
 				></div>
 			</div>
 
-			<div class="chatList" ref="chatListEl" @scroll="onScroll">
-				<div
-					v-for="m in messages"
-					:key="m.id"
-					class="messageHolder"
-					:class="{ lastSpoiler: m.id == lastSpoilerId }"
-				>
-					<HomeChatMessage :message="m" @click="toggleReadMark(m.id)" />
-					<div v-if="m.id == readMarkId" class="readMark"></div>
-				</div>
-			</div>
+			<HomeChatColumn
+				ref="mainColumn"
+				class="column mainColumn"
+				:messages="messages"
+				:filter="twoColumns ? isChat : undefined"
+				@layout="scheduleStickers()"
+			/>
 
-			<Transition name="paused">
-				<button v-if="paused" type="button" class="pausedBt" @click="scrollToBottom()">
-					<span>{{ t("chat.paused") }}</span>
-					<span v-if="pendingCount > 0"> (+{{ pendingCount }})</span>
-				</button>
-			</Transition>
+			<HomeChatColumn
+				v-if="twoColumns"
+				class="column activityColumn"
+				:messages="messages"
+				:filter="(entry) => !isChat(entry)"
+			/>
 
 			<form
 				class="chatForm"
@@ -157,6 +175,7 @@
 import Utils from "@/utils/Utils";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import HomeChatColumn from "./HomeChatColumn.vue";
 import HomeChatMessage from "./HomeChatMessage.vue";
 
 export interface PreviewUser {
@@ -198,7 +217,57 @@ export interface FollowOnlyEntry {
 	enabled: boolean;
 }
 
-export type Entry = ChatEntry | SubEntry | EmergencyEntry | FollowOnlyEntry;
+export interface FollowEntry {
+	id: number;
+	kind: "follow";
+	user: PreviewUser;
+}
+
+export interface PreviewStream {
+	title: string;
+	category: string;
+	duration: number;
+}
+
+export interface RaidEntry {
+	id: number;
+	kind: "raid";
+	user: PreviewUser;
+	viewers: number;
+	stream: PreviewStream;
+}
+
+export interface PollEntry {
+	id: number;
+	kind: "poll";
+	title: string;
+	choices: {
+		label: string;
+		votes: number;
+	}[];
+}
+
+export interface PredictionEntry {
+	id: number;
+	kind: "prediction";
+	title: string;
+	outcomes: {
+		label: string;
+		votes: number;
+		voters: number;
+	}[];
+	winnerIndex: number;
+}
+
+export type Entry =
+	| ChatEntry
+	| SubEntry
+	| FollowEntry
+	| RaidEntry
+	| EmergencyEntry
+	| FollowOnlyEntry
+	| PollEntry
+	| PredictionEntry;
 
 type StickerId = "greet" | "readMark" | "spoiler" | "emergency";
 
@@ -209,16 +278,17 @@ interface Sticker {
 	visible: boolean;
 }
 
-const MAX_MESSAGES = 60;
+const MAX_MESSAGES = 200;
 const MAX_GREET = 20;
-const BOTTOM_THRESHOLD = 30;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
 const { t, tm, locale } = useI18n();
 
+const twoColumns = defineModel<boolean>("twoColumns", { default: false });
+
 const rootEl = useTemplateRef("rootEl");
-const chatListEl = useTemplateRef("chatListEl");
+const mainColumn = useTemplateRef("mainColumn");
 const greetListEl = useTemplateRef("greetListEl");
 const greetPanelEl = useTemplateRef("greetPanelEl");
 const greetHeaderEl = useTemplateRef("greetHeaderEl");
@@ -241,6 +311,13 @@ const REGULARS: PreviewUser[] = [
 ];
 
 const RAIDER: PreviewUser = { name: "Guile", color: "#1e90ff" };
+
+const RAID_CHANNELS: PreviewUser[] = [
+	{ name: "Shakawah", color: "#daa520" },
+	{ name: "xurei", color: "#9acd32" },
+	{ name: "MarinoPesto", color: "#ff7f50" },
+	{ name: "Arteficier", color: "#e04e00" },
+];
 const NEWCOMERS: PreviewUser[] = [
 	{ name: "Loxetv", color: "#00c8af" },
 	{ name: "velvetshadow", color: "#ff4f9a" },
@@ -280,9 +357,6 @@ const greetList = ref<ChatEntry[]>([]);
 
 const greetOverIndex = ref(-1);
 const greetHeight = ref(-1);
-const readMarkId = ref();
-const pendingCount = ref(0);
-const paused = ref(false);
 const emergencyEnabled = ref(false);
 const draft = ref("");
 const stickers = ref<Sticker[]>([
@@ -294,15 +368,14 @@ const stickers = ref<Sticker[]>([
 const animateStickers = ref(false);
 
 const usedNewcomers = new Set<string>();
+const timeouts = new Set<number>();
 let randomMessageTimeout = -1;
 let resizeStartY = 0;
 let resizeStartHeight = 0;
 let stickersFrame = -1;
 let resizeObserver: ResizeObserver | undefined;
 
-const lastSpoilerId = computed(
-	() => messages.value.findLast((m) => m.kind == "chat" && m.spoiler)?.id,
-);
+const isChat = (entry: Entry): boolean => entry.kind == "chat";
 
 const inputPlaceholder = computed(() =>
 	t("chat.form.input_placeholder", { CHANNEL: "my channel" }),
@@ -316,26 +389,6 @@ const emergencyLabel = computed(() =>
 	),
 );
 
-function isAtBottom(): boolean {
-	const el = chatListEl.value;
-	if (!el) return true;
-	return el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_THRESHOLD;
-}
-
-function scrollToBottom(): void {
-	const el = chatListEl.value;
-	if (!el) return;
-	el.scrollTop = el.scrollHeight;
-	pendingCount.value = 0;
-	paused.value = false;
-}
-
-function onScroll(): void {
-	paused.value = !isAtBottom();
-	if (!paused.value) pendingCount.value = 0;
-	scheduleStickers();
-}
-
 function scheduleStickers(): void {
 	if (stickersFrame > -1) return;
 	stickersFrame = requestAnimationFrame(updateStickers);
@@ -348,7 +401,7 @@ function scheduleStickers(): void {
 function updateStickers(): void {
 	stickersFrame = -1;
 	const root = rootEl.value;
-	const list = chatListEl.value;
+	const list = mainColumn.value?.listEl;
 	if (!root || !list) return;
 	// Screen positions so the chat's 3D tilt is taken into account
 	const rootTop = root.getBoundingClientRect().top;
@@ -385,23 +438,12 @@ function updateStickers(): void {
 }
 
 /**
- * Adds a message to the chat.
- * Like the real chat, auto scroll pauses when the list was scrolled up.
+ * Adds a message to the chat
  */
-async function pushMessage(entry: Entry, forceScroll = false): Promise<void> {
-	const wasAtBottom = isAtBottom();
+function pushMessage(entry: Entry): void {
 	messages.value.push(entry);
 	const overflow = messages.value.length - MAX_MESSAGES;
-	if (overflow > 0) {
-		const removed = messages.value.splice(0, overflow);
-		if (removed.some((m) => m.id == readMarkId.value)) readMarkId.value = -1;
-	}
-	await nextTick();
-	if (wasAtBottom || forceScroll) scrollToBottom();
-	else {
-		paused.value = true;
-		pendingCount.value++;
-	}
+	if (overflow > 0) messages.value.splice(0, overflow);
 }
 
 async function pushGreet(entry: ChatEntry): Promise<void> {
@@ -439,31 +481,21 @@ function startGreetResize(e: PointerEvent): void {
 	resizeStartHeight = panel.offsetHeight;
 }
 
-async function onGreetResize(e: PointerEvent): Promise<void> {
+function onGreetResize(e: PointerEvent): void {
 	const panel = greetPanelEl.value;
 	if (!panel || !(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) return;
 	// At least the header and one message, at most 80% of the chat (same limit as the real one)
 	const min = (greetHeaderEl.value?.offsetHeight ?? 0) + 32;
 	const max = (panel.parentElement?.clientHeight ?? 400) * 0.8;
 	const height = resizeStartHeight + e.clientY - resizeStartY;
-	// Keep the chat stuck to the bottom while it shrinks
-	const stickToBottom = isAtBottom();
 	greetHeight.value = Math.round(Math.max(min, Math.min(max, height)));
-	await nextTick();
-	if (stickToBottom) scrollToBottom();
-}
-
-function toggleReadMark(id: number): void {
-	//Do not move the mark when selecting text
-	if (window.getSelection()?.type === "Range") return;
-	readMarkId.value = readMarkId.value == id ? -1 : id;
 }
 
 function toggleEmergency(): void {
 	const enabled = !emergencyEnabled.value;
 	emergencyEnabled.value = enabled;
-	void pushMessage({ id: nextId++, kind: "emergency", enabled }, true);
-	void pushMessage({ id: nextId++, kind: "followOnly", enabled }, true);
+	pushMessage({ id: nextId++, kind: "emergency", enabled });
+	pushMessage({ id: nextId++, kind: "followOnly", enabled });
 }
 
 function sendMessage(): void {
@@ -474,7 +506,7 @@ function sendMessage(): void {
 		text = text.replace(/^\|\|\s*/, "").replace(/\s*\|\|$/, "");
 	}
 	if (!text) return;
-	void pushMessage({ id: nextId++, kind: "chat", user: STREAMER, text, spoiler }, true);
+	pushMessage({ id: nextId++, kind: "chat", user: STREAMER, text, spoiler });
 	draft.value = "";
 }
 
@@ -483,6 +515,56 @@ function sendMessage(): void {
  */
 function pickRandomText(key: string): string {
 	return Utils.pickRand(tm(key) as string[]) ?? "";
+}
+
+function createPoll(): PollEntry {
+	const poll = Utils.pickRand(
+		tm("home.preview.random.polls") as { title: string; choices: string[] }[],
+	)!;
+	return {
+		id: nextId++,
+		kind: "poll",
+		title: poll.title,
+		choices: poll.choices.map((label) => ({ label, votes: Math.round(Math.random() * 60) })),
+	};
+}
+
+function createPrediction(): PredictionEntry {
+	const prediction = Utils.pickRand(
+		tm("home.preview.random.predictions") as { title: string; outcomes: string[] }[],
+	)!;
+	const outcomes = prediction.outcomes.map((label) => {
+		const voters = Math.round(2 + Math.random() * 40);
+		return {
+			label,
+			voters,
+			votes: Math.round((voters * (50 + Math.random() * 1950)) / 10) * 10,
+		};
+	});
+	return {
+		id: nextId++,
+		kind: "prediction",
+		title: prediction.title,
+		outcomes,
+		winnerIndex: Math.floor(Math.random() * outcomes.length),
+	};
+}
+
+function createRaid(): RaidEntry {
+	const stream = Utils.pickRand(
+		tm("home.preview.random.raids") as { title: string; category: string }[],
+	)!;
+	return {
+		id: nextId++,
+		kind: "raid",
+		user: Utils.pickRand(RAID_CHANNELS)!,
+		viewers: Math.round(5 + Math.random() * 115),
+		stream: {
+			title: stream.title,
+			category: stream.category,
+			duration: Math.round((1 + Math.random() * 4) * 60 * MINUTE),
+		},
+	};
 }
 
 function pickNewUser(): PreviewUser {
@@ -503,7 +585,7 @@ function pickNewUser(): PreviewUser {
  * Adds a message to the chat and the greet panel
  */
 function pushFirstMessage(entry: ChatEntry): void {
-	void pushMessage(entry);
+	pushMessage(entry);
 	void pushGreet(entry);
 }
 
@@ -517,7 +599,7 @@ function addRandomMessage(roll = Math.random()): void {
 			firstToday: true,
 		});
 	} else if (roll < 0.3) {
-		void pushMessage({
+		pushMessage({
 			id: nextId++,
 			kind: "chat",
 			user: Utils.pickRand(REGULARS)!,
@@ -525,15 +607,21 @@ function addRandomMessage(roll = Math.random()): void {
 			spoiler: true,
 		});
 	} else if (roll < 0.38) {
-		void pushMessage({
+		pushMessage({
 			id: nextId++,
 			kind: "sub",
 			user: Utils.pickRand(REGULARS)!,
 			tier: Utils.pickRand([1, 1, 1, 2, 3])!,
 			months: Math.round(2 + Math.random() * 40),
 		});
+	} else if (roll < 0.42) {
+		pushMessage(createPoll());
+	} else if (roll < 0.46) {
+		pushMessage(createPrediction());
+	} else if (roll < 0.54) {
+		pushMessage({ id: nextId++, kind: "follow", user: pickNewUser() });
 	} else {
-		void pushMessage({
+		pushMessage({
 			id: nextId++,
 			kind: "chat",
 			user: Utils.pickRand(REGULARS)!,
@@ -543,39 +631,56 @@ function addRandomMessage(roll = Math.random()): void {
 }
 
 function scheduleRandomMessage(): void {
-	const delay = 5000 + Math.random() * 15000;
+	const delay = 2000 + Math.random() * 5000;
 	randomMessageTimeout = window.setTimeout(() => {
-		if (!document.hidden) addRandomMessage();
+		if (!document.hidden) {
+			if (Math.random() < 0.03) pushMessage(createRaid());
+			else addRandomMessage();
+		}
 		scheduleRandomMessage();
 	}, delay);
 }
 
-watch([() => messages.value.at(-1)?.id, readMarkId, () => greetList.value.length, locale], () =>
+watch([() => messages.value.at(-1)?.id, () => greetList.value.length, locale, twoColumns], () =>
 	scheduleStickers(),
 );
 
 onMounted(() => {
-	scrollToBottom();
 	scheduleRandomMessage();
-	for (let i = 0; i < 10; i++) {
-		if (i === 0) pushFirstMessage(helloMessage);
-		else if (i === 8) pushMessage(resub);
-		else if (i === 9) pushFirstMessage(raidMessage);
-		else addRandomMessage(i === 8 ? 0.25 : Math.random());
-		if (i == 7) {
-			toggleReadMark(messages.value![messages.value!.length - 1]!.id);
+	let total = 22;
+	for (let i = 0; i < total; i++) {
+		if (i === total - 6) pushFirstMessage(helloMessage);
+		if (i === total - 5) {
+			pushMessage({
+				id: nextId++,
+				kind: "chat",
+				user: Utils.pickRand(REGULARS)!,
+				text: pickRandomText("home.preview.random.spoilers"),
+				spoiler: true,
+			});
+		} else if (i === total - 4)
+			pushMessage(Math.random() < 0.5 ? createPoll() : createPrediction());
+		else if (i === total - 3)
+			pushMessage({ id: nextId++, kind: "follow", user: pickNewUser() });
+		else if (i === total - 2) pushMessage(resub);
+		else if (i === total - 1) {
+			pushMessage(createRaid());
+			pushFirstMessage(raidMessage);
+		} else addRandomMessage(i === 8 ? 0.25 : Math.random());
+		if (i == total - 8) {
+			mainColumn.value?.toggleReadMark(messages.value.findLast(isChat)!.id);
 		}
 	}
 
 	resizeObserver = new ResizeObserver(() => scheduleStickers());
 	resizeObserver.observe(rootEl.value!);
-	resizeObserver.observe(chatListEl.value!);
 	// Messages change height once the font is loaded
 	void document.fonts.ready.then(() => scheduleStickers());
 });
 
 onBeforeUnmount(() => {
 	clearTimeout(randomMessageTimeout);
+	timeouts.forEach((timeout) => clearTimeout(timeout));
 	cancelAnimationFrame(stickersFrame);
 	resizeObserver?.disconnect();
 });
@@ -584,11 +689,56 @@ onBeforeUnmount(() => {
 <style scoped lang="less">
 .homechatpreview {
 	position: relative;
-	perspective: 87.5em;
+
+	.columnsToggle {
+		display: flex;
+		gap: 0.25em;
+		width: fit-content;
+		margin: 0 auto 1em;
+		padding: 0.25em;
+		border-radius: 0.75em;
+		background-color: var(--background-color-secondary);
+		font-size: 0.9rem;
+
+		.columnsBt {
+			display: flex;
+			align-items: center;
+			gap: 0.5em;
+			padding: 0.35em 0.75em;
+			border-radius: 0.5em;
+			color: var(--color-text);
+			transition:
+				background-color 0.2s,
+				color 0.2s;
+			&:hover {
+				background-color: var(--background-color-fader);
+			}
+			&[aria-pressed="true"] {
+				background-color: var(--color-primary);
+				color: var(--color-light);
+				cursor: default;
+			}
+		}
+
+		.columnsIcon {
+			display: flex;
+			gap: 0.15em;
+			width: 1.25em;
+			height: 1em;
+			& > span {
+				flex: 1;
+				border: 0.15em solid currentColor;
+				border-radius: 0.2em;
+			}
+		}
+	}
 
 	.chat {
-		display: flex;
-		flex-direction: column;
+		// Grid areas so the greet panel can move to the second column without being duplicated
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		grid-template-areas: "greet" "main" "form";
 		height: 34.5em;
 		overflow: hidden;
 		border: 0.2em solid var(--splitter-color);
@@ -598,9 +748,35 @@ onBeforeUnmount(() => {
 		text-align: left;
 		font-size: 0.9rem;
 		line-height: 1.25em;
-		transform: rotateX(5deg);
-		transform-origin: center bottom;
 		box-shadow: 0 2em 4em rgba(0, 0, 0, 0.5);
+	}
+
+	&.twoColumns {
+		.chat {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			grid-template-areas: "main greet" "main activity" "form form";
+			// The gap between the columns shows this color, like the real column splitter
+			column-gap: 0.2em;
+			background-color: var(--splitter-color);
+		}
+		// The greet panel has its column for itself, show more of it
+		.greetPanel:not(.resized) .greetList {
+			max-height: 10em;
+		}
+		.sticker {
+			&.greet {
+				--angle: 4deg;
+				left: 100%;
+				right: auto;
+				&::after {
+					left: -0.5em;
+					right: auto;
+				}
+			}
+			&.spoiler {
+				left: 20%;
+			}
+		}
 	}
 
 	.sticker {
@@ -700,6 +876,7 @@ onBeforeUnmount(() => {
 	}
 
 	.greetPanel {
+		grid-area: greet;
 		position: relative;
 		z-index: 2;
 		display: flex;
@@ -806,69 +983,16 @@ onBeforeUnmount(() => {
 		}
 	}
 
-	.chatList {
-		flex: 1;
-		min-height: 0;
-		display: flex;
-		flex-direction: column;
-		padding: 0.75em 0.5em 0.5em;
-		overflow-y: auto;
-		overflow-anchor: auto;
+	.mainColumn {
+		grid-area: main;
 	}
 
-	.messageHolder {
-		position: relative;
-		flex-shrink: 0;
-		margin-top: 0.2em;
-
-		.readMark {
-			position: absolute;
-			left: -0.5em;
-			bottom: -0.25em;
-			z-index: 1;
-			width: calc(100% + 1em);
-			height: 700em;
-			background-color: var(--grayout);
-			border-bottom: 0.2em solid var(--splitter-color);
-			box-shadow: 0 0 0.25em rgba(0, 0, 0, 0.5);
-			pointer-events: none;
-		}
-	}
-
-	.pausedBt {
-		flex-shrink: 0;
-		width: 100%;
-		max-height: 3em;
-		overflow: hidden;
-		padding: 0.5em;
-		background-color: var(--color-primary);
-		color: #ffffff;
-		font-size: 0.8em;
-		text-align: center;
-		white-space: nowrap;
-		transform-origin: bottom center;
-		transition: background-color 0.25s;
-		&:hover {
-			background-color: var(--color-primary-light);
-		}
-		&.paused-enter-active,
-		&.paused-leave-active {
-			transition:
-				max-height 0.2s,
-				padding 0.2s,
-				transform 0.2s;
-		}
-		&.paused-enter-from,
-		&.paused-leave-to {
-			max-height: 0;
-			padding-top: 0;
-			padding-bottom: 0;
-			transform: scaleY(0);
-		}
+	.activityColumn {
+		grid-area: activity;
 	}
 
 	.chatForm {
-		flex-shrink: 0;
+		grid-area: form;
 		display: flex;
 		align-items: center;
 		gap: 0.1em;
@@ -951,10 +1075,6 @@ onBeforeUnmount(() => {
 		transition:
 			opacity 0.2s,
 			visibility 0.2s;
-	}
-	.homechatpreview .pausedBt.paused-enter-active,
-	.homechatpreview .pausedBt.paused-leave-active {
-		transition: none;
 	}
 }
 

@@ -30,6 +30,8 @@
 			"sticker_readmark_info": "(click any message)",
 			"sticker_spoiler": "spoiler",
 			"sticker_emergency": "emergency button",
+			"columns_label": "Chat columns",
+			"columns": "{COUNT} column | {COUNT}+ columns",
 			"msg_raid": "hi! I came from the raid",
 			"msg_overlays": "hey chat! the overlays look great today",
 			"follow_only_on": "This room is now in 1 month followers-only mode.",
@@ -68,6 +70,60 @@
 					"you die in the next room",
 					"the final boss has a second phase",
 					"the cat was a ghost all along"
+				],
+				"polls": [
+					{
+						"title": "Which should I play?",
+						"choices": ["Knight", "Archer", "Mage", "Bard"]
+					},
+					{
+						"title": "Pineapple on pizza?",
+						"choices": ["oh yeat yumyum", "No f** way", "don't care"]
+					},
+					{
+						"title": "Extra stream this week?",
+						"choices": ["Saturday", "Sunday", "Both!"]
+					},
+					{
+						"title": "Should we try hard mode?",
+						"choices": ["Let's go", "No way"]
+					},
+					{
+						"title": "Which boss first?",
+						"choices": ["The dragon", "The giant crab", "The lich"]
+					}
+				],
+				"predictions": [
+					{
+						"title": "Beat boss 1st try?",
+						"outcomes": ["Yes", "No"]
+					},
+					{
+						"title": "how fast do i end this level?",
+						"outcomes": ["Less than 5", "5 or more"]
+					},
+					{
+						"title": "I finish the game the evening?",
+						"outcomes": ["of course", "nope"]
+					}
+				],
+				"raids": [
+					{
+						"title": "First run, no guide, send help",
+						"category": "Hollow Knight: Silksong"
+					},
+					{
+						"title": "Building a cozy village with chat",
+						"category": "Minecraft"
+					},
+					{
+						"title": "Last stream before the holidays!",
+						"category": "Stardew Valley"
+					},
+					{
+						"title": "Speedrun practice, PB attempts",
+						"category": "Celeste"
+					}
 				]
 			}
 		},
