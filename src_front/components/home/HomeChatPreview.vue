@@ -302,34 +302,34 @@ const leftFormButtons = [
 
 const STREAMER: PreviewUser = { name: "me", color: "#26c6da", broadcaster: true };
 const REGULARS: PreviewUser[] = [
-	{ name: "Durss", color: "#ff69b4", mod: true },
-	{ name: "Shakawah", color: "#daa520", createdAt: Date.now() - 15 * DAY * Math.random() },
-	{ name: "xurei", color: "#9acd32" },
-	{ name: "MarinoPesto", color: "#ff7f50" },
-	{ name: "geekatori", color: "#b48cff", createdAt: Date.now() - 25 * MINUTE },
-	{ name: "Arteficier", color: "#e04e00" },
+	{ name: "Durss", color: "#9acd32", mod: true },
+	{ name: "Shakawah", color: "#00c4ff", createdAt: Date.now() - 15 * DAY * Math.random() },
+	{ name: "xurei", color: "#ee8202" },
+	{ name: "MarinoPesto", color: "#5f9ea0" },
+	{ name: "geekatori", color: "#e6b944", createdAt: Date.now() - 25 * MINUTE },
+	{ name: "Arteficier", color: "#00ff7f" },
 ];
 
-const RAIDER: PreviewUser = { name: "Guile", color: "#1e90ff" };
+const RAIDER: PreviewUser = { name: "Guile", color: "#ffa700" };
 
 const RAID_CHANNELS: PreviewUser[] = [
-	{ name: "Shakawah", color: "#daa520" },
-	{ name: "xurei", color: "#9acd32" },
-	{ name: "MarinoPesto", color: "#ff7f50" },
-	{ name: "Arteficier", color: "#e04e00" },
+	{ name: "Shakawah", color: "#00c4ff" },
+	{ name: "xurei", color: "#ee8202" },
+	{ name: "MarinoPesto", color: "#5f9ea0" },
+	{ name: "Arteficier", color: "#00ff7f" },
 ];
 const NEWCOMERS: PreviewUser[] = [
-	{ name: "Loxetv", color: "#00c8af" },
-	{ name: "velvetshadow", color: "#ff4f9a" },
+	{ name: "Loxetv", color: "#ff0000" },
+	{ name: "velvetshadow", color: "#ff2c95" },
 	{ name: "recalbox", color: "#f5a623" },
-	{ name: "flipperflaps", color: "#5fb3ff" },
-	{ name: "hezoq", color: "#c792ea" },
-	{ name: "asiamusic", color: "#7bd389" },
-	{ name: "lcdstef", color: "#ff8a65" },
-	{ name: "numendil__", color: "#a0a0ff" },
-	{ name: "zachbussey", color: "#ffd54f" },
+	{ name: "flipperflaps", color: "#daa520" },
+	{ name: "hezoq", color: "#9c57b3" },
+	{ name: "asiamusic", color: "#8a2be2" },
+	{ name: "lcdstef", color: "#8a2be2" },
+	{ name: "numendil__", color: "#8a2be2" },
+	{ name: "zachbussey", color: "#94ff8b" },
 	{ name: "drilmo_et_pandah", color: "#4dd0e1" },
-	{ name: "fairuven", color: "#f48fb1" },
+	{ name: "fairuven", color: "#1e90ff" },
 ];
 // Picked by name so reordering the list doesn't swap them
 const xurei = REGULARS.find((u) => u.name == "xurei")!;
