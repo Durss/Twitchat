@@ -46,9 +46,7 @@ const i18n = createI18n<false>({
 //so assistive technologies (screen readers, braille displays) use the right voice.
 watchEffect(() => {
 	const locale = i18n.global.locale.value;
-	const isFallback =
-		i18n.global.te("global.lang", "en") && !i18n.global.te("global.lang", locale);
-	document.documentElement.lang = isFallback ? "en" : locale;
+	document.documentElement.lang = i18n.global.te("global.lang", locale) ? locale : "en";
 });
 
 //Load labels before everything else so they are available when
