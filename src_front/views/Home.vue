@@ -137,18 +137,11 @@
 			</section>
 
 			<section id="features" class="features" data-nav="features">
-				<div class="wrapper">
-					<i18n-t
-						scope="global"
-						keypath="home.features.title"
-						tag="h2"
-						class="sectionTitle"
-					>
-						<template #accent>
-							<span class="accent">{{ $t("home.features.title_accent") }}</span>
-						</template>
-					</i18n-t>
-				</div>
+				<i18n-t scope="global" keypath="home.features.title" tag="h2" class="sectionTitle">
+					<template #accent>
+						<span class="accent">{{ $t("home.features.title_accent") }}</span>
+					</template>
+				</i18n-t>
 
 				<div class="wrapper">
 					<div
