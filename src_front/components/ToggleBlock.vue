@@ -523,6 +523,9 @@ onUnmounted(() => {
 			overflow: hidden;
 			clip-path: inset(50%);
 		}
+		&:focus-visible {
+			outline-offset: -0.125em;
+		}
 		&.right {
 			margin-left: -0.5em;
 			display: flex;
