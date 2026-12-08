@@ -1,7 +1,7 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { readFileSync } from "fs";
 import { translate_v2 } from "@googleapis/translate";
-import { GoogleAuth, OAuth2Client } from "google-auth-library";
+import { JWT, OAuth2Client } from "google-auth-library";
 import jwt from "jsonwebtoken";
 import { LRUCache } from "lru-cache";
 import Config from "../utils/Config.js";
@@ -199,15 +199,18 @@ export default class GoogleController extends AbstractController {
 		this.preloadData();
 
 		if (Config.credentials.google_key) {
-			//Authenticate with google API for translation API
-			const auth = new GoogleAuth({
-				keyFilename: Config.CREDENTIALS_ROOT + Config.credentials.google_key,
-				scopes: ["https://www.googleapis.com/auth/cloud-platform"],
-			});
+			//Authenticate with google API for translation API.
+			//google-auth-library 11 deprecates GoogleAuth's keyFilename/credentials
+			//options, build the service account client directly instead.
 			const json = JSON.parse(
 				readFileSync(Config.CREDENTIALS_ROOT + Config.credentials.google_key, "utf-8"),
 			);
-			auth.jsonContent = json;
+			const auth = new JWT({
+				email: json.client_email,
+				key: json.private_key,
+				keyId: json.private_key_id,
+				scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+			});
 			//Create translation instance
 			this._translater = new translate_v2.Translate({ auth });
 		}
