@@ -445,7 +445,6 @@ function buildApp() {
 				const locales = i18n.global.availableLocales;
 				i18n.global.locale.value =
 					locales[(locales.indexOf(i18n.global.locale.value) + 1) % locales.length]!;
-				DataStore.set(DataStore.LANGUAGE, i18n.global.locale.value);
 				e.preventDefault();
 			}
 

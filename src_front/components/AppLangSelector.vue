@@ -28,8 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import DataStore from "@/store/DataStore";
-import { computed, watch } from "vue";
+import { computed } from "vue";
 import CountryFlag from "vue-country-flag-next";
 import { useI18n } from "vue-i18n";
 import Icon from "./Icon.vue";
@@ -66,13 +65,6 @@ const enabledLocales = computed(() => {
 function onCtrlClick(lang: string): void {
 	emit("update:langRef", lang);
 }
-
-watch(
-	() => $i18n.locale.value,
-	() => {
-		DataStore.set(DataStore.LANGUAGE, $i18n.locale.value);
-	},
-);
 </script>
 
 <style scoped lang="less">

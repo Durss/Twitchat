@@ -4,7 +4,6 @@
 		role="dialog"
 		aria-modal="true"
 		:aria-label="t('login.dialog_title')"
-		@keydown.esc="close()"
 		@keydown.tab="trapFocus($event)"
 	>
 		<div class="dimmer" ref="dimmer" @click="close()"></div>
@@ -147,6 +146,7 @@ import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth";
 import { storeCommon as useStoreCommon } from "@/store/common/storeCommon";
 import { storeMain as useStoreMain } from "@/store/storeMain";
 import { storeParams as useStoreParams } from "@/store/params/storeParams";
+import { useCloseOnEscape } from "@/composables/useCloseOnEscape";
 import { useConfirm } from "@/composables/useConfirm";
 
 const props = withDefaults(
@@ -197,6 +197,12 @@ const classes = computed(() => {
 	if (props.scopeOnly !== false) res.push("no-bg");
 	return res;
 });
+
+useCloseOnEscape(
+	() => void close(),
+	undefined,
+	() => props.show || props.scopeOnly,
+);
 
 onBeforeMount(() => {
 	if (router.currentRoute.value.params.betaReason) {
@@ -329,7 +335,7 @@ async function open(): Promise<void> {
 	gsap.fromTo(
 		holder.value!,
 		{ scaleY: 0.1 },
-		{ scaleY: 1, ease: "elastic.out", duration: dur(1), delay: 0.1, clearProps: "all" },
+		{ scaleY: 1, ease: "elastic.out", duration: dur(1), delay: dur(0.1), clearProps: "all" },
 	);
 }
 
@@ -489,15 +495,6 @@ function redirect(): void {
 </script>
 
 <style scoped lang="less">
-.srOnly {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
 .login {
 	position: fixed;
 	top: 0;
