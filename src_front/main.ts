@@ -53,7 +53,7 @@ import { gsap } from "gsap/gsap-core";
 import { createPinia } from "pinia";
 import "tippy.js/animations/scale.css";
 import "tippy.js/dist/tippy.css";
-import { createApp, watchEffect } from "vue";
+import { createApp, watch, watchEffect } from "vue";
 import CountryFlag from "vue-country-flag-next";
 import { createI18n } from "vue-i18n";
 import type { NavigationGuardNext, RouteLocation } from "vue-router";
@@ -141,6 +141,11 @@ watchEffect(() => {
 	const isFallback =
 		i18n.global.te("global.lang", "en") && !i18n.global.te("global.lang", locale);
 	PageTranslationWatcher.instance.documentLang = isFallback ? "en" : locale;
+});
+
+//Remember the choice made from any language selector (home, sponsor, params)
+watch(i18n.global.locale, (locale) => {
+	DataStore.set(DataStore.LANGUAGE, locale);
 });
 
 //Load labels before everything else so they are available when
@@ -440,7 +445,6 @@ function buildApp() {
 				const locales = i18n.global.availableLocales;
 				i18n.global.locale.value =
 					locales[(locales.indexOf(i18n.global.locale.value) + 1) % locales.length]!;
-				DataStore.set(DataStore.LANGUAGE, i18n.global.locale.value);
 				e.preventDefault();
 			}
 

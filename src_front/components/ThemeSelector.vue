@@ -2,6 +2,7 @@
 	<div class="card-item">
 		<SwitchButton
 			:labels="['🌙', '☀️']"
+			:input-label="$t('global.light_mode')"
 			:values="[false, true]"
 			v-model="lightMode"
 			@change="toggleTheme()"
