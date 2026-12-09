@@ -2,6 +2,10 @@
 	"triggers": {
 		"header": "Automatisez des choses en réaction à {COUNT} types d'évènements",
 		"header_select_trigger": "Choisissez un type d'événement parmi les {COUNT} disponibles",
+		"toggle_enabled": "Trigger activé",
+		"toggle_disabled": "Trigger désactivé",
+		"toggle_selected": "Trigger sélectionné",
+		"toggle_unselected": "Trigger non sélectionné",
 		"header_select_reward": "Choisissez une récompense de points de chaîne",
 		"header_select_powerUp": "Choisissez un Power Up",
 		"header_select_counter": "Choisissez un compteur",
