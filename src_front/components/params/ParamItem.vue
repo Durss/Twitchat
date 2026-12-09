@@ -23,11 +23,7 @@
 				<div><slot name="custom" :id="'custom' + key"></slot></div>
 			</div>
 
-			<div
-				v-if="paramData.type == 'boolean'"
-				class="holder toggle"
-				:aria-label="label + ': ' + (paramData.value ? 'anabled' : 'disabled')"
-			>
+			<div v-if="paramData.type == 'boolean'" class="holder toggle">
 				<Icon
 					theme="secondary"
 					class="helpIcon"
