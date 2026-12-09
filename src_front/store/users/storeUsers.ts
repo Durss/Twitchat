@@ -1199,11 +1199,21 @@ export const storeUsers = defineStore("users", {
 				TwitchUtils.getPronouns(user.id, user.login, user.platform)
 					.then((res: TwitchatDataTypes.Pronoun | null) => {
 						if (res !== null) {
+							const labels = StoreProxy.i18n.tm("pronouns");
+							const getLabel = (id: string): string => labels[id] ?? id;
 							user.pronouns = res.pronoun_id;
-							user.pronounsLabel =
-								StoreProxy.i18n.tm("pronouns")[user.pronouns] ?? user.pronouns;
-							const tt = StoreProxy.i18n.tm("pronouns")["tooltip_" + user.pronouns];
+							user.pronounsLabel = getLabel(res.pronoun_id);
+							const tt = labels["tooltip_" + res.pronoun_id];
 							if (tt) user.pronounsTooltip = tt;
+							// merge primary and secondary pronouns together.
+							// "she/her" + "they/them" => "she/they"
+							const primary = getLabel(res.pronoun_id);
+							if (res.alt_pronoun_id && primary.includes("/")) {
+								const alt = getLabel(res.alt_pronoun_id);
+								user.pronounsLabel =
+									primary.split("/")[0] + "/" + alt.split("/")[0];
+								user.pronounsTooltip = primary + ", " + alt;
+							}
 						} else {
 							user.pronouns = false;
 						}

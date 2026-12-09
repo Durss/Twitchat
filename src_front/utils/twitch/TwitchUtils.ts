@@ -1544,6 +1544,7 @@ export default class TwitchUtils {
 					id: data.channel_id,
 					login: data.channel_login,
 					pronoun_id: data.pronoun_id,
+					alt_pronoun_id: data.alt_pronoun_id,
 				};
 			}
 
