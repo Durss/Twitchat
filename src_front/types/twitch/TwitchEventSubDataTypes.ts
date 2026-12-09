@@ -949,7 +949,13 @@ export namespace TwitchEventSubDataTypes {
 			id: string;
 			info: string;
 		}[];
-		message_type: "text" | "channel_points_highlighted";
+		message_type:
+			| "text"
+			| "channel_points_highlighted"
+			| "channel_points_sub_only"
+			| "user_intro"
+			| "power_ups_message_effect"
+			| "power_ups_gigantified_emote";
 		cheer?: {
 			bits: number;
 		};
@@ -965,7 +971,7 @@ export namespace TwitchEventSubDataTypes {
 			thread_user_login: string;
 		};
 		channel_points_custom_reward_id?: string;
-		channel_points_animation_id?: string;
+		channel_points_animation_id?: "simmer" | "rainbow-eclipse" | "cosmic-abyss";
 		source_broadcaster_user_id?: string;
 		source_broadcaster_user_login?: string;
 		source_broadcaster_user_name?: string;

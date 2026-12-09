@@ -2882,122 +2882,158 @@ export default class EventSub {
 			const messageList = StoreProxy.chat.messages;
 			for (
 				let index = messageList.length - 1;
-				index > Math.max(0, messageList.length - 50);
+				index >= Math.max(0, messageList.length - 50);
 				index--
 			) {
 				//Message found, stop there
 				if (messageList[index]!.id === event.message_id) return;
 			}
+
+			const channel_id = event.broadcaster_user_id;
+			const user = this.getUserFromChatMessage(event);
+
 			if (event.cheer) {
-				const messageChunks: TwitchatDataTypes.ParseMessageChunk[] =
-					await TwitchUtils.eventsubFragmentsToTwitchatChunks(
-						event.message.fragments,
-						event.broadcaster_user_id,
-					);
-				const messageHTML = TwitchUtils.messageChunksToHTML(messageChunks);
-				const message: TwitchatDataTypes.MessageCheerData = {
-					id: event.message_id,
-					channel_id: event.broadcaster_user_id,
-					date: Date.now(),
+				const chunks = await TwitchUtils.eventsubFragmentsToTwitchatChunks(
+					event.message.fragments,
+					channel_id,
+				);
+				const data: TwitchatDataTypes.MessageCheerData = {
+					platform: "twitch",
 					type: TwitchatDataTypes.TwitchatMessageType.CHEER,
-					platform: "twitch",
-					user: StoreProxy.users.getUserFrom(
-						"twitch",
-						event.broadcaster_user_id,
-						event.chatter_user_id,
-						event.chatter_user_login,
-						event.chatter_user_name,
-					),
-					message: event.message.text,
-					message_chunks: messageChunks,
-					message_html: messageHTML,
-					message_size: TwitchUtils.computeMessageSize(messageChunks),
-					bits: event.cheer.bits,
-					pinned: false,
-					pinDuration_ms: 0,
-					pinLevel: 0,
-				};
-
-				//Ignore message if it comes from a shared chat session we're already connected to
-				if (
-					!TwitchUtils.flagSharedChatMessage(
-						message,
-						event.source_broadcaster_user_id,
-						event.broadcaster_user_id,
-					)
-				)
-					return;
-
-				void StoreProxy.chat.addMessage(message);
-			} else {
-				const messageChunks: TwitchatDataTypes.ParseMessageChunk[] =
-					await TwitchUtils.eventsubFragmentsToTwitchatChunks(
-						event.message.fragments,
-						event.broadcaster_user_id,
-					);
-				// oxlint-disable-next-line no-control-regex
-				const isSlashMe = /\u0001ACTION .*\u0001/.test(event.message.text);
-				const messageHTML = TwitchUtils.messageChunksToHTML(messageChunks);
-				const message: TwitchatDataTypes.MessageChatData = {
 					id: event.message_id,
-					channel_id: event.broadcaster_user_id,
+					channel_id,
 					date: Date.now(),
-					type: TwitchatDataTypes.TwitchatMessageType.MESSAGE,
-					platform: "twitch",
-					user: StoreProxy.users.getUserFrom(
-						"twitch",
-						event.broadcaster_user_id,
-						event.chatter_user_id,
-						event.chatter_user_login,
-						event.chatter_user_name,
-					),
-					answers: [],
-					// oxlint-disable-next-line no-control-regex
-					message: event.message.text.replace(/\u0001ACTION (.*)\u0001/, "$1"),
-					message_chunks: messageChunks,
-					message_html: messageHTML,
-					message_size: TwitchUtils.computeMessageSize(messageChunks),
-					is_short:
-						Utils.stripHTMLTags(messageHTML || "").length /
-							(event.message.text.length || 1) <
-							0.6 || event.message.text.length < 4,
-					twitch_source: "eventsub",
+					user,
+					bits: event.cheer.bits,
+					message: event.message.text,
+					message_chunks: chunks,
+					message_html: TwitchUtils.messageChunksToHTML(chunks),
+					message_size: TwitchUtils.computeMessageSize(chunks),
+					raw_data: event,
+					pinned: false,
+					pinLevel: 0,
+					pinDuration_ms: 0,
 				};
 
 				//Ignore message if it comes from a shared chat session we're already connected to
 				if (
 					!TwitchUtils.flagSharedChatMessage(
-						message,
+						data,
 						event.source_broadcaster_user_id,
-						event.broadcaster_user_id,
+						channel_id,
 					)
 				)
 					return;
 
-				if (isSlashMe) {
-					message.twitch_isSlashMe = true;
-				}
-
-				if (event.reply) {
-					let messageList = StoreProxy.chat.messages;
-					//Search for original message the user answered to
-					for (
-						let i = messageList.length - 1;
-						i >= Math.max(0, messageList.length - 1000);
-						i--
-					) {
-						let m = messageList[i]!;
-						if (m.type != TwitchatDataTypes.TwitchatMessageType.MESSAGE) continue;
-						if (m.id === event.reply.parent_message_id) {
-							StoreProxy.chat.linkAnswer(m, message);
-							break;
-						}
-					}
-				}
-
-				void StoreProxy.chat.addMessage(message);
+				void StoreProxy.chat.addMessage(data);
+				return;
 			}
+
+			// oxlint-disable-next-line no-control-regex
+			const isSlashMe = /\u0001ACTION .*\u0001/.test(event.message.text);
+			let fragments = event.message.fragments;
+			// Cleanup /me fragments
+			if (isSlashMe) {
+				fragments = fragments.map((f) => ({ ...f }));
+				const first = fragments[0];
+				const last = fragments[fragments.length - 1];
+				// oxlint-disable-next-line no-control-regex
+				if (first?.type == "text") first.text = first.text.replace(/^\u0001ACTION /, "");
+				// oxlint-disable-next-line no-control-regex
+				if (last?.type == "text") last.text = last.text.replace(/\u0001$/, "");
+			}
+
+			const data: TwitchatDataTypes.MessageChatData = {
+				id: event.message_id,
+				type: TwitchatDataTypes.TwitchatMessageType.MESSAGE,
+				platform: "twitch",
+				channel_id,
+				date: Date.now(),
+				user,
+				// oxlint-disable-next-line no-control-regex
+				message: event.message.text.replace(/\u0001ACTION (.*)\u0001/, "$1"),
+				answers: [],
+				message_html: "",
+				message_chunks: [],
+				message_size: 0,
+				is_short: false,
+				raw_data: event,
+				twitch_source: "eventsub",
+			};
+
+			//Ignore message if it comes from a shared chat session we're already connected to
+			if (
+				!TwitchUtils.flagSharedChatMessage(data, event.source_broadcaster_user_id, channel_id)
+			)
+				return;
+
+			data.message_chunks = await TwitchUtils.eventsubFragmentsToTwitchatChunks(
+				fragments,
+				channel_id,
+			);
+			data.message_html = TwitchUtils.messageChunksToHTML(data.message_chunks);
+			data.message_size = TwitchUtils.computeMessageSize(data.message_chunks);
+
+			// If message is an answer, set original message's ref to the answer
+			if (event.reply) {
+				TwitchUtils.linkReplyToParent(data, event.reply.parent_message_id);
+			}
+
+			//EventSub has no equivalent for the IRC "returning-chatter", "first-msg",
+			//"msg-param-color" and "gifs" tags
+			data.twitch_isSlashMe = isSlashMe;
+			data.twitch_isPresentation = event.message_type == "user_intro";
+			data.twitch_isHighlighted = event.message_type == "channel_points_highlighted";
+			//Same as the IRC "emote-only" tag: Twitch emotes and whitespaces only
+			data.is_short =
+				fragments.some((f) => f.type == "emote") &&
+				fragments.every(
+					(f) => f.type == "emote" || (f.type == "text" && f.text.trim() == ""),
+				);
+			if (event.message_type == "power_ups_gigantified_emote") {
+				const emote = data.message_chunks.findLast((v) => v.type == "emote");
+				data.twitch_gigantifiedEmote = emote?.value;
+				data.twitch_gigantifiedEmote_url = emote?.emoteHD;
+			}
+			if (event.message_type == "power_ups_message_effect")
+				data.twitch_animationId = event.channel_points_animation_id;
+
+			//Send reward redeem message if the message comes from an "highlight my message" reward
+			if (data.twitch_isHighlighted) {
+				void StoreProxy.chat.addMessage(TwitchUtils.getHighlightedMessageReward(data));
+			}
+
+			void StoreProxy.chat.addMessage(data);
 		}, 2000);
+	}
+
+	/**
+	 * Gets a user from a chat message. EventSub equivalent of TwitchMessengerClient's
+	 * getUserFromTags()
+	 */
+	private getUserFromChatMessage(
+		event: TwitchEventSubDataTypes.ChatMessageEvent,
+	): TwitchatDataTypes.TwitchatUser {
+		const badges: Record<string, string> = {};
+		const badgeInfo: Record<string, string> = {};
+		for (const badge of event.badges) {
+			badges[badge.set_id] = badge.id;
+			if (badge.info) badgeInfo[badge.set_id] = badge.info;
+		}
+		//Only messages sent on this channel can remove roles, not the ones coming from
+		//another channel of a shared chat session
+		const isOtherChannel =
+			event.source_broadcaster_user_id &&
+			event.source_broadcaster_user_id != event.broadcaster_user_id;
+		return TwitchUtils.getUserFromChatState(event.broadcaster_user_id, {
+			id: event.chatter_user_id,
+			login: event.chatter_user_login,
+			displayName: event.chatter_user_name,
+			color: event.color,
+			badges,
+			badgeInfo,
+			canRemoveRoles: !isOtherChannel,
+		});
 	}
 
 	/**

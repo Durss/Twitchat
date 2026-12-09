@@ -1,4 +1,3 @@
-import rewardImg from "@/assets/icons/reward_highlight.svg";
 import { EventDispatcher } from "@/events/EventDispatcher";
 import StoreProxy from "@/store/StoreProxy";
 import { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
@@ -760,67 +759,22 @@ export default class TwitchMessengerClient extends EventDispatcher {
 	 * @returns
 	 */
 	private getUserFromTags(tags: AnyUserstate, channelId: string): TwitchatDataTypes.TwitchatUser {
-		const login = tags.login ?? tags.username ?? tags["display-name"];
-		const isMod = tags.badges?.moderator != undefined || tags.mod === true;
-		const isVip = tags.badges?.vip != undefined || tags.vip === true;
-		const isSub = tags.badges?.subscriber != undefined || tags.subscriber === true;
-		const isSubGifter = tags.badges && tags.badges["sub-gifter"] != undefined;
-		const isBroadcaster = tags.badges?.broadcaster != undefined;
-		const isPartner = tags.badges?.partner != undefined;
-		const user = StoreProxy.users.getUserFrom(
-			"twitch",
-			channelId,
-			tags["user-id"],
-			login,
-			tags["display-name"],
-			undefined,
-			false,
-			true,
-			isSub,
-		);
-		const channelInfo = user.channelInfo[channelId]!;
-
-		// user.channelInfo[channelId].online	= true;
-		delete user.temporary; //Avoids useless server call
-
-		if (tags.color) user.color = tags.color;
-
-		//Chat messages are the only source telling for sure what roles a user has on this
-		//channel. Other events miss the "vip" tag or aren't bound to a channel, and messages
-		//from a shared chat session may give the roles on the source channel.
+		//Only chat messages received on their own channel can remove roles
 		const isChatMessage = tags["message-type"] == "chat" || tags["message-type"] == "action";
 		const isOtherChannel = tags["source-room-id"] && tags["source-room-id"] != tags["room-id"];
-		const canRemoveRoles = isChatMessage && !isOtherChannel;
-
-		if (isMod && !channelInfo.is_moderator) {
-			StoreProxy.users.flagMod("twitch", channelId, user.id);
-		} else if (!isMod && channelInfo.is_moderator && canRemoveRoles && user.id != channelId) {
-			StoreProxy.users.flagUnmod("twitch", channelId, user.id);
-		}
-		if (isVip && !channelInfo.is_vip) {
-			StoreProxy.users.flagVip("twitch", channelId, user.id);
-		} else if (!isVip && channelInfo.is_vip && canRemoveRoles) {
-			StoreProxy.users.flagUnvip("twitch", channelId, user.id);
-		}
-		if (isSub) channelInfo.is_subscriber = true;
-		if (isSubGifter) channelInfo.is_gifter = true;
-		if (isBroadcaster) channelInfo.is_broadcaster = true;
-		if (isPartner) {
-			user.is_partner = true;
-			user.is_affiliate = true;
-		}
-
-		if (tags.badges && tags["room-id"]) {
-			channelInfo.badges = TwitchUtils.getBadgesFromRawBadges(
-				tags["room-id"],
-				tags["badge-info"],
-				tags.badges,
-			);
-		} else {
-			//Cleanup badges from the user
-			channelInfo.badges = [];
-		}
-		return user;
+		return TwitchUtils.getUserFromChatState(channelId, {
+			id: tags["user-id"],
+			login: tags.login ?? tags.username ?? tags["display-name"],
+			displayName: tags["display-name"],
+			color: tags.color,
+			//No room (whispers) clears the user's badges
+			badges: tags["room-id"] ? tags.badges : undefined,
+			badgeInfo: tags["badge-info"],
+			isMod: tags.mod === true,
+			isVip: tags.vip === true,
+			isSub: tags.subscriber === true,
+			canRemoveRoles: isChatMessage && !isOtherChannel,
+		});
 	}
 
 	private getChannelID(login: string): string {
@@ -914,6 +868,11 @@ export default class TwitchMessengerClient extends EventDispatcher {
 		this.dispatchEvent(new MessengerClientEvent("SUB", data));
 	}
 
+	/**
+	 * Called when a chat message is received.
+	 * EventSub's chatMessageEvent() mirrors this and onCheer() as a fallback for messages
+	 * IRC misses, keep them in sync.
+	 */
 	private onMessage(
 		channel: string,
 		tags: tmi.ChatUserstate,
@@ -1005,16 +964,7 @@ export default class TwitchMessengerClient extends EventDispatcher {
 		// If message is an answer, set original message's ref to the answer
 		// Called when using the "answer feature" on twitch chat
 		if (tags["reply-parent-msg-id"]) {
-			const messages = StoreProxy.chat.messages;
-			//Search for original message the user answered to
-			for (let i = messages.length - 1; i >= Math.max(0, messages.length - 1000); i--) {
-				let m = messages[i]!;
-				if (m.type != TwitchatDataTypes.TwitchatMessageType.MESSAGE) continue;
-				if (m.id === tags["reply-parent-msg-id"]) {
-					StoreProxy.chat.linkAnswer(m, data);
-					break;
-				}
-			}
+			TwitchUtils.linkReplyToParent(data, tags["reply-parent-msg-id"]);
 		}
 
 		data.twitch_isSlashMe = tags["message-type"] === "action";
@@ -1058,30 +1008,7 @@ export default class TwitchMessengerClient extends EventDispatcher {
 
 		//Send reward redeem message if the message comes from an "highlight my message" reward
 		if (data.twitch_isHighlighted) {
-			const reward: TwitchatDataTypes.MessageRewardRedeemData = {
-				channel_id: data.channel_id,
-				date: data.date,
-				id: Utils.getUUID(),
-				platform: "twitch",
-				type: TwitchatDataTypes.TwitchatMessageType.REWARD,
-				user: data.user,
-				reward: {
-					id: Config.instance.highlightMyMessageReward.id,
-					title: Config.instance.highlightMyMessageReward.title,
-					cost: -1,
-					description: "",
-					color: Config.instance.highlightMyMessageReward.background_color,
-					icon: {
-						sd: rewardImg,
-					},
-				},
-				message: data.message,
-				message_chunks: data.message_chunks,
-				message_html: data.message_html,
-				message_size: data.message_size,
-				twitchSharedChat: data.twitchSharedChat,
-				twitchSharedChatSourceId: data.twitchSharedChatSourceId,
-			};
+			const reward = TwitchUtils.getHighlightedMessageReward(data);
 			this.dispatchEvent(new MessengerClientEvent("REWARD", reward));
 		}
 

@@ -1,3 +1,4 @@
+import rewardImg from "@/assets/icons/reward_highlight.svg";
 import StoreProxy from "@/store/StoreProxy";
 import { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import type { TwitchDataTypes } from "../../types/twitch/TwitchDataTypes";
@@ -3854,6 +3855,141 @@ export default class TwitchUtils {
 			result.push(badge);
 		}
 		return result;
+	}
+
+	/**
+	 * Extract user info from an IRC data (also used by eventsub after transforming data)
+	 *
+	 * @param channelId channel the message was received on
+	 * @param state user state
+	 */
+	public static getUserFromChatState(
+		channelId: string,
+		state: {
+			id?: string;
+			login?: string;
+			displayName?: string;
+			color?: string;
+			badges?: Badges | null;
+			badgeInfo?: BadgeInfo | null;
+			isMod?: boolean;
+			isVip?: boolean;
+			isSub?: boolean;
+			/**
+			 * Chat messages are the only source telling for sure what roles a user has on this
+			 * channel. Other events miss the "vip" tag or aren't bound to a channel, and messages
+			 * from a shared chat session may give the roles on the source channel.
+			 */
+			canRemoveRoles: boolean;
+		},
+	): TwitchatDataTypes.TwitchatUser {
+		const badges = state.badges;
+		const isMod = badges?.moderator != undefined || state.isMod === true;
+		const isVip = badges?.vip != undefined || state.isVip === true;
+		const isSub = badges?.subscriber != undefined || state.isSub === true;
+		const isSubGifter = badges?.["sub-gifter"] != undefined;
+		const isBroadcaster = badges?.broadcaster != undefined;
+		const isPartner = badges?.partner != undefined;
+		const user = StoreProxy.users.getUserFrom(
+			"twitch",
+			channelId,
+			state.id,
+			state.login,
+			state.displayName,
+			undefined,
+			false,
+			true,
+			isSub,
+		);
+		const channelInfo = user.channelInfo[channelId]!;
+
+		delete user.temporary; //Avoids useless server call
+
+		if (state.color) user.color = state.color;
+
+		if (isMod && !channelInfo.is_moderator) {
+			StoreProxy.users.flagMod("twitch", channelId, user.id);
+		} else if (
+			!isMod &&
+			channelInfo.is_moderator &&
+			state.canRemoveRoles &&
+			user.id != channelId
+		) {
+			StoreProxy.users.flagUnmod("twitch", channelId, user.id);
+		}
+		if (isVip && !channelInfo.is_vip) {
+			StoreProxy.users.flagVip("twitch", channelId, user.id);
+		} else if (!isVip && channelInfo.is_vip && state.canRemoveRoles) {
+			StoreProxy.users.flagUnvip("twitch", channelId, user.id);
+		}
+		if (isSub) channelInfo.is_subscriber = true;
+		if (isSubGifter) channelInfo.is_gifter = true;
+		if (isBroadcaster) channelInfo.is_broadcaster = true;
+		if (isPartner) {
+			user.is_partner = true;
+			user.is_affiliate = true;
+		}
+
+		channelInfo.badges = badges
+			? this.getBadgesFromRawBadges(channelId, state.badgeInfo ?? undefined, badges)
+			: [];
+		return user;
+	}
+
+	/**
+	 * Links a reply to the message it answers, if that message is still in the history
+	 *
+	 * @param message the reply
+	 * @param parentId ID of the message it answers
+	 */
+	public static linkReplyToParent(
+		message: TwitchatDataTypes.MessageChatData,
+		parentId: string,
+	): void {
+		const messages = StoreProxy.chat.messages;
+		for (let i = messages.length - 1; i >= Math.max(0, messages.length - 1000); i--) {
+			const m = messages[i]!;
+			if (m.type != TwitchatDataTypes.TwitchatMessageType.MESSAGE) continue;
+			if (m.id === parentId) {
+				StoreProxy.chat.linkAnswer(m, message);
+				break;
+			}
+		}
+	}
+
+	/**
+	 * Builds the reward redeem message to send along a message highlighted with the
+	 * "Highlight my message" reward
+	 *
+	 * @param message the highlighted message
+	 */
+	public static getHighlightedMessageReward(
+		message: TwitchatDataTypes.MessageChatData,
+	): TwitchatDataTypes.MessageRewardRedeemData {
+		return {
+			channel_id: message.channel_id,
+			date: message.date,
+			id: Utils.getUUID(),
+			platform: "twitch",
+			type: TwitchatDataTypes.TwitchatMessageType.REWARD,
+			user: message.user,
+			reward: {
+				id: Config.instance.highlightMyMessageReward.id,
+				title: Config.instance.highlightMyMessageReward.title,
+				cost: -1,
+				description: "",
+				color: Config.instance.highlightMyMessageReward.background_color,
+				icon: {
+					sd: rewardImg,
+				},
+			},
+			message: message.message,
+			message_chunks: message.message_chunks,
+			message_html: message.message_html,
+			message_size: message.message_size,
+			twitchSharedChat: message.twitchSharedChat,
+			twitchSharedChatSourceId: message.twitchSharedChatSourceId,
+		};
 	}
 
 	/**
