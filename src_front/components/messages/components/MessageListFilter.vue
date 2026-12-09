@@ -1,7 +1,7 @@
 <template>
 	<div ref="rootEl" :class="classes" v-show="open || expand" @wheel.stop>
 		<div class="cta" v-if="showCTA" @click="hideCTA()">
-			<span class="label">{{ $t("chat.filters.cta") }}</span>
+			<span class="label">{{ t("chat.filters.cta") }}</span>
 			<Icon name="right" />
 		</div>
 
@@ -10,7 +10,7 @@
 				<button
 					class="openBt"
 					@click="openFilters(true)"
-					v-tooltip="{ content: $t('global.tooltips.column_edit'), placement: 'left' }"
+					v-tooltip="{ content: t('global.tooltips.column_edit'), placement: 'left' }"
 					v-newflag="{
 						id: 'messagefilters_' + Math.max(...filters.map((v) => v.storage!.newFlag)),
 						date: Math.max(...filters.map((v) => v.storage!.newFlag)),
@@ -21,7 +21,7 @@
 				<button
 					class="addBt"
 					@click="$emit('add')"
-					v-tooltip="{ content: $t('global.tooltips.column_add'), placement: 'left' }"
+					v-tooltip="{ content: t('global.tooltips.column_add'), placement: 'left' }"
 					v-if="storeParams.chatColumnsConfig.length < $config.MAX_CHAT_COLUMNS"
 				>
 					<Icon name="add" alt="add column" class="icon" theme="light" />
@@ -29,7 +29,7 @@
 				<button
 					class="addBt"
 					@click="moveColumn(-1)"
-					v-tooltip="{ content: $t('global.tooltips.column_move'), placement: 'left' }"
+					v-tooltip="{ content: t('global.tooltips.column_move'), placement: 'left' }"
 					v-if="config.order > 0"
 				>
 					<Icon name="left" alt="add column" class="icon" theme="light" />
@@ -37,7 +37,7 @@
 				<button
 					class="addBt"
 					@click="moveColumn(1)"
-					v-tooltip="{ content: $t('global.tooltips.column_move'), placement: 'left' }"
+					v-tooltip="{ content: t('global.tooltips.column_move'), placement: 'left' }"
 					v-if="config.order < storeParams.chatColumnsConfig.length - 1"
 				>
 					<Icon name="right" alt="add column" class="icon" theme="light" />
@@ -46,7 +46,7 @@
 					class="deleteBt"
 					@click="deleteColumn()"
 					v-if="canDelete"
-					v-tooltip="{ content: $t('global.tooltips.column_delete'), placement: 'left' }"
+					v-tooltip="{ content: t('global.tooltips.column_delete'), placement: 'left' }"
 				>
 					<Icon name="trash" alt="delete column" class="icon" theme="light" />
 				</button>
@@ -58,10 +58,10 @@
 				<div class="content">
 					<ClearButton class="closeBt" @click="closeFilters()" />
 					<div class="head">
-						<h1 class="title">{{ $t("chat.filters.title") }}</h1>
+						<h1 class="title">{{ t("chat.filters.title") }}</h1>
 					</div>
 
-					<div class="info" v-if="expand">{{ $t("chat.filters.header") }}</div>
+					<div class="info" v-if="expand">{{ t("chat.filters.header") }}</div>
 
 					<tooltip
 						interactive
@@ -88,7 +88,7 @@
 									"
 									icon="whispers"
 									small
-									>{{ $t("chat.filters.preset_chat") }}</TTButton
+									>{{ t("chat.filters.preset_chat") }}</TTButton
 								>
 								<TTButton
 									secondary
@@ -99,7 +99,7 @@
 									"
 									icon="shield"
 									small
-									>{{ $t("chat.filters.preset_chatSafe") }}</TTButton
+									>{{ t("chat.filters.preset_chatSafe") }}</TTButton
 								>
 								<TTButton
 									secondary
@@ -110,7 +110,7 @@
 									"
 									icon="mod"
 									small
-									>{{ $t("chat.filters.preset_moderation") }}</TTButton
+									>{{ t("chat.filters.preset_moderation") }}</TTButton
 								>
 								<TTButton
 									secondary
@@ -121,7 +121,7 @@
 									"
 									icon="stars"
 									small
-									>{{ $t("chat.filters.preset_activities") }}</TTButton
+									>{{ t("chat.filters.preset_activities") }}</TTButton
 								>
 								<TTButton
 									secondary
@@ -133,7 +133,7 @@
 									icon="stars"
 									small
 									>{{
-										$t("chat.filters.preset_moderation_and_activities")
+										t("chat.filters.preset_moderation_and_activities")
 									}}</TTButton
 								>
 								<TTButton
@@ -145,7 +145,7 @@
 									"
 									icon="bingo"
 									small
-									>{{ $t("chat.filters.preset_games") }}</TTButton
+									>{{ t("chat.filters.preset_games") }}</TTButton
 								>
 								<TTButton
 									secondary
@@ -156,7 +156,7 @@
 									"
 									icon="coin"
 									small
-									>{{ $t("chat.filters.preset_revenues") }}</TTButton
+									>{{ t("chat.filters.preset_revenues") }}</TTButton
 								>
 							</div>
 						</template>
@@ -209,7 +209,7 @@
 									>
 										<ToggleBlock
 											class="whispersPermissions"
-											:title="$t('chat.filters.whispers_permissions')"
+											:title="t('chat.filters.whispers_permissions')"
 											small
 											:open="false"
 										>
@@ -276,7 +276,25 @@
 															messageFilter.storage!.type
 														]
 													"
-												/>
+												>
+													<template
+														#start
+														v-if="
+															isCriticalMessageFilterHidden(
+																messageFilter.storage!.type,
+															)
+														"
+														><Icon
+															class="notDisplayedWarning"
+															name="alert"
+															theme="secondary"
+															v-tooltip="
+																t(
+																	'chat.filters.not_displayed_anywhere',
+																)
+															"
+													/></template>
+												</ParamItem>
 											</div>
 
 											<template v-if="storeUsers.customBadgeList.length > 0">
@@ -377,12 +395,23 @@
 										</div>
 									</template>
 								</template>
+								<template
+									#start
+									v-if="isCriticalFilterHidden(filter.storage!.type)"
+								>
+									<Icon
+										class="notDisplayedWarning"
+										name="alert"
+										theme="secondary"
+										v-tooltip="t('chat.filters.not_displayed_anywhere')"
+									/>
+								</template>
 							</ParamItem>
 						</div>
 					</div>
 
 					<div class="card-item alert error" v-if="error" @click="error = false">
-						{{ $t("chat.filters.no_selection") }}
+						{{ t("chat.filters.no_selection") }}
 					</div>
 
 					<ParamItem
@@ -405,7 +434,7 @@
 
 					<div class="bgColor card-item">
 						<Icon name="color" />
-						<span class="title">{{ $t("chat.filters.background_color") }}</span>
+						<span class="title">{{ t("chat.filters.background_color") }}</span>
 						<button
 							class="colorBt tranparent"
 							:style="{ color: 'transparent' }"
@@ -447,7 +476,7 @@
 
 					<div class="channelList card-item" v-if="channels.length > 1">
 						<Icon name="user" />
-						<span>{{ $t("chat.filters.channels") }}</span>
+						<span>{{ t("chat.filters.channels") }}</span>
 
 						<tooltip
 							interactive
@@ -459,7 +488,7 @@
 						>
 							<template #default>
 								<TTButton secondary small>{{
-									$t("global.select_placeholder")
+									t("global.select_placeholder")
 								}}</TTButton>
 							</template>
 							<template #content="{ hide }">
@@ -1657,7 +1686,7 @@ async function preset(
 			ids.push(TwitchatDataTypes.TwitchatMessageType.STREAMLOOTS_REACTION);
 			ids.push(TwitchatDataTypes.TwitchatMessageType.MUSIC_ADDED_TO_QUEUE);
 			// ids.push( TwitchatDataTypes.TwitchatMessageType.HYPE_TRAIN_COOLED_DOWN );
-			ids.push(TwitchatDataTypes.TwitchatMessageType.COMMUNITY_BOOST_COMPLETE);
+			// ids.push(TwitchatDataTypes.TwitchatMessageType.COMMUNITY_BOOST_COMPLETE);
 			ids.push(TwitchatDataTypes.TwitchatMessageType.TWITCH_CHARITY_DONATION);
 			ids.push(TwitchatDataTypes.TwitchatMessageType.COMMUNITY_CHALLENGE_CONTRIBUTION);
 			break;
@@ -1685,7 +1714,7 @@ async function preset(
 			ids.push(TwitchatDataTypes.TwitchatMessageType.STREAMLOOTS_PURCHASE);
 			// ids.push( TwitchatDataTypes.TwitchatMessageType.HYPE_TRAIN_COOLED_DOWN );
 			ids.push(TwitchatDataTypes.TwitchatMessageType.TWITCH_CHARITY_DONATION);
-			ids.push(TwitchatDataTypes.TwitchatMessageType.COMMUNITY_BOOST_COMPLETE);
+			// ids.push(TwitchatDataTypes.TwitchatMessageType.COMMUNITY_BOOST_COMPLETE);
 			break;
 		}
 	}
@@ -1699,17 +1728,60 @@ async function preset(
 }
 
 /**
- * Called when requesting to delete the current column
+ * Called when requesting to delete the current column.
+ * If some message types are only displayed on this column, the user
+ * is invited to move them to another column
  */
-function deleteColumn(): void {
-	storeMain
-		.confirm(t("chat.delete_col_confirm_title"), t("chat.delete_col_confirm_desc"))
-		.then(() => {
-			storeParams.delChatColumn(props.config);
-		})
-		.catch((error) => {
-			//ignore
-		});
+async function deleteColumn(): Promise<void> {
+	const exclusive = storeParams.getColumnExclusiveFilters(props.config);
+	// no critical message is only showed on deleted col, just ask for confirmation
+	if (exclusive.filters.length == 0 && exclusive.messageFilters.length == 0) {
+		storeMain
+			.confirm(t("chat.delete_col_confirm_title"))
+			.then(() => {
+				storeParams.delChatColumn(props.config);
+			})
+			.catch(() => {
+				//ignore
+			});
+		return;
+	}
+
+	// At least one message type is only displayed on deleted col.
+	// wrn the user about this and invite them to move them to another col
+	const result = await storeMain.promptTemplate("deleteColumn", {
+		titleLabel: "chat.delete_col_confirm_title",
+		headerLabel: "chat.delete_col.header",
+		icon: "trash",
+		submitLabelKey: "chat.delete_col.submit",
+		payload: { columnId: props.config.id },
+	});
+	if (!result) return;
+
+	const { filters, messageFilters } = result.selection;
+	const target = storeParams.chatColumnsConfig.find((c) => c.id == result.targetId);
+	if (target && filters.length + messageFilters.length > 0) {
+		storeParams.moveColumnFilters(props.config, target, result.selection);
+	}
+	storeParams.delChatColumn(props.config);
+}
+
+/**
+ * Tells if the given message type isn't displayed on any column
+ */
+function isCriticalFilterHidden(type: TwitchatDataTypes.ChatColumnFilterType): boolean {
+	if (!TwitchatDataTypes.MessageListCriticalFilterTypes.includes(type)) return false;
+	return !storeParams.isFilterDisplayedAnywhere(type);
+}
+
+/**
+ * Tells if the given chat message sub filter type isn't displayed on any column
+ */
+function isCriticalMessageFilterHidden(
+	type: TwitchatDataTypes.ChatColumnMessageFilterType,
+): boolean {
+	if (!TwitchatDataTypes.MessageListCriticalChatMessageFilterTypes.includes(type)) return false;
+	return !storeParams.isMessageFilterDisplayedAnywhere(type);
 }
 
 /**
@@ -2273,6 +2345,12 @@ function checkForMissingScopes(): void {
 						margin-right: 0.5em;
 						flex-shrink: 0;
 					}
+				}
+				.notDisplayedWarning {
+					height: 1em;
+					width: 1em;
+					flex-shrink: 0;
+					margin-right: 0.25em;
 				}
 				.subFilters {
 					gap: 2px;

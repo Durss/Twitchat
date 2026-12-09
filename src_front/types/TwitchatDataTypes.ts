@@ -2708,6 +2708,19 @@ export namespace TwitchatDataTypes {
 	 */
 	export interface PromptTemplates {
 		quiz: { payload: { title?: string }; result: QuizParams };
+		deleteColumn: {
+			payload: { columnId: string };
+			result: {
+				/**
+				 * Column ID to enable "selection" filters on
+				 */
+				targetId: string;
+				/**
+				 * Filters to enable on "targetId"
+				 */
+				selection: ChatColumnFiltersSelection;
+			};
+		};
 	}
 	export type PromptTemplateKey = keyof PromptTemplates;
 
@@ -5725,7 +5738,7 @@ export namespace TwitchatDataTypes {
 		| typeof TwitchatMessageType.POLL
 		| typeof TwitchatMessageType.PREDICTION
 		| typeof TwitchatMessageType.HYPE_TRAIN_SUMMARY
-		| typeof TwitchatMessageType.COMMUNITY_BOOST_COMPLETE
+		// | typeof TwitchatMessageType.COMMUNITY_BOOST_COMPLETE
 		| typeof TwitchatMessageType.COMMUNITY_CHALLENGE_CONTRIBUTION
 		| typeof TwitchatMessageType.BINGO
 		| typeof TwitchatMessageType.RAFFLE
@@ -5901,13 +5914,13 @@ export namespace TwitchatDataTypes {
 			scopes: [TwitchScopes.READ_HYPE_TRAIN],
 			newFlag: 0,
 		},
-		{
-			type: TwitchatMessageType.COMMUNITY_BOOST_COMPLETE,
-			labelKey: "chat.filters.message_types.community_boost_complete",
-			icon: "boost",
-			scopes: [],
-			newFlag: 0,
-		},
+		// {
+		// 	type: TwitchatMessageType.COMMUNITY_BOOST_COMPLETE,
+		// 	labelKey: "chat.filters.message_types.community_boost_complete",
+		// 	icon: "boost",
+		// 	scopes: [],
+		// 	newFlag: 0,
+		// },
 		{
 			type: TwitchatMessageType.COMMUNITY_CHALLENGE_CONTRIBUTION,
 			labelKey: "chat.filters.message_types.community_challenge_contribution",
@@ -6207,6 +6220,44 @@ export namespace TwitchatDataTypes {
 	export type ChatColumnsConfigMessageFilters = {
 		[key in (typeof MessageListChatMessageFilterTypes)[number]["type"]]: boolean;
 	};
+
+	export type ChatColumnFilterType = (typeof MessageListFilterTypes)[number]["type"];
+	export type ChatColumnMessageFilterType = keyof ChatColumnsConfigMessageFilters;
+
+	/**
+	 * A set of chat column filters
+	 */
+	export interface ChatColumnFiltersSelection {
+		filters: ChatColumnFilterType[];
+		messageFilters: ChatColumnMessageFilterType[];
+	}
+
+	/**
+	 * Moderation message types the user is warned about when no
+	 * chat column displays them
+	 */
+	export const MessageListCriticalFilterTypes: ChatColumnFilterType[] = [
+		TwitchatMessageType.BAN,
+		TwitchatMessageType.UNBAN,
+		TwitchatMessageType.UNBAN_REQUEST,
+		TwitchatMessageType.PRIVATE_MOD_MESSAGE,
+		TwitchatMessageType.NOTICE,
+		TwitchatMessageType.PINNED,
+		TwitchatMessageType.RAID,
+		TwitchatMessageType.REWARD,
+		TwitchatMessageType.FOLLOWING,
+		TwitchatMessageType.SUBSCRIPTION,
+		TwitchatMessageType.CHEER,
+	];
+
+	/**
+	 * Chat message sub filters the user is warned about when no
+	 * chat column displays them
+	 */
+	export const MessageListCriticalChatMessageFilterTypes: ChatColumnMessageFilterType[] = [
+		"automod",
+		"suspiciousUsers",
+	];
 
 	/**
 	 * Common props for all message types

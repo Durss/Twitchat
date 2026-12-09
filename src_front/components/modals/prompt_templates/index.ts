@@ -10,6 +10,9 @@ export const PROMPT_TEMPLATES: Record<TwitchatDataTypes.PromptTemplateKey, Compo
 	quiz: defineAsyncComponent({
 		loader: () => import("./PromptQuickQuiz.vue"),
 	}),
+	deleteColumn: defineAsyncComponent({
+		loader: () => import("./PromptDeleteColumn.vue"),
+	}),
 };
 
 /**

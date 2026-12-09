@@ -1,6 +1,6 @@
 <template>
 	<div class="promptmodal modal noBlur" v-if="data">
-		<div class="dimmer" ref="dimmer"></div>
+		<div class="dimmer" ref="dimmer" @click="close()"></div>
 		<div class="holder" ref="holder" :key="data.id">
 			<ProgressBar
 				v-if="timeoutDuration > 0"

@@ -1424,6 +1424,34 @@ export interface IParamsActions {
 	 */
 	delChatColumn(column: TwitchatDataTypes.ChatColumnsConfig): void;
 	/**
+	 * Get what filters are enabled on given column but not any other
+	 * @param column
+	 */
+	getColumnExclusiveFilters(
+		column: TwitchatDataTypes.ChatColumnsConfig,
+	): TwitchatDataTypes.ChatColumnFiltersSelection;
+	/**
+	 * Get if given filter is enabled on at least 1 col
+	 * @param type
+	 */
+	isFilterDisplayedAnywhere(type: TwitchatDataTypes.ChatColumnFilterType): boolean;
+	/**
+	 * Get if given message sub filter is enabled on at least 1 col
+	 * @param type
+	 */
+	isMessageFilterDisplayedAnywhere(type: TwitchatDataTypes.ChatColumnMessageFilterType): boolean;
+	/**
+	 * Moves selected filtres from source column to target column
+	 * @param source
+	 * @param target
+	 * @param selection filters to enable on target
+	 */
+	moveColumnFilters(
+		source: TwitchatDataTypes.ChatColumnsConfig,
+		target: TwitchatDataTypes.ChatColumnsConfig,
+		selection: TwitchatDataTypes.ChatColumnFiltersSelection,
+	): void;
+	/**
 	 * Move a chat column
 	 * @param column
 	 * @param direction -1=left/top; 1=right/bottom

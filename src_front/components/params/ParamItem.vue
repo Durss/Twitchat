@@ -9,6 +9,7 @@
 		@click="clickItem($event)"
 	>
 		<div class="content" :inert="premiumLocked">
+			<slot name="start"></slot>
 			<Icon :theme="paramData.iconTheme" :name="icon" v-if="icon" class="paramIcon" />
 			<img :src="paramData.iconURL" v-if="paramData.iconURL" class="paramIcon" />
 

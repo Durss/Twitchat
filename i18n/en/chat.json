@@ -2,7 +2,19 @@
 	"chat": {
 		"closeBt_aria": "Close message",
 		"delete_col_confirm_title": "Delete column?",
-		"delete_col_confirm_desc": "Some message types may not be displayed!\nUpdate column filters to choose which message types it should display.",
+		"delete_col": {
+			"header": "This column is the only one displaying the messages below.\nSelect the ones you want to keep, they will be moved to another column.",
+			"target_single_left": "They will be moved to the left column",
+			"target_single_right": "They will be moved to the right column",
+			"target_single_up": "They will be moved to the column above",
+			"target_single_down": "They will be moved to the column below",
+			"target_title": "Which column should they be moved to?",
+			"option_aria": "Column {INDEX} of {TOTAL}: {SUMMARY}",
+			"col_summary_more": "{LIST} and {COUNT} more",
+			"col_empty": "Displays nothing",
+			"lost_count": "{COUNT} message type won't be displayed anywhere anymore | {COUNT} message types won't be displayed anywhere anymore",
+			"submit": "Delete column"
+		},
 		"paused": "Chat paused",
 		"no_message": "- no message -",
 		"conversation": "Conversation",
@@ -109,6 +121,7 @@
 			"background_color": "Background color",
 			"channels": "Filter channels to display",
 			"select_all": "All",
+			"not_displayed_anywhere": "No column displays these messages",
 			"message_types": {
 				"twitchat_ad": "Twitchat tips & tricks",
 				"ban": "Bans",
@@ -513,7 +526,7 @@
 			"label": "{USER} watched {COUNT} consecutive streams and earned {POINTS} channel points."
 		},
 		"splitter": {
-			"label": "New messages"
+			"label": "New"
 		},
 		"added_to_playlist": {
 			"title": "{USER} added following track to the playlist {PLAYLIST}:",

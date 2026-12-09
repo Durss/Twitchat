@@ -2,7 +2,19 @@
 	"chat": {
 		"closeBt_aria": "Fermer",
 		"delete_col_confirm_title": "Supprimer colonne ?",
-		"delete_col_confirm_desc": "Certains types de messages ne s'afficheront peut-être plus.\nModifiez les filtres de colonnes pour choisir quels messages y afficher !",
+		"delete_col": {
+			"header": "Cette colonne est la seule à afficher les messages ci-dessous.\nSélectionnez ceux à conserver, ils seront déplacés dans une autre colonne.",
+			"target_single_left": "Ils seront déplacés dans la colonne de gauche",
+			"target_single_right": "Ils seront déplacés dans la colonne de droite",
+			"target_single_up": "Ils seront déplacés dans la colonne du dessus",
+			"target_single_down": "Ils seront déplacés dans la colonne du dessous",
+			"target_title": "Dans quelle colonne les déplacer ?",
+			"option_aria": "Colonne {INDEX} sur {TOTAL} : {SUMMARY}",
+			"col_summary_more": "{LIST} et {COUNT} autres",
+			"col_empty": "N'affiche rien",
+			"lost_count": "{COUNT} type de message ne s'affichera plus nulle part | {COUNT} types de messages ne s'afficheront plus nulle part",
+			"submit": "Supprimer la colonne"
+		},
 		"paused": "Chat mis en pause",
 		"no_message": "- aucun message -",
 		"conversation": "Conversation",
@@ -109,6 +121,7 @@
 			"background_color": "Couleur de fond",
 			"channels": "Filtrer les chaînes à afficher",
 			"select_all": "Tout",
+			"not_displayed_anywhere": "Aucune colonne n'affiche ces messages",
 			"message_types": {
 				"twitchat_ad": "Astuces Twitchat",
 				"ban": "Bans",
@@ -513,7 +526,7 @@
 			"label": "{USER} a regardé {COUNT} streams consécutifs et remporté {POINTS} points de chaîne."
 		},
 		"splitter": {
-			"label": "Nouveaux messages"
+			"label": "Nouveau"
 		},
 		"added_to_playlist": {
 			"title": "{USER} a ajouté le morceau suivant à la playlist {PLAYLIST} :",

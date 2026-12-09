@@ -733,7 +733,7 @@ export const storeParams = defineStore("params", {
 					streamloots_purchase: false,
 					streamloots_reaction: false,
 					twitch_charity_donation: false,
-					community_boost_complete: false,
+					// community_boost_complete: false,
 					shared_chat_session: false,
 					community_challenge_contribution: false,
 				},
@@ -807,7 +807,7 @@ export const storeParams = defineStore("params", {
 					streamloots_reaction: true,
 					music_added_to_queue: true,
 					twitch_charity_donation: true,
-					community_boost_complete: true,
+					// community_boost_complete: true,
 					shared_chat_session: true,
 					community_challenge_contribution: true,
 				},
@@ -1008,7 +1008,7 @@ export const storeParams = defineStore("params", {
 					streamloots_reaction: false,
 					music_added_to_queue: false,
 					twitch_charity_donation: false,
-					community_boost_complete: false,
+					// community_boost_complete: false,
 					shared_chat_session: false,
 					community_challenge_contribution: false,
 				},
@@ -1096,6 +1096,103 @@ export const storeParams = defineStore("params", {
 				this.chatColumnsConfig[this.chatColumnsConfig.length - 1]!.showPanelsHere = true;
 			if (column.showGreetHere)
 				this.chatColumnsConfig[this.chatColumnsConfig.length - 1]!.showGreetHere = true;
+
+			this.saveChatColumnConfs();
+		},
+
+		getColumnExclusiveFilters(
+			column: TwitchatDataTypes.ChatColumnsConfig,
+		): TwitchatDataTypes.ChatColumnFiltersSelection {
+			const others = this.chatColumnsConfig.filter((c) => c.id != column.id);
+			const res: TwitchatDataTypes.ChatColumnFiltersSelection = {
+				filters: [],
+				messageFilters: [],
+			};
+			for (const f of TwitchatDataTypes.MessageListFilterTypes) {
+				if (column.filters[f.type] !== true) continue;
+				if (others.some((c) => c.filters[f.type] === true)) continue;
+				res.filters.push(f.type);
+			}
+			//Sub filters only apply if chat messages are displayed
+			if (column.filters.message === true) {
+				for (const f of TwitchatDataTypes.MessageListChatMessageFilterTypes) {
+					if (column.messageFilters[f.type] !== true) continue;
+					if (
+						others.some(
+							(c) => c.filters.message === true && c.messageFilters[f.type] === true,
+						)
+					)
+						continue;
+					res.messageFilters.push(f.type);
+				}
+			}
+			return res;
+		},
+
+		isFilterDisplayedAnywhere(type: TwitchatDataTypes.ChatColumnFilterType): boolean {
+			return this.chatColumnsConfig.some((c) => c.filters[type] === true);
+		},
+
+		isMessageFilterDisplayedAnywhere(
+			type: TwitchatDataTypes.ChatColumnMessageFilterType,
+		): boolean {
+			return this.chatColumnsConfig.some(
+				(c) => c.filters.message === true && c.messageFilters[type] === true,
+			);
+		},
+
+		moveColumnFilters(
+			source: TwitchatDataTypes.ChatColumnsConfig,
+			target: TwitchatDataTypes.ChatColumnsConfig,
+			selection: TwitchatDataTypes.ChatColumnFiltersSelection,
+		): void {
+			const targetHadMessages = target.filters.message === true;
+			const targetHadWhispers = target.filters.whisper === true;
+			const targetHadCommands = targetHadMessages && target.messageFilters.commands === true;
+
+			for (const type of selection.filters) {
+				target.filters[type] = true;
+			}
+
+			//Target didn't display whispers, its permissions were unused
+			if (
+				!targetHadWhispers &&
+				selection.filters.includes(TwitchatDataTypes.TwitchatMessageType.WHISPER)
+			) {
+				target.whispersPermissions = JSON.parse(JSON.stringify(source.whispersPermissions));
+			}
+
+			const movesMessages =
+				selection.messageFilters.length > 0 ||
+				selection.filters.includes(TwitchatDataTypes.TwitchatMessageType.MESSAGE);
+			if (movesMessages) {
+				if (!targetHadMessages) {
+					// force messages main filter if necessary
+					target.filters.message = true;
+					for (const key in target.messageFilters) {
+						target.messageFilters[
+							key as TwitchatDataTypes.ChatColumnMessageFilterType
+						] = false;
+					}
+					target.userBlockList = (source.userBlockList || []).concat();
+					target.mandatoryBadges_flag = source.mandatoryBadges_flag;
+					target.mandatoryBadges = source.mandatoryBadges?.concat();
+					target.forbiddenBadges_flag = source.forbiddenBadges_flag;
+					target.forbiddenBadges = source.forbiddenBadges?.concat();
+				}
+				for (const type of selection.messageFilters) {
+					target.messageFilters[type] = true;
+				}
+				//Target didn't display commands, its blocked commands were unused
+				if (!targetHadCommands && selection.messageFilters.includes("commands")) {
+					target.commandsBlockList = [
+						...new Set([
+							...(target.commandsBlockList || []),
+							...(source.commandsBlockList || []),
+						]),
+					];
+				}
+			}
 
 			this.saveChatColumnConfs();
 		},
