@@ -16,13 +16,20 @@
 			"transfer_title": "Make this reward manageable from Twitchat",
 			"transfer_steps": [
 				"{DASHBOARD}",
-				"Rename or delete \"{REWARD}\" reward",
+				"Rename or delete \"{REWARD}\" reward on Twitch dashboard",
 				"{RECREATE}",
-				"Set icons back to the new reward"
+				"{UPDATE_REFS}",
+				"Set these icons back to the new reward {ICONS}"
 			],
 			"transfer_step_dashboardBt": "Open Twitch dashboard",
-			"transfer_step_recreateBt": "Click to recreate reward",
+			"transfer_step_recreateBt": "Create new reward",
 			"transfer_step_recreate_done": "Reward transfered",
+			"transfer_step_updateRefsBt": "Update",
+			"transfer_step_refs_title": "This reward was used by {COUNT} element.|This reward was used by {COUNT} elements.",
+			"transfer_step_refs_title_example": "(ex: triggers, ending credits, ...)",
+			"transfer_step_refs_raffle": "Running raffle",
+			"transfer_step_refs_credits": "Ending credits: {SLOT}",
+			"transfer_step_updateRefs_done": "Updated to use the new reward",
 			"download_icon_tt": "Download",
 			"param_cost": "Cost",
 			"param_title": "Title",

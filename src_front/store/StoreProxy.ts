@@ -2143,6 +2143,17 @@ export interface ITriggersActions {
 	 */
 	renameValuePlaceholder(oldName: string, newName: string): void;
 	/**
+	 * Lists all triggers referencing the given reward ID
+	 * (reward trigger, reward/raffle actions, conditions, texts...)
+	 */
+	findRewardReferences(rewardId: string): TriggerData[];
+	/**
+	 * Called after transfering ownership of a reward to twitchat.
+	 * Replaces any ref to the old reward by the new one on all the triggers
+	 * @returns number of triggers updated
+	 */
+	replaceRewardId(oldId: string, newId: string): number;
+	/**
 	 * Sets a new trigger tree
 	 * @param data
 	 */
@@ -2829,6 +2840,21 @@ export interface IRewardsActions {
 	 * @param enabled
 	 */
 	setJumpscareReward(rewardId: string, enabled: boolean): void;
+	/**
+	 * Gets everything that references given reward ID
+	 */
+	getRewardReferences(rewardId: string): {
+		triggers: TriggerData[];
+		raffles: TwitchatDataTypes.RaffleData[];
+		creditsSlots: TwitchatDataTypes.EndingCreditsSlotParams[];
+	};
+	/**
+	 * Replace any reference to the old reward ID by the new ID.
+	 * Used when transfering ownership of a reward to twitchat
+	 * @param oldId reward ID to replace
+	 * @param newId new reward ID
+	 */
+	replaceRewardReferences(oldId: string, newId: string): void;
 	/**
 	 * Saves data to server
 	 */

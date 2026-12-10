@@ -87,6 +87,44 @@ export const storeRewards = defineStore("rewards", {
 			this.saveData();
 		},
 
+		getRewardReferences(rewardId: string): ReturnType<IRewardsActions["getRewardReferences"]> {
+			return {
+				triggers: StoreProxy.triggers.findRewardReferences(rewardId),
+				raffles: StoreProxy.raffle.raffleList.filter((v) => v.reward_id === rewardId),
+				// only list slots where rewards are filtered
+				creditsSlots: StoreProxy.endingCredits.overlayData.slots.filter(
+					(v) => v.filterRewards === true && v.rewardIds?.includes(rewardId),
+				),
+			};
+		},
+
+		replaceRewardReferences(oldId: string, newId: string): void {
+			if (!oldId || !newId || oldId === newId) return;
+
+			// Update triggers
+			StoreProxy.triggers.replaceRewardId(oldId, newId);
+
+			// Update any running raffle
+			let raffleUpdated = false;
+			for (const raffle of StoreProxy.raffle.raffleList) {
+				if (raffle.reward_id !== oldId) continue;
+				raffle.reward_id = newId;
+				raffleUpdated = true;
+			}
+			if (raffleUpdated) StoreProxy.raffle.saveData();
+
+			// Update any ending credits slot that uses the reward
+			let creditsUpdated = false;
+			for (const slot of StoreProxy.endingCredits.overlayData.slots) {
+				if (!slot.rewardIds?.includes(oldId)) continue;
+				slot.rewardIds = slot.rewardIds.map((id) => (id === oldId ? newId : id));
+				//Avoid duplicates if the new reward was already selected
+				slot.rewardIds = slot.rewardIds.filter((id, i, arr) => arr.indexOf(id) === i);
+				creditsUpdated = true;
+			}
+			if (creditsUpdated) void StoreProxy.endingCredits.saveParams();
+		},
+
 		saveData(): void {
 			DataStore.set(DataStore.JUMPSCARE_REWARDS, this.jumpscareReward);
 		},

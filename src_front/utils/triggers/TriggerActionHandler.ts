@@ -7599,7 +7599,7 @@ export default class TriggerActionHandler {
 						case "create": {
 							if (rewardData!) {
 								const res = await TwitchUtils.createReward(rewardData!);
-								if (res !== true) {
+								if (typeof res == "string" || res === false) {
 									logStep.messages.push({
 										date: Date.now(),
 										value: "❌ An error occured creating the reward. " + res,

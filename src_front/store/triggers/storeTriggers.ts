@@ -84,6 +84,35 @@ function renamePlaceholder(
 }
 
 /**
+ * Recursively searches for given string and replaces it.
+ * @returns true if the string has been found
+ */
+function replaceStringInObject(
+	node: Record<string, unknown>,
+	search: string,
+	replacement?: string,
+): boolean {
+	let found = false;
+	for (const key in node) {
+		const value = node[key];
+		let match = false;
+		if (typeof value == "string") {
+			match = value.includes(search);
+			if (match && replacement !== undefined) {
+				node[key] = value.split(search).join(replacement);
+			}
+		} else if (value && typeof value == "object") {
+			match = replaceStringInObject(value as Record<string, unknown>, search, replacement);
+		}
+		if (!match) continue;
+		// only searching, no need to continue
+		if (replacement === undefined) return true;
+		found = true;
+	}
+	return found;
+}
+
+/**
  * Adds a trigger entry to the given folder of the trigger tree.
  * Searches recursively at any depth.
  *
@@ -575,6 +604,25 @@ export const storeTriggers = defineStore("triggers", {
 				newPlaceholder,
 			);
 			if (updated) this.saveTriggers();
+		},
+
+		findRewardReferences(rewardId: string): TriggerData[] {
+			if (!rewardId) return [];
+			return this.triggerList.filter((t) =>
+				replaceStringInObject(t as unknown as Record<string, unknown>, rewardId),
+			);
+		},
+
+		replaceRewardId(oldId: string, newId: string): number {
+			if (!oldId || !newId || oldId === newId) return 0;
+
+			let count = 0;
+			for (const trigger of this.triggerList) {
+				const node = trigger as unknown as Record<string, unknown>;
+				if (replaceStringInObject(node, oldId, newId)) count++;
+			}
+			if (count > 0) this.saveTriggers();
+			return count;
 		},
 
 		updateTriggerTree(data: TriggerTreeItemData[]): void {

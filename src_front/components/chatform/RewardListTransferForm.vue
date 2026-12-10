@@ -1,14 +1,14 @@
 <template>
 	<div class="rewardlisttransferform">
 		<ul class="steps">
-			<template v-for="(label, index) in <string[]>tm('rewards.manage.transfer_steps')">
-				<li class="card-item" v-if="index < 3 || props.reward.image">
-					<span class="index">{{ index + 1 }}</span>
+			<template v-for="(stepIndex, position) in visibleSteps" :key="stepIndex">
+				<li class="card-item" :class="'step_' + stepIndex">
+					<span class="index">{{ position + 1 }}</span>
 					<i18n-t
 						class="details"
 						scope="global"
 						tag="div"
-						:keypath="'rewards.manage.transfer_steps[' + index + ']'"
+						:keypath="'rewards.manage.transfer_steps[' + stepIndex + ']'"
 					>
 						<template #DASHBOARD>
 							<TTButton
@@ -43,51 +43,105 @@
 								{{ error }}
 							</div>
 						</template>
+						<template #UPDATE_REFS>
+							<div class="references">
+								<div class="title">
+									{{
+										t(
+											"rewards.manage.transfer_step_refs_title",
+											{ COUNT: referenceList.length },
+											referenceList.length,
+										)
+									}}
+									<i>{{
+										t("rewards.manage.transfer_step_refs_title_example")
+									}}</i>
+								</div>
+								<!-- <div class="reference" v-for="item in referenceList" :key="item.key">
+									<img
+										:src="item.iconURL"
+										v-if="item.iconURL"
+										:style="{ backgroundColor: item.iconBG }"
+									/>
+									<Icon :name="item.icon" v-else />
+									<span class="label">{{ item.label }}</span>
+								</div> -->
+							</div>
+							<div class="transfered" v-if="referencesUpdated">
+								<Icon name="checkmark" />{{
+									t("rewards.manage.transfer_step_updateRefs_done")
+								}}
+							</div>
+							<TTButton
+								v-else
+								:primary="!!newRewardId"
+								:disabled="!newRewardId"
+								@click="updateReferences()"
+								icon="refresh"
+								>{{ t("rewards.manage.transfer_step_updateRefsBt") }}</TTButton
+							>
+						</template>
+						<template #ICONS v-if="props.reward.image">
+							<div class="icons">
+								<a
+									v-if="props.reward.image?.url_1x"
+									:href="props.reward.image.url_1x"
+									target="_blank"
+									:download="props.reward.title + '_28px.png'"
+									v-tooltip="t('rewards.manage.download_icon_tt')"
+								>
+									<img :src="props.reward.image.url_1x" />
+									<span>28x28</span>
+								</a>
+								<a
+									v-if="props.reward.image?.url_2x"
+									:href="props.reward.image.url_2x"
+									target="_blank"
+									:download="props.reward.title + '_56px.png'"
+									v-tooltip="t('rewards.manage.download_icon_tt')"
+								>
+									<img :src="props.reward.image.url_2x" />
+									<span>56x56</span>
+								</a>
+								<a
+									v-if="props.reward.image?.url_4x"
+									:href="props.reward.image.url_4x"
+									target="_blank"
+									:download="props.reward.title + '_112px.png'"
+									v-tooltip="t('rewards.manage.download_icon_tt')"
+								>
+									<img :src="props.reward.image.url_4x" />
+									<span>112x112</span>
+								</a>
+							</div>
+						</template>
 					</i18n-t>
 				</li>
 			</template>
-			<li class="card-item icons" v-if="props.reward.image">
-				<a
-					v-if="props.reward.image?.url_1x"
-					:href="props.reward.image.url_1x"
-					target="_blank"
-					:download="props.reward.title + '_28px.png'"
-					v-tooltip="t('rewards.manage.download_icon_tt')"
-				>
-					<img :src="props.reward.image.url_1x" />
-					<span>28x28</span>
-				</a>
-				<a
-					v-if="props.reward.image?.url_2x"
-					:href="props.reward.image.url_2x"
-					target="_blank"
-					:download="props.reward.title + '_56px.png'"
-					v-tooltip="t('rewards.manage.download_icon_tt')"
-				>
-					<img :src="props.reward.image.url_2x" />
-					<span>56x56</span>
-				</a>
-				<a
-					v-if="props.reward.image?.url_4x"
-					:href="props.reward.image.url_4x"
-					target="_blank"
-					:download="props.reward.title + '_112px.png'"
-					v-tooltip="t('rewards.manage.download_icon_tt')"
-				>
-					<img :src="props.reward.image.url_4x" />
-					<span>112x112</span>
-				</a>
-			</li>
 		</ul>
 	</div>
 </template>
 
 <script setup lang="ts">
+import { storeRewards as useStoreRewards } from "@/store/rewards/storeRewards";
 import type { TwitchDataTypes } from "@/types/twitch/TwitchDataTypes";
+import TriggerUtils from "@/utils/TriggerUtils";
 import TwitchUtils from "@/utils/twitch/TwitchUtils";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import TTButton from "../TTButton.vue";
+
+//Indexes of the optional steps in "rewards.manage.transfer_steps"
+const STEP_UPDATE_REFS = 3;
+const STEP_ICONS = 4;
+
+type ReferenceEntry = {
+	key: string;
+	label: string;
+	icon: string;
+	iconURL?: string;
+	iconBG?: string;
+};
 
 const props = defineProps<{
 	reward: TwitchDataTypes.Reward;
@@ -98,10 +152,62 @@ const emit = defineEmits<{
 }>();
 
 const { t, tm } = useI18n();
+const storeRewards = useStoreRewards();
 
 const error = ref("");
 const recreated = ref(false);
 const tranfering = ref(false);
+const newRewardId = ref("");
+const referencesUpdated = ref(false);
+
+/**
+ * Everything using the reward being transfered.
+ * Computed once: nothing is supposed to change them while this form is open
+ */
+const referenceList = buildReferenceList();
+
+/**
+ * Indexes of the steps to display, optional steps are hidden when useless
+ */
+const visibleSteps = computed(() => {
+	const count = (tm("rewards.manage.transfer_steps") as unknown[]).length;
+	const res: number[] = [];
+	for (let i = 0; i < count; i++) {
+		if (i === STEP_UPDATE_REFS && referenceList.length === 0) continue;
+		if (i === STEP_ICONS && !props.reward.image) continue;
+		res.push(i);
+	}
+	return res;
+});
+
+function buildReferenceList(): ReferenceEntry[] {
+	const refs = storeRewards.getRewardReferences(props.reward.id);
+	const res: ReferenceEntry[] = refs.triggers.map((trigger) => {
+		const infos = TriggerUtils.getTriggerDisplayInfo(trigger);
+		return {
+			key: trigger.id,
+			label: infos.label || (infos.labelKey ? t(infos.labelKey) : ""),
+			icon: infos.icon,
+			iconURL: infos.iconURL,
+			iconBG: infos.iconBgColor,
+		};
+	});
+	refs.raffles.forEach((_raffle, index) => {
+		res.push({
+			key: "raffle_" + index,
+			label: t("rewards.manage.transfer_step_refs_raffle"),
+			icon: "ticket",
+		});
+	});
+	refs.creditsSlots.forEach((slot) => {
+		res.push({
+			key: slot.id,
+			label: t("rewards.manage.transfer_step_refs_credits", { SLOT: slot.label }),
+			icon: "credits",
+		});
+	});
+	return res;
+}
 
 async function executeTransfer(): Promise<void> {
 	error.value = "";
@@ -130,9 +236,24 @@ async function executeTransfer(): Promise<void> {
 		error.value = t("error.rewards.create_unknown");
 	} else {
 		recreated.value = true;
+		newRewardId.value = res.id;
+		if (storeRewards.jumpscareReward[reward.id]) {
+			storeRewards.setJumpscareReward(res.id, true);
+			storeRewards.setJumpscareReward(reward.id, false);
+		}
+		void storeRewards.loadRewards();
 		emit("transferDone");
 	}
 	tranfering.value = false;
+}
+
+/**
+ * Replaces any reference to the old reward (triggers, raffles, ...) with the new one
+ */
+function updateReferences(): void {
+	if (!newRewardId.value) return;
+	storeRewards.replaceRewardReferences(props.reward.id, newRewardId.value);
+	referencesUpdated.value = true;
 }
 </script>
 
@@ -170,8 +291,8 @@ async function executeTransfer(): Promise<void> {
 			.details {
 				flex-grow: 1;
 				text-align: center;
+				text-wrap: balance;
 				.error {
-					margin-top: 0.5em;
 					cursor: pointer;
 				}
 			}
@@ -181,7 +302,50 @@ async function executeTransfer(): Promise<void> {
 					margin-right: 0.5em;
 				}
 			}
-			&.icons {
+			.references {
+				gap: 0.25em;
+				display: flex;
+				flex-direction: column;
+				margin-bottom: 0.5em;
+				text-align: left;
+				.title {
+					i {
+						font-size: 0.8em;
+						opacity: 0.7;
+					}
+				}
+				// .reference {
+				// 	gap: 0.5em;
+				// 	display: flex;
+				// 	flex-direction: row;
+				// 	align-items: center;
+				// 	padding: 0.25em 0.5em;
+				// 	font-size: 0.9em;
+				// 	border-radius: var(--border-radius);
+				// 	background-color: var(--background-color-fadest);
+				// 	img,
+				// 	.icon {
+				// 		width: 1.5em;
+				// 		height: 1.5em;
+				// 		margin: 0;
+				// 		flex-shrink: 0;
+				// 		object-fit: contain;
+				// 		border-radius: var(--border-radius);
+				// 	}
+				// 	.label {
+				// 		overflow: hidden;
+				// 		white-space: nowrap;
+				// 		text-overflow: ellipsis;
+				// 	}
+				// }
+			}
+			.step-4 {
+				display: flex;
+				flex-direction: row;
+			}
+			.icons {
+				display: flex;
+				flex-direction: row;
 				align-items: center;
 				justify-content: center;
 				padding-top: 0;

@@ -900,10 +900,11 @@ export default class TwitchUtils {
 
 	/**
 	 * Create a channel points reward
+	 * @returns the created reward, a translated error message, or false on unknown error
 	 */
 	public static async createReward(
 		reward: TwitchDataTypes.RewardEdition,
-	): Promise<boolean | string> {
+	): Promise<TwitchDataTypes.Reward | string | false> {
 		if (!this.hasScopes([TwitchScopes.MANAGE_REWARDS])) return false;
 
 		const url = new URL(Config.instance.TWITCH_API_PATH + "channel_points/custom_rewards");
@@ -919,7 +920,8 @@ export default class TwitchUtils {
 			body: JSON.stringify(reward),
 		});
 		if (res.status == 200) {
-			return true;
+			const json: { data: TwitchDataTypes.Reward[] } = await res.json();
+			return json.data[0]!;
 		} else if (res.status == 429) {
 			await this.onRateLimit(res.headers);
 			return this.createReward(reward);

@@ -16,13 +16,20 @@
 			"transfer_title": "Rendez cette récompense gérable par Twitchat",
 			"transfer_steps": [
 				"{DASHBOARD}",
-				"Renommez ou supprimez la récompense \"{REWARD}\"",
+				"Renommez ou supprimez la récompense \"{REWARD}\" dans le dashboard Twitch",
 				"{RECREATE}",
-				"Ajoutez les icônes sur la nouvelle récompense"
+				"{UPDATE_REFS}",
+				"Ajoutez ces icônes sur la nouvelle récompense {ICONS}"
 			],
 			"transfer_step_dashboardBt": "Ouvez le dashboard Twitch",
-			"transfer_step_recreateBt": "Cliquez pour recréer la récompense",
+			"transfer_step_recreateBt": "Créer la nouvelle récompense",
 			"transfer_step_recreate_done": "Récompense transférée",
+			"transfer_step_updateRefsBt": "Mettre à jour",
+			"transfer_step_refs_title": "Cette récompense était utilisée par {COUNT} élément.|Cette récompense était utilisée par {COUNT} éléments.",
+			"transfer_step_refs_title_example": "(ex: triggers, crédits de fin, ...)",
+			"transfer_step_refs_raffle": "Tirage au sort en cours",
+			"transfer_step_refs_credits": "Crédits de fin : {SLOT}",
+			"transfer_step_updateRefs_done": "Mis à jour pour utiliser la nouvelle récompense",
 			"download_icon_tt": "Télécharger",
 			"param_cost": "Coût",
 			"param_title": "Titre",
