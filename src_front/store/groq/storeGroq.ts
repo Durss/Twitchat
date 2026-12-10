@@ -532,10 +532,16 @@ export const storeGroq = defineStore("groq", {
 							} catch (error) {
 								// The models list may be outdated, or strict mode may not
 								// support something in the schema.
-								if (!(error instanceof Groq.BadRequestError) || isModelGoneError(error)) {
+								if (
+									!(error instanceof Groq.BadRequestError) ||
+									isModelGoneError(error)
+								) {
 									throw error;
 								}
-								console.warn("[Groq] Structured output failed, using JSON mode", error);
+								console.warn(
+									"[Groq] Structured output failed, using JSON mode",
+									error,
+								);
 							}
 						}
 						return create({ type: "json_object" });

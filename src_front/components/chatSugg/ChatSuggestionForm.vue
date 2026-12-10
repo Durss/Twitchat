@@ -12,8 +12,7 @@
 			<div class="card-item">
 				<ParamItem noBackground :paramData="command" autofocus @change="changeValue()" />
 				<div class="example">
-					<span>{{ $t("global.example") }}</span
-					>:
+					<span>{{ $t("global.example") }}</span>:
 					<i18n-t scope="global" tag="mark" keypath="suggestion.example">
 						<template #CMD>{{ example }}</template>
 						<template #SUGG>{{ $t("suggestion.example_sugg") }}</template>

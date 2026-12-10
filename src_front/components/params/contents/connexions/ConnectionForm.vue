@@ -69,8 +69,7 @@
 					class="card-item connectedInfos"
 				>
 					<div v-for="info in connectedInfo" :key="info.label">
-						<strong>{{ info.label }}</strong
-						>: {{ info.value }}
+						<strong>{{ info.label }}</strong>: {{ info.value }}
 					</div>
 				</div>
 

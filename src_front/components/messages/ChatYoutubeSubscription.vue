@@ -38,8 +38,7 @@
 					<span class="months">{{ messageData.months }}</span>
 				</template>
 				<template #TIER>
-					"<span class="level">{{ messageData.levelName }}</span
-					>"
+					"<span class="level">{{ messageData.levelName }}</span>"
 				</template>
 			</i18n-t>
 

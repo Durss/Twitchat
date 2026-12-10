@@ -23,9 +23,7 @@
 			keypath="chat.join_leave.more"
 			:plural="remainingCount"
 		>
-			<template #COUNT
-				><span class="count">{{ remainingCount }}</span></template
-			>
+			<template #COUNT><span class="count">{{ remainingCount }}</span></template>
 		</i18n-t>
 
 		<span>&nbsp;</span>
@@ -37,9 +35,7 @@
 			keypath="chat.join_leave.join"
 			:plural="userList.length"
 		>
-			<template #CHANNEL
-				><span class="channel">{{ channelName }}</span></template
-			>
+			<template #CHANNEL><span class="channel">{{ channelName }}</span></template>
 		</i18n-t>
 
 		<i18n-t
@@ -49,9 +45,7 @@
 			keypath="chat.join_leave.leave"
 			:plural="userList.length"
 		>
-			<template #CHANNEL
-				><span class="channel">{{ channelName }}</span></template
-			>
+			<template #CHANNEL><span class="channel">{{ channelName }}</span></template>
 		</i18n-t>
 	</div>
 </template>

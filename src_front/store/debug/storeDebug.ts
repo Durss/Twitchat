@@ -573,7 +573,12 @@ export const storeDebug = defineStore("debug", {
 							allTimeHighTotal: 100000,
 							isAllTimeRecord: Math.random() > 0.5,
 							isSharedTrain: Math.random() > 0.5,
-							type: Utils.pickRand(["regular", "golden_kappa", "treasure", "mythic"])!,
+							type: Utils.pickRand([
+								"regular",
+								"golden_kappa",
+								"treasure",
+								"mythic",
+							])!,
 							state: "COMPLETED",
 							conductor_subs: {
 								user: conductor_subs,

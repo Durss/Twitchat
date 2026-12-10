@@ -743,7 +743,8 @@ export default class UserController extends AbstractController {
 					JSON.stringify({
 						success: false,
 						error:
-							"Invalid data format" + (last ? ": " + last.path + " " + last.message : ""),
+							"Invalid data format" +
+							(last ? ": " + last.path + " " + last.message : ""),
 						errorCode: "INVALID_DATA_FORMAT",
 					}),
 				);

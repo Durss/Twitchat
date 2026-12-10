@@ -20,9 +20,7 @@
 								>{{ t("rewards.manage.transfer_step_dashboardBt") }}</TTButton
 							>
 						</template>
-						<template #REWARD
-							><mark>{{ props.reward.title }}</mark></template
-						>
+						<template #REWARD><mark>{{ props.reward.title }}</mark></template>
 						<template #RECREATE>
 							<div class="transfered" v-if="recreated">
 								<Icon name="checkmark" />{{

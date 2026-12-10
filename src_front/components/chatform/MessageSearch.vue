@@ -13,9 +13,7 @@
 			</div>
 
 			<i18n-t scope="global" class="description" tag="span" keypath="search.subtitle">
-				<template #SEARCH
-					><span class="search">{{ search }}</span></template
-				>
+				<template #SEARCH><span class="search">{{ search }}</span></template>
 			</i18n-t>
 
 			<ClearButton @click="close()" />

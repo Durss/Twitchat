@@ -12,7 +12,7 @@
 				<img
 					:src="user.avatarPath?.replace('300x300', '50x50')"
 					class="avatar hide"
-					onload="this.classList.remove(&quot;hide&quot;);"
+					onload="this.classList.remove('hide')"
 				/>
 			</a>
 		</div>
@@ -44,9 +44,7 @@
 					class="subtitle"
 					keypath="train.hype_complete_details"
 				>
-					<template #LEVEL
-						><strong>{{ completeLevel }}</strong></template
-					>
+					<template #LEVEL><strong>{{ completeLevel }}</strong></template>
 				</i18n-t>
 			</h1>
 

@@ -4,9 +4,7 @@
 
 		<div class="head">
 			<i18n-t scope="global" tag="p" :keypath="headerLabelKey" v-if="!currentTriggerData">
-				<template #COUNT
-					><strong>{{ eventsCount }}</strong></template
-				>
+				<template #COUNT><strong>{{ eventsCount }}</strong></template>
 			</i18n-t>
 			<i18n-t
 				scope="global"

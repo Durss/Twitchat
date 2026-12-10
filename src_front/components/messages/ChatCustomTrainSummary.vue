@@ -13,15 +13,9 @@
 				<template #NAME
 					><strong>{{ train?.title || messageData.trainName }}</strong></template
 				>
-				<template #LEVEL
-					><strong>{{ messageData.level }}</strong></template
-				>
-				<template #PERCENT
-					><strong>{{ messageData.percent }}%</strong></template
-				>
-				<template #AMOUNT
-					><strong>{{ amount }}</strong></template
-				>
+				<template #LEVEL><strong>{{ messageData.level }}</strong></template>
+				<template #PERCENT><strong>{{ messageData.percent }}%</strong></template>
+				<template #AMOUNT><strong>{{ amount }}</strong></template>
 			</i18n-t>
 		</div>
 	</div>

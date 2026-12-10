@@ -36,9 +36,7 @@
 						message.user.name
 					}}</strong></template
 				>
-				<template #TIER
-					><strong>{{ message.tier }}</strong></template
-				>
+				<template #TIER><strong>{{ message.tier }}</strong></template>
 			</i18n-t>
 			<i18n-t scope="global" keypath="chat.subscription.sub_duration" tag="span" class="dim">
 				<template #COUNT
@@ -60,9 +58,7 @@
 	<span v-else-if="message.kind == 'follow'" class="homechatmessage notice">
 		<Icon name="follow" class="noticeIcon followIcon" />
 		<i18n-t scope="global" keypath="chat.follow" tag="span">
-			<template #USER
-				><strong class="userlink">{{ message.user.name }}</strong></template
-			>
+			<template #USER><strong class="userlink">{{ message.user.name }}</strong></template>
 		</i18n-t>
 	</span>
 
@@ -70,12 +66,8 @@
 		<Icon name="raid" class="noticeIcon raidIcon" />
 		<span class="noticeText">
 			<i18n-t scope="global" keypath="chat.raid.text" tag="span" :plural="message.viewers">
-				<template #USER
-					><strong class="userlink">{{ message.user.name }}</strong></template
-				>
-				<template #COUNT
-					><strong>{{ message.viewers }}</strong></template
-				>
+				<template #USER><strong class="userlink">{{ message.user.name }}</strong></template>
+				<template #COUNT><strong>{{ message.viewers }}</strong></template>
 			</i18n-t>
 			<span class="streamInfo">
 				<span class="quote">

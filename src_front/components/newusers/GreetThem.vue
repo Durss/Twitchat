@@ -18,9 +18,7 @@
 					@click.stop="toggleScroll()"
 				/>
 
-				<h1>
-					{{ t("greet.title") }} <span class="count">({{ messages.length }})</span>
-				</h1>
+				<h1>{{ t("greet.title") }} <span class="count">({{ messages.length }})</span></h1>
 
 				<ButtonNotification
 					class="clearBt clearButton"

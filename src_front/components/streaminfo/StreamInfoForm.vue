@@ -198,10 +198,11 @@ async function updateStreamInfo(): Promise<void> {
 	saving.value = true;
 	if (param_savePreset.value.value === true || presetEditing.value) {
 		const preset: TwitchatDataTypes.StreamInfoPreset = {
-			name: (param_namePreset.value.value.trim() || presetEditing.value?.name || "").substring(
-				0,
-				50,
-			),
+			name: (
+				param_namePreset.value.value.trim() ||
+				presetEditing.value?.name ||
+				""
+			).substring(0, 50),
 			id: Utils.getUUID(),
 			title: title.value,
 		};

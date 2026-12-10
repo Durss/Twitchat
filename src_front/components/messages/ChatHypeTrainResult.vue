@@ -9,9 +9,7 @@
 						{{ props.messageData.train.level }}</mark
 					></template
 				>
-				<template #PERCENT
-					><mark>{{ reachPercent }}%</mark></template
-				>
+				<template #PERCENT><mark>{{ reachPercent }}%</mark></template>
 			</i18n-t>
 
 			<div class="details">

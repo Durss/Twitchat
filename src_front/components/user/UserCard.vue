@@ -1491,7 +1491,7 @@ watch(
 					width: 1.75em + @padding * 2;
 					height: 1.75em + @padding * 2;
 					bottom: -@padding;
-					right: -0.5em-@padding;
+					right: -0.5em- @padding;
 					position: absolute;
 					overflow: hidden;
 					z-index: 1;

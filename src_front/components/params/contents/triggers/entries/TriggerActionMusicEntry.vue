@@ -28,10 +28,7 @@
 		<template v-else>
 			<template v-if="showPlaylistInput">
 				<ParamItem :paramData="param_playlist" v-model="action.playlist" />
-				<ParamItem
-					:paramData="param_playlistPos"
-					v-model="action.playlistAddToEnd"
-				>
+				<ParamItem :paramData="param_playlistPos" v-model="action.playlistAddToEnd">
 					<template #child_off>
 						<ParamItem
 							:paramData="param_playlistPosIndex"

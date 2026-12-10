@@ -4,9 +4,7 @@
 		@contextmenu="onContextMenu($event, messageData, $el)"
 	>
 		<i18n-t scope="global" tag="span" keypath="chat.clear.title">
-			<template #ROOM
-				><strong>#{{ room }}</strong></template
-			>
+			<template #ROOM><strong>#{{ room }}</strong></template>
 			<template #USER>
 				<i18n-t
 					scope="global"

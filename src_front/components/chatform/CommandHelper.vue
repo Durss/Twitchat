@@ -117,9 +117,7 @@
 			</div>
 			<div class="menuItem">
 				<TTButton
-					@click.capture="
-						if (hasChannelPoints) storeParams.openPanel('rewards');
-					"
+					@click.capture="if (hasChannelPoints) storeParams.openPanel('rewards');"
 					icon="channelPoints"
 					v-tooltip="hasChannelPoints ? t('cmdmenu.rewards') : t('cmdmenu.not_affiliate')"
 					:disabled="!hasChannelPoints"

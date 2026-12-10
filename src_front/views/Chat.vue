@@ -1342,12 +1342,8 @@ function computeChatFormHeight(): void {
 			overflow-x: auto;
 			.column {
 				scroll-snap-align: center;
-				min-width: var(
-					--vw
-				) !important; //"!important" here to prioritize it before inlined styles
-				width: var(
-					--vw
-				) !important; //"!important" here to prioritize it before inlined styles
+				min-width: var(--vw) !important; //"!important" here to prioritize it before inlined styles
+				width: var(--vw) !important; //"!important" here to prioritize it before inlined styles
 				padding: 0 1px;
 				.dragBt {
 					display: none;

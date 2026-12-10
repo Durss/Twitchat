@@ -9,12 +9,8 @@
 			v-if="props.messageData.type == 'connect'"
 			keypath="chat.connect.on"
 		>
-			<template #PLATFORM
-				><strong>{{ props.messageData.platform }}</strong></template
-			>
-			<template #ROOM
-				><strong>{{ channelName }}</strong></template
-			>
+			<template #PLATFORM><strong>{{ props.messageData.platform }}</strong></template>
+			<template #ROOM><strong>{{ channelName }}</strong></template>
 		</i18n-t>
 
 		<template v-else>
@@ -25,12 +21,8 @@
 				tag="span"
 				keypath="chat.connect.off"
 			>
-				<template #PLATFORM
-					><strong>{{ props.messageData.platform }}</strong></template
-				>
-				<template #ROOM
-					><strong>{{ channelName }}</strong></template
-				>
+				<template #PLATFORM><strong>{{ props.messageData.platform }}</strong></template>
+				<template #ROOM><strong>{{ channelName }}</strong></template>
 			</i18n-t>
 
 			<TTButton v-if="showReconnectBt" icon="online" primary small @click="reconnectChan()">{{

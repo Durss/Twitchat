@@ -25,8 +25,7 @@
 					/>
 
 					<div class="example">
-						<span>{{ t("global.example") }}</span
-						>:
+						<span>{{ t("global.example") }}</span>:
 						<i18n-t scope="global" tag="mark" keypath="qna.form.example_command">
 							<template #CMD>{{ example }}</template>
 							<template #QUESTION>{{ t("qna.form.example_question") }}</template>

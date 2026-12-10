@@ -36,8 +36,7 @@
 					<span class="count">{{ messageData.gift_count }}</span>
 				</template>
 				<template #TIER>
-					"<span class="level">{{ messageData.levelName }}</span
-					>"
+					"<span class="level">{{ messageData.levelName }}</span>"
 				</template>
 				<template #LIST>
 					<span

@@ -2963,7 +2963,11 @@ export default class EventSub {
 
 			//Ignore message if it comes from a shared chat session we're already connected to
 			if (
-				!TwitchUtils.flagSharedChatMessage(data, event.source_broadcaster_user_id, channel_id)
+				!TwitchUtils.flagSharedChatMessage(
+					data,
+					event.source_broadcaster_user_id,
+					channel_id,
+				)
 			)
 				return;
 

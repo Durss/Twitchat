@@ -914,8 +914,9 @@ export default class ContextMenuHelper {
 
 		const spokenLanguages =
 			(StoreProxy.params.features.autoTranslateSpoken.value as string[]) || [];
-		const langTarget = ((StoreProxy.params.features.autoTranslateLang.value as string[]) ||
-			[])[0];
+		const langTarget = (
+			(StoreProxy.params.features.autoTranslateLang.value as string[]) || []
+		)[0];
 		// if(StoreProxy.auth.isRealPremium
 		if (
 			StoreProxy.auth.isPremium &&

@@ -237,9 +237,7 @@
 			<h1>{{ t("tips.chat_commands.title") }}</h1>
 			<div v-html="t('tips.chat_commands.info_1')" />
 			<i18n-t scope="global" tag="div" keypath="tips.chat_commands.info_2">
-				<template #CMD
-					><mark class="cmd">{{ MANAGE_CMD }}</mark></template
-				>
+				<template #CMD><mark class="cmd">{{ MANAGE_CMD }}</mark></template>
 			</i18n-t>
 			<TTButton
 				primary

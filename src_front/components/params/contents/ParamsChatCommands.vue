@@ -47,9 +47,7 @@
 					</li>
 					<li>
 						<span>{{ t("chat_commands.manage.usage_delete") }}</span>
-						<mark
-							><strong>{{ MANAGE_CMD }} remove</strong> !socials</mark
-						>
+						<mark><strong>{{ MANAGE_CMD }} remove</strong> !socials</mark>
 					</li>
 				</ul>
 			</div>
@@ -58,9 +56,7 @@
 		<div class="card-item listCmd">
 			<div class="content">
 				<p>
-					<Icon name="info" /><mark
-						><strong>{{ MANAGE_CMD }} list</strong></mark
-					>
+					<Icon name="info" /><mark><strong>{{ MANAGE_CMD }} list</strong></mark>
 					{{ t("chat_commands.manage.usage_list") }}
 				</p>
 			</div>

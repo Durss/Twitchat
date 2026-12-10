@@ -15,15 +15,9 @@
 					>{{ user!.displayName }}</a
 				>
 			</template>
-			<template #USER v-else
-				><strong>{{ messageData.winner.label }}</strong></template
-			>
-			<template #AMOUNT
-				><strong>{{ messageData.winner.tip?.amount }}</strong></template
-			>
-			<template #PLATFORM
-				><strong>{{ tipPlatform }}</strong></template
-			>
+			<template #USER v-else><strong>{{ messageData.winner.label }}</strong></template>
+			<template #AMOUNT><strong>{{ messageData.winner.tip?.amount }}</strong></template>
+			<template #PLATFORM><strong>{{ tipPlatform }}</strong></template>
 		</i18n-t>
 	</div>
 </template>

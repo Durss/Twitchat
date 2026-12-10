@@ -8,9 +8,7 @@
 			v-if="messageData.aborted === true"
 			keypath="chat.countdown.abort"
 		>
-			<template #DURATION
-				><strong>{{ messageData.duration_str }}</strong></template
-			>
+			<template #DURATION><strong>{{ messageData.duration_str }}</strong></template>
 			<template #ABORT_DURATION
 				><strong>{{ messageData.finalDuration_str }}</strong></template
 			>
@@ -23,9 +21,7 @@
 			v-else-if="messageData.endedAt_str"
 			keypath="chat.countdown.complete"
 		>
-			<template #DURATION
-				><strong>{{ messageData.duration_str }}</strong></template
-			>
+			<template #DURATION><strong>{{ messageData.duration_str }}</strong></template>
 		</i18n-t>
 
 		<i18n-t
@@ -35,9 +31,7 @@
 			v-else
 			keypath="chat.countdown.start"
 		>
-			<template #DURATION
-				><strong>{{ messageData.duration_str }}</strong></template
-			>
+			<template #DURATION><strong>{{ messageData.duration_str }}</strong></template>
 		</i18n-t>
 	</div>
 </template>
