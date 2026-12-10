@@ -4,6 +4,7 @@
 			<Icon name="loader" class="searchIcon" v-if="searchDebouncing" />
 			<Icon name="search" class="searchIcon" v-else />
 			<input
+				class="search"
 				type="text"
 				:placeholder="props.placeholder ?? t('global.search_placeholder')"
 				v-model="search"
