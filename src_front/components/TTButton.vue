@@ -284,6 +284,9 @@ function onRelease(_event: MouseEvent): void {
 			}
 		}
 	}
+	.icon {
+		flex-shrink: 0;
+	}
 	.icon,
 	.label {
 		transition: all 0.25s;
