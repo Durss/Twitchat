@@ -653,7 +653,8 @@ export default class YoutubeHelper {
 						const m = json.items[i]!;
 
 						//Message already registered? Skip it
-						if (idsDone[m.id]) continue;
+						//Tombstones share the ID of the deleted message,d on't dedupe it
+						if (idsDone[m.id] && m.snippet.type !== "tombstone") continue;
 
 						// avoid crasshing polling if message isn't the expected format
 						try {
@@ -1439,6 +1440,24 @@ export default class YoutubeHelper {
 		channelId: string,
 		liveId: string,
 	): Promise<TwitchatDataTypes.ChatMessageTypes | null> {
+		// handle deletion event
+		// EDIT: youtube actually killed the possibility to know if
+		// a message got deleted -_-...f* them
+		switch (m.snippet.type) {
+			case "messageDeletedEvent": {
+				StoreProxy.chat.deleteMessageByID(
+					m.snippet.messageDeletedDetails.deletedMessageId,
+					undefined,
+					false,
+				);
+				return null;
+			}
+			case "tombstone": {
+				StoreProxy.chat.deleteMessageByID(m.id, undefined, false);
+				return null;
+			}
+		}
+
 		//Create message
 		const message = m.snippet.displayMessage || "";
 		const message_chunks = m.snippet.displayMessage
@@ -1645,11 +1664,6 @@ export default class YoutubeHelper {
 			}
 
 			case "giftMembershipReceivedEvent": {
-				break;
-			}
-
-			case "messageDeletedEvent": {
-				StoreProxy.chat.deleteMessageByID(m.snippet.messageDeletedDetails.deletedMessageId);
 				break;
 			}
 
