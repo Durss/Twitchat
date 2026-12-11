@@ -654,13 +654,23 @@ export default class YoutubeHelper {
 						//Message already registered? Skip it
 						if (idsDone[m.id]) continue;
 
-						const data = await this.parseMessage(
-							m,
-							this._liveIdToChanId[liveId]!,
-							liveId,
-						);
-						if (data) {
-							void StoreProxy.chat.addMessage(data);
+						// avoid crasshing polling if message isn't the expected format
+						try {
+							const data = await this.parseMessage(
+								m,
+								this._liveIdToChanId[liveId]!,
+								liveId,
+							);
+							if (data) {
+								void StoreProxy.chat.addMessage(data);
+							}
+						} catch (error) {
+							Logger.instance.log("youtube", {
+								log: "Failed parsing message #" + m.id,
+								error: { message: String(error), payload: m },
+								credits: this._creditsUsed,
+								liveID: this.currentLiveChatIds.value,
+							});
 						}
 
 						this._lastMessageDate = Date.now();
