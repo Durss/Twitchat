@@ -647,6 +647,7 @@ export default class YoutubeHelper {
 					}
 
 					const json = (await res.json()) as YoutubeMessages;
+					const loggedEvents: YoutubeMessages["items"] = [];
 					let i = Math.max(0, json.items.length - 50); //Only keep 50 last messages
 					for (; i < json.items.length; i++) {
 						const m = json.items[i]!;
@@ -656,6 +657,7 @@ export default class YoutubeHelper {
 
 						// avoid crasshing polling if message isn't the expected format
 						try {
+							if (m.snippet.type !== "textMessageEvent") loggedEvents.push(m);
 							const data = await this.parseMessage(
 								m,
 								this._liveIdToChanId[liveId]!,
@@ -675,6 +677,8 @@ export default class YoutubeHelper {
 
 						this._lastMessageDate = Date.now();
 					}
+
+					this.logEventsToServer(loggedEvents, liveId);
 
 					maxDelay = Math.max(maxDelay, json.pollingIntervalMillis || 10000);
 
@@ -1305,6 +1309,28 @@ export default class YoutubeHelper {
 				void this.getCurrentLiveBroadcast(true);
 			}
 		}, 5000);
+	}
+
+	/**
+	 * Logs raw youtube events to help me figure out the actual data format and grab
+	 * events I just could never get myself.
+	 * Sent by chunks to avoid reaching 100KB limit of the endpoint
+	 */
+	private logEventsToServer(events: YoutubeMessages["items"], liveId: string): void {
+		const chunkSize = 20;
+		for (let i = 0; i < events.length; i += chunkSize) {
+			void ApiHelper.call("log", "POST", {
+				cat: "youtube",
+				log: {
+					type: "YOUTUBE_EVENTS",
+					uid: StoreProxy.auth.twitch.user.id,
+					ytChanId: this._liveIdToChanId[liveId],
+					liveId,
+					tt_v: import.meta.env.PACKAGE_VERSION,
+					data: events.slice(i, i + chunkSize),
+				},
+			});
+		}
 	}
 
 	/**
