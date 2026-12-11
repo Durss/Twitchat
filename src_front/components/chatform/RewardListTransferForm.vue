@@ -8,13 +8,13 @@
 						class="details"
 						scope="global"
 						tag="div"
-						:keypath="'rewards.manage.transfer_steps[' + stepIndex + ']'"
+						:keypath="labelPrefix + 'transfer_steps[' + stepIndex + ']'"
 					>
 						<template #DASHBOARD>
 							<TTButton
 								primary
 								type="link"
-								href="https://dashboard.twitch.tv/viewer-rewards/channel-points/rewards"
+								:href="DASHBOARD_URL"
 								target="_blank"
 								icon="newtab"
 								>{{ t("rewards.manage.transfer_step_dashboardBt") }}</TTButton
@@ -24,7 +24,7 @@
 						<template #RECREATE>
 							<div class="transfered" v-if="recreated">
 								<Icon name="checkmark" />{{
-									t("rewards.manage.transfer_step_recreate_done")
+									t(labelPrefix + "transfer_step_recreate_done")
 								}}
 							</div>
 							<TTButton
@@ -32,8 +32,8 @@
 								v-else-if="!error"
 								:loading="tranfering"
 								@click="executeTransfer()"
-								icon="channelPoints"
-								>{{ t("rewards.manage.transfer_step_recreateBt") }}</TTButton
+								:icon="isPowerUp ? 'bits' : 'channelPoints'"
+								>{{ t(labelPrefix + "transfer_step_recreateBt") }}</TTButton
 							>
 							<div
 								class="card-item alert error"
@@ -48,7 +48,7 @@
 								<div class="title">
 									{{
 										t(
-											"rewards.manage.transfer_step_refs_title",
+											labelPrefix + "transfer_step_refs_title",
 											{ COUNT: referenceList.length },
 											referenceList.length,
 										)
@@ -69,7 +69,7 @@
 							</div>
 							<div class="transfered" v-if="referencesUpdated">
 								<Icon name="checkmark" />{{
-									t("rewards.manage.transfer_step_updateRefs_done")
+									t(labelPrefix + "transfer_step_updateRefs_done")
 								}}
 							</div>
 							<TTButton
@@ -132,8 +132,12 @@ import { useI18n } from "vue-i18n";
 import TTButton from "../TTButton.vue";
 
 //Indexes of the optional steps in "rewards.manage.transfer_steps"
+//and "rewards.manage.powerup.transfer_steps"
 const STEP_UPDATE_REFS = 3;
 const STEP_ICONS = 4;
+
+//Custom power ups are created from the same dashboard page as rewards
+const DASHBOARD_URL = "https://dashboard.twitch.tv/viewer-rewards/channel-points/rewards";
 
 type ReferenceEntry = {
 	key: string;
@@ -144,7 +148,10 @@ type ReferenceEntry = {
 };
 
 const props = defineProps<{
-	reward: TwitchDataTypes.Reward;
+	/**
+	 * Channel point reward or custom power up to transfer
+	 */
+	reward: TwitchDataTypes.Reward | TwitchDataTypes.CustomPowerUp;
 }>();
 
 const emit = defineEmits<{
@@ -160,6 +167,15 @@ const tranfering = ref(false);
 const newRewardId = ref("");
 const referencesUpdated = ref(false);
 
+const isPowerUp = computed(() => "bits" in props.reward);
+
+/**
+ * Power ups have their own version of the labels mentioning a reward
+ */
+const labelPrefix = computed(() =>
+	isPowerUp.value ? "rewards.manage.powerup." : "rewards.manage.",
+);
+
 /**
  * Everything using the reward being transfered.
  * Computed once: nothing is supposed to change them while this form is open
@@ -170,7 +186,7 @@ const referenceList = buildReferenceList();
  * Indexes of the steps to display, optional steps are hidden when useless
  */
 const visibleSteps = computed(() => {
-	const count = (tm("rewards.manage.transfer_steps") as unknown[]).length;
+	const count = (tm(labelPrefix.value + "transfer_steps") as unknown[]).length;
 	const res: number[] = [];
 	for (let i = 0; i < count; i++) {
 		if (i === STEP_UPDATE_REFS && referenceList.length === 0) continue;
@@ -181,7 +197,9 @@ const visibleSteps = computed(() => {
 });
 
 function buildReferenceList(): ReferenceEntry[] {
-	const refs = storeRewards.getRewardReferences(props.reward.id);
+	const refs = isPowerUp.value
+		? { ...storeRewards.getPowerUpReferences(props.reward.id), raffles: [] }
+		: storeRewards.getRewardReferences(props.reward.id);
 	const res: ReferenceEntry[] = refs.triggers.map((trigger) => {
 		const infos = TriggerUtils.getTriggerDisplayInfo(trigger);
 		return {
@@ -213,9 +231,9 @@ async function executeTransfer(): Promise<void> {
 	error.value = "";
 	const reward = props.reward!;
 	tranfering.value = true;
-	const data: TwitchDataTypes.RewardEdition = {
+	//Settings shared by rewards and power ups
+	const data = {
 		title: reward.title,
-		cost: reward.cost,
 		is_enabled: reward.is_enabled,
 		background_color: reward.background_color,
 		global_cooldown_seconds: reward.global_cooldown_setting.global_cooldown_seconds,
@@ -226,14 +244,23 @@ async function executeTransfer(): Promise<void> {
 		is_max_per_user_per_stream_enabled: reward.max_per_user_per_stream_setting.is_enabled,
 		is_user_input_required: reward.is_user_input_required,
 		prompt: reward.prompt,
-		should_redemptions_skip_request_queue: reward.should_redemptions_skip_request_queue,
 	};
-	const res = await TwitchUtils.createReward(data);
+	const res =
+		"bits" in reward
+			? await TwitchUtils.createCustomPowerUp({ ...data, bits: reward.bits.toString() })
+			: await TwitchUtils.createReward({
+					...data,
+					cost: reward.cost,
+					should_redemptions_skip_request_queue:
+						reward.should_redemptions_skip_request_queue,
+				});
 
 	if (typeof res == "string") {
 		error.value = res;
 	} else if (res === false) {
-		error.value = t("error.rewards.create_unknown");
+		error.value = t(
+			isPowerUp.value ? "error.powerups.create_unknown" : "error.rewards.create_unknown",
+		);
 	} else {
 		recreated.value = true;
 		newRewardId.value = res.id;
@@ -241,7 +268,8 @@ async function executeTransfer(): Promise<void> {
 			storeRewards.setJumpscareReward(res.id, true);
 			storeRewards.setJumpscareReward(reward.id, false);
 		}
-		void storeRewards.loadRewards();
+		if (isPowerUp.value) void storeRewards.loadPowerUps();
+		else void storeRewards.loadRewards();
 		emit("transferDone");
 	}
 	tranfering.value = false;
@@ -252,7 +280,11 @@ async function executeTransfer(): Promise<void> {
  */
 function updateReferences(): void {
 	if (!newRewardId.value) return;
-	storeRewards.replaceRewardReferences(props.reward.id, newRewardId.value);
+	if (isPowerUp.value) {
+		storeRewards.replacePowerUpReferences(props.reward.id, newRewardId.value);
+	} else {
+		storeRewards.replaceRewardReferences(props.reward.id, newRewardId.value);
+	}
 	referencesUpdated.value = true;
 }
 </script>

@@ -98,6 +98,10 @@
 		"youtube_chat_not_found": "La session de live YouTube demandée n'existe plus.",
 		"youtube_unknown": "Une erreur innatendue est survenue lors de la récupération d'informations chez YouTube :(",
 		"youtube_connect": "Une erreur innatendue est survenue lors de la connexion à YouTube :(",
+		"powerups": {
+			"create_unknown": "Une erreur est survenue lors de la création du Power Up",
+			"edit_unknown": "Une erreur est survenue lors de l'édition du Power Up"
+		},
 		"rewards": {
 			"create_unknown": "Une erreur est survenue lors de la création de la récompense",
 			"edit_unknown": "Une erreur est survenue lors de l'édition de la récompense",

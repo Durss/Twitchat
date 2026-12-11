@@ -1180,6 +1180,59 @@ const UserDataSchema = {
 										},
 									},
 								},
+								powerUpAction: {
+									type: "object",
+									additionalProperties: false,
+									properties: {
+										powerUpId: { type: "string", maxLength: 50 },
+										state: { enum: ["enable", "disable", "toggle"] },
+										action: {
+											enum: ["toggle", "edit", "create", "delete"],
+										},
+										powerUpEdit: {
+											type: "object",
+											additionalProperties: false,
+											properties: {
+												title: { type: "string", maxLength: 45 },
+												bits: {
+													anyOf: [
+														{ type: "string", maxLength: 50 },
+														{
+															type: "number",
+															minimum: 0,
+															maximum: 1000000000,
+														},
+													],
+												},
+												prompt: { type: "string", maxLength: 200 },
+												is_paused: { type: "boolean" },
+												is_enabled: { type: "boolean" },
+												background_color: { type: "string", maxLength: 9 },
+												is_user_input_required: { type: "boolean" },
+												is_max_per_stream_enabled: { type: "boolean" },
+												max_per_stream: {
+													type: "number",
+													minimum: 0,
+													maximum: 1000000000,
+												},
+												is_max_per_user_per_stream_enabled: {
+													type: "boolean",
+												},
+												max_per_user_per_stream: {
+													type: "number",
+													minimum: 0,
+													maximum: 1000000000,
+												},
+												is_global_cooldown_enabled: { type: "boolean" },
+												global_cooldown_seconds: {
+													type: "number",
+													minimum: 0,
+													maximum: 1000000000,
+												},
+											},
+										},
+									},
+								},
 								extension: {
 									type: "object",
 									additionalProperties: false,

@@ -10,6 +10,8 @@
 			"not_manageable_title": "Récompenses non gérables",
 			"not_manageable_description": "Ces récompenses n'ont pas été créées par Twitchat et ne peuvent donc être gérées ici",
 			"powerups_title": "Power Ups",
+			"tab_rewards": "Points de chaîne ({COUNT})",
+			"tab_powerups": "Power Ups ({COUNT})",
 			"transferBt": "Transférer",
 			"create_title": "Créer une récompense",
 			"edit_title": "Éditer une récompense",
@@ -52,7 +54,26 @@
 			"contextmenu_delete": "Supprimer",
 			"contextmenu_delete_confirm_title": "Supprimer cette récompense ?",
 			"contextmenu_delete_confirm_desc": "Cette action est irréversible",
-			"jumpscare_tt": "Mode Jump Scare.\n\nSi actif, vous serez notifié·e après un délais de 3 secondes."
+			"jumpscare_tt": "Mode Jump Scare.\n\nSi actif, vous serez notifié·e après un délais de 3 secondes.",
+			"powerup": {
+				"create_title": "Créer un Power Up",
+				"edit_title": "Éditer un Power Up",
+				"not_manageable_title": "Power Ups non gérables",
+				"not_manageable_description": "Ces Power Ups n'ont pas été créés par Twitchat et ne peuvent donc être gérés ici",
+				"delete_confirm_title": "Supprimer ce Power Up ?",
+				"transfer_title": "Rendez ce Power Up gérable par Twitchat",
+				"transfer_steps": [
+					"{DASHBOARD}",
+					"Renommez ou supprimez le Power Up \"{REWARD}\" dans le dashboard Twitch",
+					"{RECREATE}",
+					"{UPDATE_REFS}",
+					"Ajoutez ces icônes sur le nouveau Power Up {ICONS}"
+				],
+				"transfer_step_recreateBt": "Créer le nouveau Power Up",
+				"transfer_step_recreate_done": "Power Up transféré",
+				"transfer_step_refs_title": "Ce Power Up était utilisé par {COUNT} élément.|Ce Power Up était utilisé par {COUNT} éléments.",
+				"transfer_step_updateRefs_done": "Mis à jour pour utiliser le nouveau Power Up"
+			}
 		}
 	}
 }

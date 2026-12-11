@@ -2856,6 +2856,20 @@ export interface IRewardsActions {
 	 */
 	replaceRewardReferences(oldId: string, newId: string): void;
 	/**
+	 * Gets everything that references given custom power up ID
+	 */
+	getPowerUpReferences(powerUpId: string): {
+		triggers: TriggerData[];
+		creditsSlots: TwitchatDataTypes.EndingCreditsSlotParams[];
+	};
+	/**
+	 * Replace any reference to the old power up ID by the new ID.
+	 * Used when transfering ownership of a custom power up to twitchat
+	 * @param oldId power up ID to replace
+	 * @param newId new power up ID
+	 */
+	replacePowerUpReferences(oldId: string, newId: string): void;
+	/**
 	 * Saves data to server
 	 */
 	saveData(): void;

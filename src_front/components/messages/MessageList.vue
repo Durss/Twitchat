@@ -1040,9 +1040,9 @@ function computeShouldShowMessage(m: TwitchatDataTypes.ChatMessageTypes): boolea
 			return props.config.filters.community_challenge_contribution === true;
 		}
 
-		case TwitchatDataTypes.TwitchatMessageType.COMMUNITY_BOOST_COMPLETE: {
-			return props.config.filters.community_boost_complete === true;
-		}
+		// case TwitchatDataTypes.TwitchatMessageType.COMMUNITY_BOOST_COMPLETE: {
+		// 	return props.config.filters.community_boost_complete === true;
+		// }
 
 		case TwitchatDataTypes.TwitchatMessageType.SHARED_CHAT_SESSION: {
 			return props.config.filters.shared_chat_session === true;

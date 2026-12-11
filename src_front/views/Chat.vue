@@ -219,8 +219,8 @@
 
 		<RewardsList
 			class="contentWindows rewards"
-			v-if="storeParams.currentPanel == 'rewards'"
-			@close="storeParams.closePanel('rewards')"
+			v-if="storeParams.currentPanel == 'rewards' || storeParams.currentPanel == 'powerups'"
+			@close="storeParams.closePanel(storeParams.currentPanel)"
 		/>
 
 		<DevmodeMenu

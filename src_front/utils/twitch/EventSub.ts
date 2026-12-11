@@ -432,6 +432,9 @@ export default class EventSub {
 			// }
 			if (TwitchUtils.hasScopes([TwitchScopes.READ_CHEER])) {
 				add(TwitchEventSubDataTypes.SubscriptionTypes.BITS_USE, "1");
+			}
+			//Granted by any of these scopes
+			if (TwitchUtils.canListPowerUps()) {
 				add(TwitchEventSubDataTypes.SubscriptionTypes.CUSTOM_POWER_UP_REDEEM, "beta");
 			}
 

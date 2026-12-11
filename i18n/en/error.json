@@ -98,6 +98,10 @@
 		"youtube_chat_not_found": "Requested YouTube broadcast does not exist anymore.",
 		"youtube_unknown": "An unexpected error occured when requesting data from YouTube :(",
 		"youtube_connect": "An unexpected error occured when connecting with YouTube :(",
+		"powerups": {
+			"create_unknown": "Something went wrong when creating the Power Up",
+			"edit_unknown": "Something went wrong when editing the Power Up"
+		},
 		"rewards": {
 			"create_unknown": "Something went wrong when creating the reward",
 			"edit_unknown": "Something went wrong when editing the reward",

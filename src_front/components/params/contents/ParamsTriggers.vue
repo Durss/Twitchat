@@ -268,7 +268,7 @@ const canManageRewards = computed<boolean>(() => {
 	return TwitchUtils.hasScopes([TwitchScopes.MANAGE_REWARDS]);
 });
 const canReadBits = computed<boolean>(() => {
-	return TwitchUtils.hasScopes([TwitchScopes.READ_CHEER]);
+	return TwitchUtils.canListPowerUps();
 });
 const canManageExtensions = computed<boolean>(() => {
 	return TwitchUtils.hasScopes([TwitchScopes.EXTENSIONS]);
@@ -380,7 +380,7 @@ onBeforeMount(() => {
 	if (TwitchUtils.hasScopes([TwitchScopes.LIST_REWARDS])) {
 		listRewards();
 	}
-	if (TwitchUtils.hasScopes([TwitchScopes.READ_CHEER])) {
+	if (TwitchUtils.canListPowerUps()) {
 		listPowerUps();
 	}
 	if (TwitchUtils.hasScopes([TwitchScopes.EXTENSIONS])) {
@@ -439,7 +439,7 @@ onBeforeMount(() => {
 			if (TwitchUtils.hasScopes([TwitchScopes.LIST_REWARDS])) {
 				listRewards();
 			}
-			if (TwitchUtils.hasScopes([TwitchScopes.READ_CHEER])) {
+			if (TwitchUtils.canListPowerUps()) {
 				listPowerUps();
 			}
 		},

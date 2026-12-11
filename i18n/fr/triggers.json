@@ -233,6 +233,7 @@
 				"action_spoil_message": "Spoiler le message",
 				"action_customChat": "Notification personnalisée",
 				"action_reward": "Récompense de pts de chaîne",
+				"action_powerup": "Power Up personnalisé",
 				"action_extension": "Extension Twitch",
 				"action_bingo": "Lancer un bingo",
 				"action_chatSugg": "Suggestions de tchat",
@@ -792,7 +793,19 @@
 				"param_state_enable": "Activer",
 				"param_state_disable": "Désactiver",
 				"param_state_toggle": "Inverser l'état",
-				"no_manageable_reward": "Aucune de vos récompense ne peut être gérée par Twitchat. Veuillez d'abord créer une récompense depuis Twitchat ou transférer l'une de vos récompenses actuelles à Twitchat.\nCliquez le bouton {ICON} en bas à gauche."
+				"no_manageable_reward": "Aucune de vos récompense ne peut être gérée par Twitchat. Veuillez d'abord créer une récompense depuis Twitchat ou transférer l'une de vos récompenses actuelles à Twitchat.",
+				"create_reward_bt": "Créer des récompenses"
+			},
+			"powerup": {
+				"param_action": "Action à effectuer",
+				"param_action_toggle": "Activer/désactiver un Power Up",
+				"param_action_edit": "Modifier un Power Up",
+				"param_action_create": "Créer un Power Up",
+				"param_action_delete": "Supprimer un Power Up",
+				"param_powerup": "Power Up à traiter",
+				"param_state": "Nouvel état du Power Up",
+				"no_manageable_powerup": "Aucun de vos Power Ups ne peut être géré par Twitchat. Veuillez d'abord créer un Power Up depuis Twitchat ou transférer l'un de vos Power Ups actuels à Twitchat.",
+				"create_powerup_bt": "Créer des power-ups"
 			},
 			"extension": {
 				"param_id": "Extension à modifier",

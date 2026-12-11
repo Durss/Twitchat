@@ -24,6 +24,7 @@ export const TwitchScopes = {
 	CHECK_SUBSCRIBER_STATE: "user:read:subscriptions",
 	LIST_SUBSCRIBERS: "channel:read:subscriptions",
 	READ_CHEER: "bits:read",
+	MANAGE_POWER_UPS: "channel:manage:power_ups",
 	LIST_FOLLOWINGS: "user:read:follows",
 	LIST_FOLLOWERS: "moderator:read:followers",
 	LIST_MODERATED_CHANS: "user:read:moderated_channels",
@@ -75,6 +76,7 @@ TwitchScope2Icon[TwitchScopes.START_COMMERCIAL] = "coin";
 TwitchScope2Icon[TwitchScopes.CHECK_SUBSCRIBER_STATE] = "sub";
 TwitchScope2Icon[TwitchScopes.LIST_SUBSCRIBERS] = "sub";
 TwitchScope2Icon[TwitchScopes.READ_CHEER] = "bits";
+TwitchScope2Icon[TwitchScopes.MANAGE_POWER_UPS] = "bits";
 TwitchScope2Icon[TwitchScopes.LIST_FOLLOWINGS] = "follow";
 TwitchScope2Icon[TwitchScopes.LIST_FOLLOWERS] = "follow";
 TwitchScope2Icon[TwitchScopes.LIST_BLOCKED] = "block";

@@ -125,6 +125,37 @@ export const storeRewards = defineStore("rewards", {
 			if (creditsUpdated) void StoreProxy.endingCredits.saveParams();
 		},
 
+		getPowerUpReferences(
+			powerUpId: string,
+		): ReturnType<IRewardsActions["getPowerUpReferences"]> {
+			return {
+				// Searches any string, works for power up IDs as well
+				triggers: StoreProxy.triggers.findRewardReferences(powerUpId),
+				// only list slots where power ups are filtered
+				creditsSlots: StoreProxy.endingCredits.overlayData.slots.filter(
+					(v) => v.filterPowerUps === true && v.powerUpIds?.includes(powerUpId),
+				),
+			};
+		},
+
+		replacePowerUpReferences(oldId: string, newId: string): void {
+			if (!oldId || !newId || oldId === newId) return;
+
+			// Update triggers. Replaces any string, works for power up IDs as well
+			StoreProxy.triggers.replaceRewardId(oldId, newId);
+
+			// Update any ending credits slot that uses the power up
+			let creditsUpdated = false;
+			for (const slot of StoreProxy.endingCredits.overlayData.slots) {
+				if (!slot.powerUpIds?.includes(oldId)) continue;
+				slot.powerUpIds = slot.powerUpIds.map((id) => (id === oldId ? newId : id));
+				//Avoid duplicates if the new power up was already selected
+				slot.powerUpIds = slot.powerUpIds.filter((id, i, arr) => arr.indexOf(id) === i);
+				creditsUpdated = true;
+			}
+			if (creditsUpdated) void StoreProxy.endingCredits.saveParams();
+		},
+
 		saveData(): void {
 			DataStore.set(DataStore.JUMPSCARE_REWARDS, this.jumpscareReward);
 		},

@@ -7686,6 +7686,165 @@ export default class TriggerActionHandler {
 							break;
 						}
 					}
+				} else //Handle custom power up action
+				if (step.type == "powerup") {
+					logStep.messages.push({
+						date: Date.now(),
+						value: 'Executing power up action "' + step.powerUpAction.action + '"',
+					});
+					let powerUpData: TwitchDataTypes.CustomPowerUpEdition | undefined;
+					//Parse placeholders on title, prompt and bits
+					if (step.powerUpAction.powerUpEdit) {
+						powerUpData = JSON.parse(JSON.stringify(step.powerUpAction.powerUpEdit));
+						if (powerUpData!.title) {
+							powerUpData!.title = await this.parsePlaceholders({
+								dynamicPlaceholders,
+								actionPlaceholders,
+								trigger,
+								message,
+								src: powerUpData!.title,
+								subEvent,
+							});
+						}
+						if (powerUpData!.prompt) {
+							powerUpData!.prompt = await this.parsePlaceholders({
+								dynamicPlaceholders,
+								actionPlaceholders,
+								trigger,
+								message,
+								src: powerUpData!.prompt,
+								subEvent,
+							});
+						}
+						if (powerUpData!.bits) {
+							const bits = await this.parsePlaceholders({
+								dynamicPlaceholders,
+								actionPlaceholders,
+								trigger,
+								message,
+								src: powerUpData!.bits.toString(),
+								subEvent,
+							});
+							const num = evalMath(bits);
+							if (num != null) {
+								powerUpData!.bits = num.toString();
+							}
+						}
+					}
+					const powerUpId = step.powerUpAction.powerUpId;
+					switch (step.powerUpAction.action) {
+						case "toggle": {
+							if (powerUpId) {
+								let enabled =
+									(await TwitchUtils.getCustomPowerUps(true)).find(
+										(v) => v.id === powerUpId,
+									)?.is_enabled || false;
+								switch (step.powerUpAction.state) {
+									case "enable":
+										enabled = true;
+										break;
+									case "disable":
+										enabled = false;
+										break;
+									case "toggle":
+										enabled = !enabled;
+										break;
+								}
+								const res = await TwitchUtils.updateCustomPowerUp(powerUpId, {
+									is_enabled: enabled,
+								});
+								if (typeof res != "object") {
+									logStep.messages.push({
+										date: Date.now(),
+										value:
+											'❌ An error occured when updating the power up ID "' +
+											powerUpId +
+											'" state. ' +
+											(res || ""),
+									});
+									log.error = true;
+									logStep.error = true;
+								} else {
+									logStep.messages.push({
+										date: Date.now(),
+										value:
+											"✔ Power up is now " +
+											(enabled ? "enabled" : "disabled"),
+									});
+								}
+							}
+							break;
+						}
+						case "edit": {
+							if (powerUpId && powerUpData) {
+								const res = await TwitchUtils.updateCustomPowerUp(
+									powerUpId,
+									powerUpData,
+								);
+								if (typeof res != "object") {
+									logStep.messages.push({
+										date: Date.now(),
+										value:
+											'❌ An error occured when updating the power up ID "' +
+											powerUpId +
+											'" data. ' +
+											(res || ""),
+									});
+									log.error = true;
+									logStep.error = true;
+								} else {
+									logStep.messages.push({
+										date: Date.now(),
+										value: "✔ Power up data updated successfully",
+									});
+								}
+							}
+							break;
+						}
+						case "create": {
+							if (powerUpData) {
+								const res = await TwitchUtils.createCustomPowerUp(powerUpData);
+								if (typeof res != "object") {
+									logStep.messages.push({
+										date: Date.now(),
+										value:
+											"❌ An error occured creating the power up. " +
+											(res || ""),
+									});
+									log.error = true;
+									logStep.error = true;
+								} else {
+									logStep.messages.push({
+										date: Date.now(),
+										value: "✔ Power up created successfully",
+									});
+								}
+							}
+							break;
+						}
+						case "delete": {
+							if (powerUpId) {
+								const res = await TwitchUtils.deleteCustomPowerUp(powerUpId);
+								if (!res) {
+									logStep.messages.push({
+										date: Date.now(),
+										value:
+											'❌ An error occured when deleting the power up ID "' +
+											powerUpId +
+											'"',
+									});
+									log.error = true;
+									logStep.error = true;
+								} else {
+									logStep.messages.push({
+										date: Date.now(),
+										value: "✔ Power up deleted successfully",
+									});
+								}
+							}
+							break;
+						}
+					}
 				} else //Handle twitch extension action
 				if (step.type == "extension") {
 					logStep.messages.push({

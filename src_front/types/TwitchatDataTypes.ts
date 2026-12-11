@@ -66,6 +66,7 @@ export namespace TwitchatDataTypes {
 		| ""
 		| "emotes"
 		| "rewards"
+		| "powerups"
 		| "commands"
 		| "chatUsers"
 		| "shoutout"

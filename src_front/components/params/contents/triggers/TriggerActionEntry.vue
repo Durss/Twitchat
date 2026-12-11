@@ -168,6 +168,19 @@
 
 					<TTButton
 						class="button"
+						@click.capture="selectActionType('powerup')"
+						v-if="isAffiliate"
+						icon="bits"
+						v-newflag="{
+							date: Config.instance.NEW_FLAGS_DATE_V17,
+							id: 'params_triggerAction_powerups',
+						}"
+						:disabled="!canManagePowerUps"
+						>{{ $t("triggers.actions.common.action_powerup") }}</TTButton
+					>
+
+					<TTButton
+						class="button"
 						@click.capture="selectActionType('extension')"
 						icon="extension"
 						v-newflag="{
@@ -796,6 +809,11 @@
 				:triggerData="triggerData"
 				:rewards="rewards"
 			/>
+			<TriggerActionPowerUpEntry
+				v-else-if="action.type == 'powerup'"
+				:action="action"
+				:triggerData="triggerData"
+			/>
 			<TriggerActionExtensionEntry
 				v-else-if="action.type == 'extension'"
 				:action="action"
@@ -944,6 +962,7 @@ import { storeMeldStudio as useStoreMeldStudio } from "@/store/meldstudio/storeM
 import { storeMixitup as useStoreMixitup } from "@/store/mixitup/storeMixitup";
 import { storeParams as useStoreParams } from "@/store/params/storeParams";
 import { storePlayability as useStorePlayability } from "@/store/playability/storePlayability";
+import { storeRewards as useStoreRewards } from "@/store/rewards/storeRewards";
 import { storeSammi as useStoreSammi } from "@/store/sammi/storeSammi";
 import { storeStreamerbot as useStoreStreamerbot } from "@/store/streamerbot/storeStreamerbot";
 import { storeTTS as useStoreTTS } from "@/store/tts/storeTTS";
@@ -956,6 +975,7 @@ import {
 	type TriggerActionCustomTrainData,
 	type TriggerActionObsData,
 	type TriggerActionObsSourceDataAction,
+	type TriggerActionPowerUpData,
 	type TriggerActionRewardData,
 	type TriggerActionStringTypes,
 	type TriggerActionTypes,
@@ -1009,6 +1029,7 @@ import TriggerActionPlayAbilityEntry from "./entries/TriggerActionPlayAbilityEnt
 import TriggerActionPromptEntry from "./entries/TriggerActionPromptEntry.vue";
 import TriggerActionRandomEntry from "./entries/TriggerActionRandomEntry.vue";
 import TriggerActionRewardEntry from "./entries/TriggerActionRewardEntry.vue";
+import TriggerActionPowerUpEntry from "./entries/TriggerActionPowerUpEntry.vue";
 import TriggerActionSFXREntry from "./entries/TriggerActionSFXREntry.vue";
 import TriggerActionSammiEntry from "./entries/TriggerActionSammiEntry.vue";
 import TriggerActionSpoilMessageEntry from "./entries/TriggerActionSpoilMessageEntry.vue";
@@ -1064,6 +1085,7 @@ const storeHeat = useStoreHeat();
 const storeAnimatedText = useStoreAnimatedText();
 const storeCustomTrain = useStoreCustomTrain();
 const storeBidWar = useStoreBidWar();
+const storeRewards = useStoreRewards();
 const storeStreamerbot = useStoreStreamerbot();
 const storeSammi = useStoreSammi();
 const storeMixitup = useStoreMixitup();
@@ -1077,6 +1099,7 @@ const actionList = ref<HTMLDivElement | null>(null);
 const opened = ref(false);
 const search = ref("");
 const canManageRewards = ref(false);
+const canManagePowerUps = ref(false);
 const canManageExtensions = ref(false);
 const canCreatePoll = ref(false);
 const canCreatePrediction = ref(false);
@@ -1213,6 +1236,7 @@ const icons = computed(() => {
 	else if (props.action.type == "heat_click") icons.push("distort");
 	else if (props.action.type == "clickable_area") icons.push("polygon");
 	else if (props.action.type == "reward") icons.push("channelPoints");
+	else if (props.action.type == "powerup") icons.push("bits");
 	else if (props.action.type == "extension") icons.push("extension");
 	else if (props.action.type == "bingoGrid") icons.push("bingo_grid");
 	else if (props.action.type == "streamerbot") icons.push("streamerbot");
@@ -1259,6 +1283,11 @@ const isError = computed(() => {
 		const action = props.action as TriggerActionRewardData;
 		if (action.rewardAction.action == "create") return false;
 		return props.rewards.findIndex((r) => r.id === action.rewardAction?.rewardId) == -1;
+	}
+	if (props.action.type === "powerup" && props.action.powerUpAction) {
+		const action = props.action as TriggerActionPowerUpData;
+		if (action.powerUpAction.action == "create") return false;
+		return !storeRewards.powerUpList.some((p) => p.id === action.powerUpAction.powerUpId);
 	}
 	if (props.action.type === "bingoGrid" && props.action.bingoGrid) {
 		const action = props.action as TriggerActionBingoGridData;
@@ -1444,6 +1473,13 @@ function selectActionType(type: TriggerActionStringTypes): void {
 			}
 			break;
 		}
+		case "powerup": {
+			if (!canManagePowerUps.value) {
+				storeAuth.requestTwitchScopes([TwitchScopes.MANAGE_POWER_UPS]);
+				return;
+			}
+			break;
+		}
 		case "extension": {
 			if (!canManageExtensions.value) {
 				storeAuth.requestTwitchScopes([TwitchScopes.EXTENSIONS]);
@@ -1495,6 +1531,7 @@ function onSearch(): void {
 
 function updateTwitchPermissionStates(): void {
 	canManageRewards.value = TwitchUtils.hasScopes([TwitchScopes.MANAGE_REWARDS]);
+	canManagePowerUps.value = TwitchUtils.hasScopes([TwitchScopes.MANAGE_POWER_UPS]);
 	canManageExtensions.value = TwitchUtils.hasScopes([TwitchScopes.EXTENSIONS]);
 	canCreatePoll.value = TwitchUtils.hasScopes([TwitchScopes.MANAGE_POLLS]);
 	canCreatePrediction.value = TwitchUtils.hasScopes([TwitchScopes.MANAGE_PREDICTIONS]);

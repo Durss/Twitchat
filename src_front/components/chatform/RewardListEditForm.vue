@@ -8,15 +8,27 @@
 		/>
 		<ParamItem :paramData="param_title" v-model="localValue.title"></ParamItem>
 		<ParamItem :paramData="param_description" v-model="localValue.prompt"></ParamItem>
-		<ParamItem :paramData="param_cost" v-model="localValue.cost"></ParamItem>
+		<ParamItem
+			v-if="props.powerUp"
+			:paramData="param_bits"
+			v-model="localValue.bits"
+		></ParamItem>
+		<ParamItem v-else :paramData="param_cost" v-model="localValue.cost"></ParamItem>
 		<ParamItem
 			:paramData="param_prompt"
 			v-model="localValue.is_user_input_required"
 		></ParamItem>
-		<ParamItem :paramData="param_paused" v-model="localValue.is_paused"></ParamItem>
+		<!-- Power ups can't be created paused -->
+		<ParamItem
+			v-if="!props.powerUp || props.reward"
+			:paramData="param_paused"
+			v-model="localValue.is_paused"
+		></ParamItem>
 		<ParamItem :paramData="param_enabled" v-model="localValue.is_enabled"></ParamItem>
 		<ParamItem :paramData="param_color" v-model="localValue.background_color"></ParamItem>
+		<!-- Power ups are always fulfilled -->
 		<ParamItem
+			v-if="!props.powerUp"
 			:paramData="param_skipQueue"
 			v-model="localValue.should_redemptions_skip_request_queue"
 		></ParamItem>
@@ -67,21 +79,31 @@ import { useI18n } from "vue-i18n";
 import TTButton from "../TTButton.vue";
 import ParamItem from "../params/ParamItem.vue";
 
+/**
+ * Fields of a reward or of a power up, depending on the "powerUp" prop
+ */
+type EditionData = TwitchDataTypes.RewardEdition & TwitchDataTypes.CustomPowerUpEdition;
+
 const props = withDefaults(
 	defineProps<{
-		reward?: TwitchDataTypes.Reward;
-		modelValue?: TwitchDataTypes.RewardEdition;
+		reward?: TwitchDataTypes.Reward | TwitchDataTypes.CustomPowerUp;
+		modelValue?: TwitchDataTypes.RewardEdition | TwitchDataTypes.CustomPowerUpEdition;
 		triggerMode?: boolean;
 		placeholderList?: ITriggerPlaceholder<any>[];
+		/**
+		 * Edit a custom power up instead of a channel point reward
+		 */
+		powerUp?: boolean;
 	}>(),
 	{
 		triggerMode: false,
 		placeholderList: () => [],
+		powerUp: false,
 	},
 );
 
 const emit = defineEmits<{
-	"update:modelValue": [value: TwitchDataTypes.RewardEdition];
+	"update:modelValue": [value: EditionData];
 	complete: [];
 }>();
 
@@ -89,22 +111,7 @@ const { t } = useI18n();
 
 const error = ref("");
 const saving = ref(false);
-const localValue = ref<TwitchDataTypes.RewardEdition>({
-	title: "",
-	prompt: "",
-	cost: 100,
-	background_color: "#cc0000",
-	is_enabled: true,
-	max_per_stream: 0,
-	max_per_user_per_stream: 0,
-	global_cooldown_seconds: 0,
-	is_global_cooldown_enabled: false,
-	is_max_per_stream_enabled: false,
-	is_max_per_user_per_stream_enabled: false,
-	is_paused: false,
-	is_user_input_required: false,
-	should_redemptions_skip_request_queue: false,
-});
+const localValue = ref<EditionData>(getDefaultValue());
 
 const param_title = ref<TwitchatDataTypes.ParameterData<string>>({
 	type: "string",
@@ -132,6 +139,14 @@ const param_cost = ref<TwitchatDataTypes.ParameterData<number | string>>({
 	max: 1000000000,
 	labelKey: "rewards.manage.param_cost",
 	icon: "channelPoints",
+});
+const param_bits = ref<TwitchatDataTypes.ParameterData<number | string>>({
+	type: "number",
+	value: 0,
+	min: 10,
+	max: 10000,
+	labelKey: "rewards.manage.param_cost",
+	icon: "bits",
 });
 const param_paused = ref<TwitchatDataTypes.ParameterData<boolean>>({
 	type: "boolean",
@@ -195,7 +210,7 @@ const icon = computed(() => {
 
 onBeforeMount(() => {
 	if (props.modelValue) {
-		localValue.value = props.modelValue;
+		localValue.value = props.modelValue as EditionData;
 	}
 	if (!props.modelValue || !props.modelValue.title) importRewardData();
 
@@ -208,9 +223,14 @@ onBeforeMount(() => {
 		param_title.value.placeholderList = props.placeholderList;
 		param_description.value.placeholderList = props.placeholderList;
 		param_cost.value.placeholderList = props.placeholderList.filter((v) => v.numberParsable);
+		param_bits.value.placeholderList = param_cost.value.placeholderList;
 	}
 	if (props.triggerMode !== false) {
 		param_cost.value.type = "string";
+		param_bits.value.type = "string";
+		if (localValue.value.bits) {
+			localValue.value.bits = localValue.value.bits.toString();
+		}
 	}
 });
 
@@ -223,7 +243,7 @@ onMounted(() => {
 	watch(
 		() => props.modelValue,
 		() => {
-			localValue.value = props.modelValue!;
+			localValue.value = props.modelValue as EditionData;
 		},
 	);
 	watch(
@@ -254,11 +274,46 @@ function onChange(): void {
 	// }
 }
 
+/**
+ * Gets default reward or power up data
+ */
+function getDefaultValue(): EditionData {
+	const common: EditionData = {
+		title: "",
+		prompt: "",
+		background_color: "#cc0000",
+		is_enabled: true,
+		max_per_stream: 0,
+		max_per_user_per_stream: 0,
+		global_cooldown_seconds: 0,
+		is_global_cooldown_enabled: false,
+		is_max_per_stream_enabled: false,
+		is_max_per_user_per_stream_enabled: false,
+		is_paused: false,
+		is_user_input_required: false,
+	};
+	if (props.powerUp) return { ...common, bits: "100" };
+	return { ...common, cost: 100, should_redemptions_skip_request_queue: false };
+}
+
 async function onSubmit(): Promise<void> {
 	if (saving.value || props.triggerMode) return;
 
 	saving.value = true;
-	if (props.reward) {
+	if (props.powerUp) {
+		const res = props.reward
+			? await TwitchUtils.updateCustomPowerUp(props.reward.id, localValue.value)
+			: await TwitchUtils.createCustomPowerUp(localValue.value);
+		if (typeof res == "string") {
+			error.value = res;
+		} else if (res === false) {
+			error.value = t(
+				props.reward ? "error.powerups.edit_unknown" : "error.powerups.create_unknown",
+			);
+		} else {
+			emit("complete");
+		}
+	} else if (props.reward) {
 		//If editing a reward
 		const res = await TwitchUtils.updateReward(props.reward.id, localValue.value);
 		if (res === false) {
@@ -285,7 +340,13 @@ function importRewardData(): void {
 
 	localValue.value.title = props.reward.title;
 	localValue.value.prompt = props.reward.prompt;
-	localValue.value.cost = props.reward.cost;
+	if ("bits" in props.reward) {
+		localValue.value.bits = props.reward.bits.toString();
+	} else {
+		localValue.value.cost = props.reward.cost;
+		localValue.value.should_redemptions_skip_request_queue =
+			props.reward.should_redemptions_skip_request_queue;
+	}
 	localValue.value.background_color = props.reward.background_color;
 	localValue.value.is_enabled = props.reward.is_enabled;
 	localValue.value.is_paused = props.reward.is_paused;
@@ -299,8 +360,6 @@ function importRewardData(): void {
 	localValue.value.is_max_per_stream_enabled = props.reward.max_per_stream_setting.is_enabled;
 	localValue.value.max_per_stream = props.reward.max_per_stream_setting.max_per_stream;
 	localValue.value.is_user_input_required = props.reward.is_user_input_required;
-	localValue.value.should_redemptions_skip_request_queue =
-		props.reward.should_redemptions_skip_request_queue;
 }
 </script>
 
@@ -325,8 +384,9 @@ function importRewardData(): void {
 		text-align: center;
 		background: linear-gradient(
 			0,
-			var(--color-text-inverse) 20%,
-			var(--color-text-inverse-fadest) 100%
+			var(--color-text-inverse) 30%,
+			var(--color-text-inverse-fadest) 90%,
+			transparent 90%
 		);
 	}
 }

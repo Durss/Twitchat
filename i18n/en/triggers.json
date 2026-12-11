@@ -233,6 +233,7 @@
 				"action_spoil_message": "Spoil chat message",
 				"action_customChat": "Custom notification",
 				"action_reward": "Channel points reward",
+				"action_powerup": "Custom Power Up",
 				"action_extension": "Twitch Extension",
 				"action_bingo": "Start a bingo",
 				"action_bingoGrid": "Bingo grid",
@@ -792,7 +793,19 @@
 				"param_state_enable": "Enable",
 				"param_state_disable": "Disable",
 				"param_state_toggle": "Toggle state",
-				"no_manageable_reward": "You have no manageable reward. Please first create a reward from Twitchat or transfer any of your existing rewards to Twitchat.\nClick the {ICON} button at the bottom left."
+				"no_manageable_reward": "You have no manageable reward. Please first create a reward from Twitchat or transfer any of your existing rewards to Twitchat.",
+				"create_reward_bt": "Create rewards"
+			},
+			"powerup": {
+				"param_action": "Action to perform",
+				"param_action_toggle": "Enable/Disable a Power Up",
+				"param_action_edit": "Update a Power Up",
+				"param_action_create": "Create a Power Up",
+				"param_action_delete": "Delete a Power Up",
+				"param_powerup": "Power Up to change",
+				"param_state": "New Power Up state",
+				"no_manageable_powerup": "You have no manageable Power Up. Please first create a Power Up from Twitchat or transfer any of your existing Power Ups to Twitchat.",
+				"create_powerup_bt": "Create power-ups"
 			},
 			"extension": {
 				"param_id": "Extension to update",

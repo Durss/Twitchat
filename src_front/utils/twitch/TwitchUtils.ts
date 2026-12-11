@@ -851,25 +851,25 @@ export default class TwitchUtils {
 	 * Get the rewards list
 	 * @param forceReload if true, bypass local cache
 	 * @param onlyManageable return only manageable rewards?
-	 * @param bypassWalls if true, bypasses scope chech and cache. Throws if receiving a 403. Used to detect if we're enrolled
+	 * @param bypassGuards if true, bypasses scope chech and cache. Throws if receiving a 403. Used to detect if we're enrolled
 	 */
 	public static async getRewards(
 		forceReload = false,
 		onlyManageable: boolean = false,
-		bypassWalls: boolean = false,
+		bypassGuards: boolean = false,
 	): Promise<TwitchDataTypes.Reward[]> {
-		if (!bypassWalls && !this.hasScopes([TwitchScopes.LIST_REWARDS])) return [];
+		if (!bypassGuards && !this.hasScopes([TwitchScopes.LIST_REWARDS])) return [];
 		if (
-			!bypassWalls &&
+			!bypassGuards &&
 			!StoreProxy.auth.twitch.user.is_affiliate &&
 			!StoreProxy.auth.twitch.user.is_partner
 		)
 			return [];
 
-		if (!bypassWalls && !onlyManageable && this.rewardsCache.length > 0 && !forceReload)
+		if (!bypassGuards && !onlyManageable && this.rewardsCache.length > 0 && !forceReload)
 			return this.rewardsCache.concat();
 		if (
-			!bypassWalls &&
+			!bypassGuards &&
 			onlyManageable &&
 			this.rewardsManageableCache.length > 0 &&
 			!forceReload
@@ -885,7 +885,7 @@ export default class TwitchUtils {
 		const json = await res.json();
 		if (res.status == 200) {
 			rewards = json.data;
-		} else if (bypassWalls && res.status == 403) {
+		} else if (bypassGuards && res.status == 403) {
 			throw new Error("NOT_ENROLLED");
 		} else {
 			return [];
@@ -1058,15 +1058,19 @@ export default class TwitchUtils {
 
 	/**
 	 * Get list of custom power ups
+	 * @param onlyManageable only return the power ups created by Twitchat, the only ones it can edit
 	 */
-	public static async getCustomPowerUps(): Promise<TwitchDataTypes.CustomPowerUp[]> {
-		if (!this.hasScopes([TwitchScopes.READ_CHEER])) return [];
+	public static async getCustomPowerUps(
+		onlyManageable: boolean = false,
+	): Promise<TwitchDataTypes.CustomPowerUp[]> {
+		if (!this.canListPowerUps()) return [];
 		if (!StoreProxy.auth.twitch.user.is_affiliate && !StoreProxy.auth.twitch.user.is_partner)
 			return [];
 
 		let powerups: TwitchDataTypes.CustomPowerUp[] = [];
 		const url = new URL(Config.instance.TWITCH_API_PATH + "bits/custom_power_ups");
 		url.searchParams.append("broadcaster_id", this.uid);
+		if (onlyManageable) url.searchParams.append("only_manageable_rewards", "true");
 		const res = await this.callApi(url, {
 			method: "GET",
 		});
@@ -1076,6 +1080,94 @@ export default class TwitchUtils {
 			return [];
 		}
 		return powerups;
+	}
+
+	/**
+	 * Custom power ups can be listed with any of these scopes
+	 */
+	public static canListPowerUps(): boolean {
+		return (
+			this.hasScopes([TwitchScopes.READ_CHEER]) ||
+			this.hasScopes([TwitchScopes.MANAGE_POWER_UPS])
+		);
+	}
+
+	/**
+	 * Creates a custom power up
+	 * @returns the created power up, an error message, or false on unknown error
+	 */
+	public static async createCustomPowerUp(
+		data: TwitchDataTypes.CustomPowerUpEdition,
+	): Promise<TwitchDataTypes.CustomPowerUp | string | false> {
+		if (!this.hasScopes([TwitchScopes.MANAGE_POWER_UPS])) return false;
+
+		const url = new URL(Config.instance.TWITCH_API_PATH + "bits/custom_power_ups");
+		url.searchParams.append("broadcaster_id", this.uid);
+
+		//Not accepted on creation
+		const { is_paused: _isPaused, ...body } = this.sanitizePowerUpData(data);
+
+		const res = await this.callApi(url, {
+			method: "POST",
+			body: JSON.stringify(body),
+		});
+		if (res.status == 200) {
+			const json: { data: TwitchDataTypes.CustomPowerUp[] } = await res.json();
+			return json.data[0]!;
+		} else if (res.status == 429) {
+			await this.onRateLimit(res.headers);
+			return this.createCustomPowerUp(data);
+		}
+		return (await this.getPowerUpError(res)) || false;
+	}
+
+	/**
+	 * Updates a custom power up.
+	 *
+	 * @returns the updated power up, an error message, or false on unknown error
+	 */
+	public static async updateCustomPowerUp(
+		powerUpId: string,
+		data: TwitchDataTypes.CustomPowerUpEdition,
+	): Promise<TwitchDataTypes.CustomPowerUp | string | false> {
+		if (!this.hasScopes([TwitchScopes.MANAGE_POWER_UPS])) return false;
+
+		const url = new URL(Config.instance.TWITCH_API_PATH + "bits/custom_power_ups");
+		url.searchParams.append("broadcaster_id", this.uid);
+		url.searchParams.append("id", powerUpId);
+
+		const res = await this.callApi(url, {
+			method: "PATCH",
+			body: JSON.stringify(this.sanitizePowerUpData(data)),
+		});
+		if (res.status == 200) {
+			const json: { data: TwitchDataTypes.CustomPowerUp[] } = await res.json();
+			return json.data[0]!;
+		} else if (res.status == 429) {
+			await this.onRateLimit(res.headers);
+			return this.updateCustomPowerUp(powerUpId, data);
+		}
+		return (await this.getPowerUpError(res)) || false;
+	}
+
+	/**
+	 * Deletes a custom power up.
+	 */
+	public static async deleteCustomPowerUp(powerUpId: string): Promise<boolean> {
+		if (!this.hasScopes([TwitchScopes.MANAGE_POWER_UPS])) return false;
+
+		const url = new URL(Config.instance.TWITCH_API_PATH + "bits/custom_power_ups");
+		url.searchParams.append("broadcaster_id", this.uid);
+		url.searchParams.append("id", powerUpId);
+
+		const res = await this.callApi(url, {
+			method: "DELETE",
+		});
+		if (res.status == 429) {
+			await this.onRateLimit(res.headers);
+			return this.deleteCustomPowerUp(powerUpId);
+		}
+		return res.status == 204 || res.status == 200;
 	}
 
 	/**
@@ -4678,6 +4770,42 @@ export default class TwitchUtils {
 		}
 		this.badgesCache[uid] = hashmap;
 		return this.badgesCache[uid];
+	}
+
+	/**
+	 * Makes sure power up data will be accepted by twitch
+	 */
+	private static sanitizePowerUpData(
+		data: TwitchDataTypes.CustomPowerUpEdition,
+	): TwitchDataTypes.CustomPowerUpEdition {
+		const body = { ...data };
+		if (body.bits != undefined)
+			body.bits = Math.max(10, Math.min(10_000, parseInt(body.bits))).toString();
+		if (body.max_per_stream != undefined && body.max_per_stream < 1) {
+			delete body.max_per_stream;
+		}
+		if (body.max_per_user_per_stream != undefined && body.max_per_user_per_stream < 1) {
+			delete body.max_per_user_per_stream;
+		}
+		if (body.global_cooldown_seconds != undefined && body.global_cooldown_seconds < 1) {
+			delete body.global_cooldown_seconds;
+		}
+		return body;
+	}
+
+	/**
+	 * Gets power up error message from query response
+	 */
+	private static async getPowerUpError(res: Response): Promise<string> {
+		try {
+			const json: { message?: string } = await res.json();
+			if (!json.message) return "";
+			const code = "error.powerups." + json.message;
+			if (StoreProxy.i18n.te(code)) return StoreProxy.i18n.t(code);
+			return json.message;
+		} catch (_error) {
+			return "";
+		}
 	}
 }
 type ExtensionReturnType<T extends boolean> = T extends true

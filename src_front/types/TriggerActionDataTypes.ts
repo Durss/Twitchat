@@ -99,6 +99,7 @@ export type TriggerActionTypes =
 	| TriggerActionHeatClickData
 	| TriggerActionClickableAreaData
 	| TriggerActionRewardData
+	| TriggerActionPowerUpData
 	| TriggerActionExtensionData
 	| TriggerActionDiscordData
 	| TriggerActionLumiaData
@@ -1434,6 +1435,33 @@ export interface TriggerActionRewardData extends TriggerActionData {
 		 * Reward to delete or toggle
 		 */
 		rewardId?: string;
+		/**
+		 * New is_enabled state for "toggle" action
+		 */
+		state: TriggerActionRewardDataState;
+	};
+}
+
+/**
+ * Same as reward actions, except refund: power ups are always fulfilled
+ */
+export const TriggerActionPowerUpDataActionList = ["toggle", "edit", "create", "delete"] as const;
+export type TriggerActionPowerUpDataAction = (typeof TriggerActionPowerUpDataActionList)[number];
+export interface TriggerActionPowerUpData extends TriggerActionData {
+	type: "powerup";
+	powerUpAction: {
+		/**
+		 * Action type to perform
+		 */
+		action: TriggerActionPowerUpDataAction;
+		/**
+		 * Custom power up data to create or edit
+		 */
+		powerUpEdit?: TwitchDataTypes.CustomPowerUpEdition;
+		/**
+		 * Custom power up to edit, delete or toggle
+		 */
+		powerUpId?: string;
 		/**
 		 * New is_enabled state for "toggle" action
 		 */
@@ -10010,7 +10038,7 @@ export function TriggerTypesDefinitionList(): TriggerTypeDefinition[] {
 		{
 			newDate: Config.instance.NEW_FLAGS_DATE_V17,
 			category: TriggerEventTypeCategories.SUBITS,
-			icon: "watchStreak",
+			icon: "bits",
 			labelKey: "triggers.events.POWER_UP_CUSTOM.label",
 			value: TriggerTypes.POWER_UP_CUSTOM,
 			descriptionKey: "triggers.events.POWER_UP_CUSTOM.description",

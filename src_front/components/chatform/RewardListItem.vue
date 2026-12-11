@@ -11,9 +11,8 @@
 		<div class="infos" :style="styles">
 			<img :src="icon" alt="reward icon" />
 
-			<p class="cost" v-if="props.powerUp === true"><Icon name="bits" />{{ localCost }}</p>
-			<p class="cost" v-else>
-				<Icon name="channelPoints" />
+			<p class="cost">
+				<Icon :name="props.powerUp === true ? 'bits' : 'channelPoints'" />
 
 				<ContentEditable
 					tag="p"
@@ -72,9 +71,9 @@
 		</div>
 
 		<TTButton
-			v-if="props.manageable === false && props.powerUp !== true"
+			v-if="props.manageable === false"
 			icon="twitchat"
-			@click="emit('transfer', editableReward)"
+			@click="emit('transfer', props.reward)"
 			small
 			secondary
 			>{{ t("rewards.manage.transferBt") }}</TTButton
@@ -113,18 +112,20 @@ import ToggleButton from "../ToggleButton.vue";
 import { storeRewards as useStoreRewards } from "@/store/rewards/storeRewards.js";
 import { TriggerTypes } from "@/types/TriggerTypes.js";
 
+type RewardOrPowerUp = TwitchDataTypes.Reward | TwitchDataTypes.CustomPowerUp;
+
 const props = defineProps<{
-	reward: TwitchDataTypes.Reward | TwitchDataTypes.CustomPowerUp;
+	reward: RewardOrPowerUp;
 	manageable?: boolean;
 	/**
-	 * Power Ups are display only. They cannot be edited nor transfered
+	 * Item is a custom power up (bits) instead of a channel point reward
 	 */
 	powerUp?: boolean;
 }>();
 
 const emit = defineEmits<{
-	transfer: [reward: TwitchDataTypes.Reward];
-	edit: [reward: TwitchDataTypes.Reward];
+	transfer: [reward: RewardOrPowerUp];
+	edit: [reward: RewardOrPowerUp];
 	delete: [];
 }>();
 
@@ -147,11 +148,9 @@ const jumpscare = computed<boolean>({
 
 const cost = computed(() => ("bits" in props.reward ? props.reward.bits : props.reward.cost));
 
-/**
- * All edition features are guarded against Power Ups which are display only.
- * This spares narrowing the union on every single one of them.
- */
-const editableReward = computed(() => props.reward as TwitchDataTypes.Reward);
+//Power ups cost between 10 and 10 000 bits
+const minCost = computed(() => (props.powerUp === true ? 10 : 1));
+const maxCost = computed(() => (props.powerUp === true ? 10000 : 1000000000));
 
 const icon = computed(() => {
 	if (props.reward.image?.url_2x) return props.reward.image.url_2x;
@@ -182,16 +181,15 @@ onBeforeMount(() => {
  * Makes sure the cost is a number within the min/max range
  */
 function validateCostValue(save: boolean = true): void {
-	if (props.powerUp === true) return;
-
-	const reward = editableReward.value;
+	const reward = props.reward;
 	let txt = localCost.value;
 	txt = txt.replace(",", ".").replace(/[^\d.]/g, "");
-	let v = Math.max(1, Math.min(1000000000, parseFloat(txt)));
+	let v = Math.max(minCost.value, Math.min(maxCost.value, parseFloat(txt)));
 	if (isNaN(v)) v = 0;
 
-	const changed = v != reward.cost;
-	reward.cost = v;
+	const changed = v != cost.value;
+	if ("bits" in reward) reward.bits = v;
+	else reward.cost = v;
 	localCost.value = v.toString();
 
 	if (!changed) return;
@@ -200,7 +198,7 @@ function validateCostValue(save: boolean = true): void {
 		loading.value = true;
 		clearTimeout(updateDebounce);
 		updateDebounce = window.setTimeout(async () => {
-			await TwitchUtils.updateReward(reward.id, { cost: reward.cost });
+			await saveChanges({ cost: v });
 			await Utils.promisedTimeout(250);
 			loading.value = false;
 		}, 250);
@@ -212,20 +210,35 @@ function validateCostValue(save: boolean = true): void {
  * @param reward
  */
 async function updateTitle(): Promise<void> {
-	if (props.powerUp === true) return;
-
-	const reward = editableReward.value;
+	const reward = props.reward;
 	localTitle.value = localTitle.value.substring(0, 45);
 	if (localTitle.value == reward.title) return;
 
 	loading.value = true;
-	if (await TwitchUtils.updateReward(reward.id, { title: localTitle.value })) {
+	if (await saveChanges({ title: localTitle.value })) {
 		reward.title = localTitle.value;
 	} else {
 		localTitle.value = reward.title;
 	}
 	await Utils.promisedTimeout(250);
 	loading.value = false;
+}
+
+/**
+ * Sends the changes to the reward, or to the power up
+ * @returns true on success
+ */
+async function saveChanges(
+	data: Pick<TwitchDataTypes.RewardEdition, "title" | "cost" | "is_paused" | "is_enabled">,
+): Promise<boolean> {
+	if (props.powerUp !== true) return TwitchUtils.updateReward(props.reward.id, data);
+
+	const { cost: bits, ...rest } = data;
+	const res = await TwitchUtils.updateCustomPowerUp(
+		props.reward.id,
+		bits === undefined ? rest : { ...rest, bits: bits?.toString() },
+	);
+	return typeof res == "object";
 }
 
 /**
@@ -248,17 +261,22 @@ function onKeyDown(event: KeyboardEvent): void {
 	} else {
 		let parsed = parseInt(localCost.value);
 		if (isNaN(parsed)) parsed = 0;
-		parsed = Math.max(1, Math.min(1000000000, parsed));
+		parsed = Math.max(minCost.value, Math.min(maxCost.value, parsed));
 		localCost.value = parsed.toString();
 		// validateCostValue(false);
 	}
 }
 
 async function openMenu(e: MouseEvent): Promise<void> {
-	if (props.powerUp === true) return;
-	if (!TwitchUtils.requestScopes([TwitchScopes.MANAGE_REWARDS])) return;
+	const isPowerUp = props.powerUp === true;
+	if (
+		!TwitchUtils.requestScopes([
+			isPowerUp ? TwitchScopes.MANAGE_POWER_UPS : TwitchScopes.MANAGE_REWARDS,
+		])
+	)
+		return;
 
-	const reward = editableReward.value;
+	const reward = props.reward;
 	e.preventDefault();
 	const options: CMTypes.MenuItem[] = [];
 	options.push({
@@ -268,7 +286,7 @@ async function openMenu(e: MouseEvent): Promise<void> {
 		icon: getIcon(reward.is_paused ? "icons/play.svg" : "icons/pause.svg"),
 		onClick: async () => {
 			loading.value = true;
-			await TwitchUtils.updateReward(reward.id, {
+			await saveChanges({
 				is_paused: !reward.is_paused,
 			});
 			await Utils.promisedTimeout(250);
@@ -283,7 +301,7 @@ async function openMenu(e: MouseEvent): Promise<void> {
 		icon: getIcon("icons/disable.svg"),
 		onClick: async () => {
 			loading.value = true;
-			await TwitchUtils.updateReward(reward.id, {
+			await saveChanges({
 				is_enabled: !reward.is_enabled,
 			});
 			await Utils.promisedTimeout(250);
@@ -304,11 +322,16 @@ async function openMenu(e: MouseEvent): Promise<void> {
 		customClass: "alert",
 		onClick: () => {
 			confirm(
-				t("rewards.manage.contextmenu_delete_confirm_title"),
+				t(
+					isPowerUp
+						? "rewards.manage.powerup.delete_confirm_title"
+						: "rewards.manage.contextmenu_delete_confirm_title",
+				),
 				t("rewards.manage.contextmenu_delete_confirm_desc"),
 			)
 				.then(async () => {
-					await TwitchUtils.deleteReward(reward.id);
+					if (isPowerUp) await TwitchUtils.deleteCustomPowerUp(reward.id);
+					else await TwitchUtils.deleteReward(reward.id);
 					emit("delete");
 				})
 				.catch(() => {
@@ -317,45 +340,76 @@ async function openMenu(e: MouseEvent): Promise<void> {
 		},
 	});
 
-	const relatedTriggers = storeTriggers.triggerList.filter(
-		(v) => v.type == TriggerTypes.REWARD_REDEEM && v.rewardId == reward.id,
-	);
-	if (relatedTriggers.length > 0) {
-		options.push({
-			label: t("rewards.manage.contextmenu_trigger"),
-			icon: getIcon("icons/broadcast.svg"),
-			customClass: "alert",
-			onClick: () => {
-				relatedTriggers.forEach((trigger) => {
-					storeDebug.simulateMessage<TwitchatDataTypes.MessageRewardRedeemData>(
-						TwitchatDataTypes.TwitchatMessageType.REWARD,
-						(message) => {
-							message.reward = {
-								color: reward.background_color,
-								cost: reward.cost,
-								description: reward.prompt,
-								icon: {
-									sd: reward.image
-										? reward.image.url_1x
-										: reward.default_image.url_1x,
-									hd: reward.image
-										? reward.image.url_4x
-										: reward.default_image.url_4x,
-								},
-								id: reward.id,
-								title: reward.title,
-							};
-							void TriggerActionHandler.instance.executeTrigger(
-								trigger,
-								message,
-								false,
-							);
-						},
-						false,
-					);
-				});
-			},
-		});
+	if ("bits" in reward) {
+		const relatedTriggers = storeTriggers.triggerList.filter(
+			(v) => v.type == TriggerTypes.POWER_UP_CUSTOM && v.powerUpId == reward.id,
+		);
+		if (relatedTriggers.length > 0) {
+			options.push({
+				label: t("rewards.manage.contextmenu_trigger"),
+				icon: getIcon("icons/broadcast.svg"),
+				customClass: "alert",
+				onClick: () => {
+					relatedTriggers.forEach((trigger) => {
+						storeDebug.simulateMessage<TwitchatDataTypes.MessageTwitchCustomPowerUpData>(
+							TwitchatDataTypes.TwitchatMessageType.CUSTOM_POWER_UP,
+							(message) => {
+								message.powerUpId = reward.id;
+								message.powerUpTitle = reward.title;
+								message.cost = reward.bits;
+								void TriggerActionHandler.instance.executeTrigger(
+									trigger,
+									message,
+									false,
+								);
+							},
+							false,
+						);
+					});
+				},
+			});
+		}
+	} else {
+		const relatedTriggers = storeTriggers.triggerList.filter(
+			(v) => v.type == TriggerTypes.REWARD_REDEEM && v.rewardId == reward.id,
+		);
+		if (relatedTriggers.length > 0) {
+			options.push({
+				label: t("rewards.manage.contextmenu_trigger"),
+				icon: getIcon("icons/broadcast.svg"),
+				customClass: "alert",
+				onClick: () => {
+					relatedTriggers.forEach((trigger) => {
+						storeDebug.simulateMessage<TwitchatDataTypes.MessageRewardRedeemData>(
+							TwitchatDataTypes.TwitchatMessageType.REWARD,
+							(message) => {
+								message.reward = {
+									color: reward.background_color,
+									cost: reward.cost,
+									description: reward.prompt,
+									icon: {
+										sd: reward.image
+											? reward.image.url_1x
+											: reward.default_image.url_1x,
+										hd: reward.image
+											? reward.image.url_4x
+											: reward.default_image.url_4x,
+									},
+									id: reward.id,
+									title: reward.title,
+								};
+								void TriggerActionHandler.instance.executeTrigger(
+									trigger,
+									message,
+									false,
+								);
+							},
+							false,
+						);
+					});
+				},
+			});
+		}
 	}
 
 	ContextMenu.showContextMenu({
