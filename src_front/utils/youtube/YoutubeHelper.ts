@@ -1601,9 +1601,9 @@ export default class YoutubeHelper {
 					user,
 					channel_id: channelId,
 					youtube_liveId: liveId,
-					amount: m.snippet.giftEventDetails.giftMetadata.jewelsAmount,
-					gift_url: m.snippet.giftEventDetails.giftMetadata.giftUrl,
-					gift_name: m.snippet.giftEventDetails.giftMetadata.giftName,
+					amount: m.snippet.giftDetails.jewelsAmount,
+					gift_url: m.snippet.giftDetails.giftUrl,
+					gift_name: m.snippet.giftDetails.giftName,
 				};
 				return data;
 			}

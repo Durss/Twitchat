@@ -303,44 +303,41 @@ interface YoutubeSuperStickerMessage extends AbstractYoutubeTextMessage {
 
 interface YoutubeGiftEventMessage extends AbstractYoutubeTextMessage {
 	type: "giftEvent";
-	giftEventDetails: {
-		giftMetadata: {
-			/**
-			 * Jewels amount
-			 */
-			jewelsAmount: number;
-			/**
-			 * Gift name
-			 */
-			giftName: string;
-			/**
-			 * Gift image URL
-			 */
-			giftUrl: string;
-			/**
-			 * Image Alt text
-			 */
-			altText: string;
-			/**
-			 * Language of the Alt text
-			 */
-			language: string;
-			/**
-			 * The combo count of the gift; 0 if not a combo.
-			 */
-			comboCount: number;
-			/**
-			 * Whether the gift has a visual effect.
-			 */
-			hasVisualEffect: boolean;
-			/**
-			 * Gift durations
-			 */
-			giftDuration: {
-				seconds: number;
-				nanos: number;
-			};
-		};
+	giftDetails: {
+		/**
+		 * Jewels amount
+		 */
+		jewelsAmount: number;
+		/**
+		 * Gift name
+		 */
+		giftName: string;
+		/**
+		 * Gift image URL
+		 */
+		giftUrl: string;
+		/**
+		 * Image Alt text
+		 */
+		altText: string;
+		/**
+		 * Language of the Alt text and gift name
+		 */
+		language: string;
+		/**
+		 * Number of times the gift was sent in a row.
+		 * Omitted if not part of a combo.
+		 * Each combo update reuses the same message ID.
+		 */
+		comboCount?: number;
+		/**
+		 * Whether the gift has a visual effect.
+		 */
+		hasVisualEffect: boolean;
+		/**
+		 * How long the gift should be displayed, e.g. "3.5s"
+		 */
+		giftDuration: string;
 	};
 }
 
