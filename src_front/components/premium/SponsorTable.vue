@@ -1,8 +1,12 @@
 <template>
 	<div class="sponsortable card-item" :class="{ expand: props.expand }">
 		<table ref="list">
+			<caption class="srOnly">
+				{{ t("premium.supportTable.caption") }}
+			</caption>
 			<tr>
 				<th
+					scope="col"
 					v-for="(header, index) in headers"
 					class="card-item"
 					:class="[
@@ -36,41 +40,61 @@
 				"
 			>
 				<template v-if="line[1] == line[2]">
-					<td>{{ line[0] }}</td>
+					<td role="rowheader">{{ line[0] }}</td>
 					<td colspan="2" class="half">
-						<Icon name="checkmark" v-if="line[1] === 1" />
-						<Icon name="cross" class="fade" v-else-if="line[1] === 0" />
+						<Icon name="checkmark" aria-hidden="true" v-if="line[1] === 1" />
+						<Icon
+							name="cross"
+							class="fade"
+							aria-hidden="true"
+							v-else-if="line[1] === 0"
+						/>
 						<span
 							class="tild"
+							aria-hidden="true"
 							v-else-if="(Config.instance.getParamByKey(line[1]!) || line[1]) === '~'"
 							>~</span
 						>
 						<template v-else>{{
 							Config.instance.getParamByKey(line[1]!) || line[1]
 						}}</template>
+						<span class="srOnly" v-if="srText(line[1])">{{ srText(line[1]) }}</span>
 					</td>
 					<td class="premium">
-						<Icon name="checkmark" v-if="line[3] === 1" />
-						<Icon name="cross" class="fade" v-else-if="line[3] === 0" />
+						<Icon name="checkmark" aria-hidden="true" v-if="line[3] === 1" />
+						<Icon
+							name="cross"
+							class="fade"
+							aria-hidden="true"
+							v-else-if="line[3] === 0"
+						/>
 						<span
 							class="tild"
+							aria-hidden="true"
 							v-else-if="(Config.instance.getParamByKey(line[3]!) || line[3]) === '~'"
 							>~</span
 						>
 						<template v-else>{{
 							Config.instance.getParamByKey(line[3]!) || line[3]
 						}}</template>
+						<span class="srOnly" v-if="srText(line[3])">{{ srText(line[3]) }}</span>
 					</td>
 				</template>
-				<td v-else v-for="(item, index) in line">
-					<Icon name="checkmark" v-if="item === 1" />
-					<Icon name="cross" class="fade" v-else-if="item === 0" />
+				<td
+					v-else
+					v-for="(item, index) in line"
+					:role="index == 0 ? 'rowheader' : undefined"
+				>
+					<Icon name="checkmark" aria-hidden="true" v-if="item === 1" />
+					<Icon name="cross" class="fade" aria-hidden="true" v-else-if="item === 0" />
 					<span
 						class="tild"
+						aria-hidden="true"
 						v-else-if="(Config.instance.getParamByKey(item) || item) === '~'"
 						>~</span
 					>
 					<template v-else>{{ Config.instance.getParamByKey(item) || item }}</template>
+					<span class="srOnly" v-if="srText(item)">{{ srText(item) }}</span>
 					<i v-if="index == 0"
 						><br />{{ t("premium.no_ad_info", { FOLLOWERS: adMinFollowers }) }}</i
 					>
@@ -78,10 +102,20 @@
 			</tr>
 		</table>
 		<template v-if="props.expand === false">
-			<button class="moreFeaturesBt" @click="expandRows(totalEntries - 1)" v-if="!expanded">
-				▼
+			<button
+				class="moreFeaturesBt"
+				:aria-label="
+					t(
+						expanded
+							? 'premium.supportTable.show_less'
+							: 'premium.supportTable.show_more',
+					)
+				"
+				:aria-expanded="expanded"
+				@click="expanded ? expandRows(10) : expandRows(totalEntries - 1)"
+			>
+				{{ expanded ? "▲" : "▼" }}
 			</button>
-			<button class="moreFeaturesBt" @click="expandRows(10)" v-else>▲</button>
 		</template>
 	</div>
 </template>
@@ -129,6 +163,15 @@ const entries = computed(() => {
 const totalEntries = computed(() => {
 	return (tm("premium.supportTable.features") as string[][]).length;
 });
+
+/** Text read by screen readers in place of the check mark, cross and "~" symbols */
+function srText(value: string | number | undefined): string {
+	if (value === 1) return t("premium.supportTable.included");
+	if (value === 0) return t("premium.supportTable.not_included");
+	if (value !== undefined && (Config.instance.getParamByKey(value as string) || value) === "~")
+		return t("premium.supportTable.limited");
+	return "";
+}
 
 function clickHeader(index: number): void {
 	if (props.noLinks) return;
