@@ -1501,7 +1501,7 @@ export default class YoutubeHelper {
 				return data;
 			}
 
-			case "superStickerDetails": {
+			case "superStickerEvent": {
 				const data: TwitchatDataTypes.MessageYoutubeSuperStickerData = {
 					date: new Date(m.snippet.publishedAt).getTime(),
 					id: m.id,

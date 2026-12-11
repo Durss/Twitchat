@@ -274,7 +274,7 @@ interface YoutubeSuperChatMessage extends AbstractYoutubeTextMessage {
 }
 
 interface YoutubeSuperStickerMessage extends AbstractYoutubeTextMessage {
-	type: "superStickerDetails";
+	type: "superStickerEvent";
 	superStickerDetails: {
 		/**
 		 * 1$ = 1 000 000
