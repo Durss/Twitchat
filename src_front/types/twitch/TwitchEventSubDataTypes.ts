@@ -205,17 +205,18 @@ export namespace TwitchEventSubDataTypes {
 		broadcaster_user_name: string;
 		tier: string;
 		is_gift: boolean;
+		is_free_trial: boolean;
 	}
 
 	//Says "user gifted X sub tier Y to the community for a total of Z gifts"
-	//TO get the actual subgifts info, listen for the SubEvent
-	export interface SubgiftEvent extends SubEvent {
+	//To get the actual subgifts info, listen for the SubEvent
+	export interface SubgiftEvent extends Omit<SubEvent, "is_gift" | "is_free_trial"> {
 		total: number;
 		cumulative_total: number; //null if anonymous or not shared by the user
 		is_anonymous: boolean;
 	}
 
-	export interface SubRenewEvent extends SubEvent {
+	export interface SubRenewEvent extends Omit<SubEvent, "is_gift" | "is_free_trial"> {
 		message: {
 			text: string;
 			emotes: {
@@ -1161,6 +1162,7 @@ export namespace TwitchEventSubDataTypes {
 		sub_tier: ChatNotificationSubTier;
 		is_prime: boolean;
 		duration_months: number;
+		is_free_trial: boolean;
 	}
 
 	export interface ChatNotificationResub {
@@ -1171,6 +1173,7 @@ export namespace TwitchEventSubDataTypes {
 		sub_tier: ChatNotificationSubTier;
 		is_prime?: boolean;
 		is_gift: boolean;
+		is_free_trial: boolean;
 		gifter_is_anonymous?: boolean | null;
 		gifter_user_id: string | null;
 		gifter_user_name: string | null;

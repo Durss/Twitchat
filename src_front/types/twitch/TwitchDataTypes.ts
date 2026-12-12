@@ -410,6 +410,7 @@ export namespace TwitchDataTypes {
 		gifter_login: string;
 		gifter_name: string;
 		is_gift: boolean;
+		is_free_trial: boolean;
 		tier: "1000" | "2000" | "3000" | "prime";
 		plan_name: string;
 		user_id: string;

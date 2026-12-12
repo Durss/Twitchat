@@ -828,6 +828,7 @@ export default class TwitchMessengerClient extends EventDispatcher {
 			date: parseInt((tags["tmi-sent-ts"] as string) ?? Date.now().toString()),
 			user: this.getUserFromTags(tags, channel_id),
 			tier: 1,
+			is_trial: tags["msg-param-is-free-trial"] == true,
 			is_gift: false,
 			is_giftUpgrade: false,
 			is_resub: false,

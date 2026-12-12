@@ -178,6 +178,28 @@
 					</template>
 				</i18n-t>
 
+				<!-- Number of months they bought in advance -->
+				<div class="additional messageWithTime" v-if="props.messageData.months > 1">
+					<i18n-t
+						scope="global"
+						keypath="chat.subscription.sub_prepaid"
+						:plural="props.messageData.months"
+					>
+						<template #COUNT>
+							<strong>{{ formatedDuration(props.messageData.months) }}</strong>
+							<i v-if="props.messageData.months > 12">
+								({{
+									t(
+										"chat.subscription.duration_months",
+										{ COUNT: props.messageData.months },
+										props.messageData.months,
+									)
+								}})</i
+							>
+						</template>
+					</i18n-t>
+				</div>
+
 				<!-- Total subscription duration of this user -->
 				<i18n-t
 					scope="global"
@@ -201,28 +223,6 @@
 					</template>
 				</i18n-t>
 
-				<!-- Number of months they bought in advance -->
-				<div class="additional messageWithTime" v-if="props.messageData.months > 1">
-					<i18n-t
-						scope="global"
-						keypath="chat.subscription.sub_prepaid"
-						:plural="props.messageData.months"
-					>
-						<template #COUNT>
-							<strong>{{ formatedDuration(props.messageData.months) }}</strong>
-							<i v-if="props.messageData.months > 12">
-								({{
-									t(
-										"chat.subscription.duration_months",
-										{ COUNT: props.messageData.months },
-										props.messageData.months,
-									)
-								}})</i
-							>
-						</template>
-					</i18n-t>
-				</div>
-
 				<!-- Sub streak -->
 				<i18n-t
 					scope="global"
@@ -245,6 +245,15 @@
 						>
 					</template>
 				</i18n-t>
+
+				<div
+					class="isTrial"
+					v-if="props.messageData.is_trial"
+					v-tooltip="t('chat.subscription.is_trial_tt')"
+				>
+					<Icon name="info" />
+					{{ t("chat.subscription.is_trial") }}
+				</div>
 			</div>
 
 			<div class="quote messageWithTime" v-if="props.messageData.message">
@@ -342,6 +351,24 @@ function formatedDuration(months: number): string {
 		display: flex;
 		flex-direction: column;
 		gap: 0.25em;
+	}
+
+	.isTrial {
+		gap: 0.25em;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		align-self: flex-start;
+		background-color: var(--color-secondary-fader);
+		padding: 0.1em 0.4em;
+		border-radius: 1em;
+		font-size: 0.8em;
+		.icon {
+			height: 1em;
+		}
+	}
+	.quote {
+		margin-top: 0.25em;
 	}
 }
 </style>

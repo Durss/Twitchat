@@ -3656,10 +3656,22 @@ export function TriggerEventPlaceholders(key: TriggerTypesValue): ITriggerPlaceh
 			example: "6",
 		} as ITriggerPlaceholder<TwitchatDataTypes.MessageSubscriptionData>,
 		{
+			tag: "IS_TRIAL",
+			descKey: "triggers.placeholders.sub_is_trial",
+			pointer: "is_trial",
+			numberParsable: false,
+			isUserID: false,
+			example: "true",
+			values: [
+				{ labelKey: "global.yes", value: true },
+				{ labelKey: "global.no", value: false },
+			],
+		} as ITriggerPlaceholder<TwitchatDataTypes.MessageSubscriptionData>,
+		{
 			tag: "IS_RESUB",
 			descKey: "triggers.placeholders.sub_resub",
 			pointer: "is_resub",
-			numberParsable: true,
+			numberParsable: false,
 			isUserID: false,
 			example: "true",
 			values: [
@@ -3671,7 +3683,7 @@ export function TriggerEventPlaceholders(key: TriggerTypesValue): ITriggerPlaceh
 			tag: "IS_PRIME_UPGRADE",
 			descKey: "triggers.placeholders.sub_prime_upgrade",
 			pointer: "is_primeUpgrade",
-			numberParsable: true,
+			numberParsable: false,
 			isUserID: false,
 			example: "false",
 			values: [
@@ -3683,7 +3695,7 @@ export function TriggerEventPlaceholders(key: TriggerTypesValue): ITriggerPlaceh
 			tag: "IS_GIFT_UPGRADE",
 			descKey: "triggers.placeholders.sub_gift_upgrade",
 			pointer: "is_giftUpgrade",
-			numberParsable: true,
+			numberParsable: false,
 			isUserID: false,
 			example: "false",
 			values: [

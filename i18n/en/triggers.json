@@ -1089,6 +1089,7 @@
 			"sub_gift_upgrade": "is it a gift to sub conversion?",
 			"sub_gift_upgrade_user_id": "ID of the user that offered the  upgraded sub",
 			"sub_gift_upgrade_user_name": "Name of the user that offered the  upgraded sub",
+			"sub_is_trial": "Is it a 7 day trial subscription?",
 			"bits": "Number of bits",
 			"cheer_pin": "Is it a pinned cheer? (true/false)",
 			"cheer_pinLevel": "Pin level (0 -> 6)",

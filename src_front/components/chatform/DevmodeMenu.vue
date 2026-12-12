@@ -165,6 +165,9 @@
 			<TTButton small @click="simulateEvent($event, 'subscription', 'sub')" icon="sub"
 				>Sub</TTButton
 			>
+			<TTButton small @click="simulateEvent($event, 'subscription', 'subtrial')" icon="sub"
+				>Sub trial</TTButton
+			>
 			<TTButton small @click="simulateEvent($event, 'subscription', 'resub')" icon="sub"
 				>ReSub</TTButton
 			>
@@ -528,6 +531,7 @@ type Subaction =
 	| "returning"
 	| "presentation"
 	| "sub"
+	| "subtrial"
 	| "resub"
 	| "gift"
 	| "giftpaidupgrade"
@@ -713,10 +717,13 @@ async function simulateEvent(
 					break;
 				}
 				case "sub":
+				case "subtrial":
 				case "resub": {
 					(message as TwitchatDataTypes.MessageSubscriptionData).is_gift = false;
 					(message as TwitchatDataTypes.MessageSubscriptionData).is_resub =
 						subAction == "resub";
+					(message as TwitchatDataTypes.MessageSubscriptionData).is_trial =
+						subAction == "subtrial";
 					break;
 				}
 				case "skin1":

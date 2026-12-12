@@ -275,12 +275,12 @@
 			"refundOne_tt": "Rembourser x1"
 		},
 		"subscription": {
-			"sub": "{USER} a pris un abonnement de niveau {TIER}.",
+			"sub": "{USER} s'est abonné·e au niveau {TIER}.",
 			"sub_prime": "{USER} a pris un abonnement avec Prime.",
 			"resub": "{USER} a renouvelé son abonnement de niveau {TIER}.",
 			"resub_prime": "{USER} a pris un abonnement avec Prime.",
-			"sub_duration": "Abonné·e depuis {COUNT}.",
-			"sub_streak": "{COUNT} d'abonnement consécutifs.",
+			"sub_duration": "{COUNT} au total",
+			"sub_streak": "{COUNT} consécutifs",
 			"sub_prepaid": "A pris {COUNT} d'abonnement en avance",
 			"sub_gift": "{USER} a offert {COUNT} abonnement de niveau {TIER} à la communauté : {LIST} | {USER} a offert {COUNT} abonnements de niveau {TIER} à la communauté : {LIST}",
 			"sub_gift_total": "Cette personne a offert {COUNT} abonnements sur cette chaîne.",
@@ -288,7 +288,9 @@
 			"sub_gift_upgrade": "{USER} continue l'abonnement offert par {GIFTER}",
 			"sub_gift_upgrade_anon": "{USER} continue l'abonnement offert par une personne anonyme",
 			"duration_months": "{COUNT} mois",
-			"duration_years": "{COUNT} an | {COUNT} ans"
+			"duration_years": "{COUNT} an | {COUNT} ans",
+			"is_trial": "Essai de 7 jours",
+			"is_trial_tt": "Vous ne serez pas payé·e si l'abonné·e annule durant les 7 prochains jours"
 		},
 		"bits": "{USER} a envoyé 1 bit | {USER} a envoyé {BITS} bits",
 		"boosted": "Votre chaîne a été mise en avant auprès de {COUNT} personnes",

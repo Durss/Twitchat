@@ -1091,6 +1091,7 @@
 			"sub_gift_upgrade": "est-ce un subgift transformé en sub ?",
 			"sub_gift_upgrade_user_id": "ID de la personne ayant offert le sub transformé",
 			"sub_gift_upgrade_user_name": "Pseudo de la personne ayant offert le sub transformé",
+			"sub_is_trial": "Est-ce un essai de 7 jours?",
 			"bits": "Nombre de bits",
 			"cheer_pin": "Cheer épinglé ? (true/false)",
 			"cheer_pinLevel": "Niveau d'épinglage (0 -> 6)",

@@ -7015,6 +7015,10 @@ export namespace TwitchatDataTypes {
 		 */
 		is_targetedSubgift: boolean;
 		/**
+		 * true if user didn't pay yet
+		 */
+		is_trial: boolean;
+		/**
 		 * User that gifted the sub to a user that renews their sub after being sub gifted
 		 */
 		gift_upgradeSender?: TwitchatUser;
