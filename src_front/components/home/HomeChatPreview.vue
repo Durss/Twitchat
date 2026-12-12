@@ -644,22 +644,10 @@ function addRandomMessage(roll = Math.random()): void {
 	}
 }
 
-/**
- * No new message while the user reads or types in the preview, or with reduced motion
- */
-function holdMessages(): boolean {
-	const root = rootEl.value;
-	return (
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-		root?.matches(":hover") === true ||
-		root?.contains(document.activeElement) === true
-	);
-}
-
 function scheduleRandomMessage(): void {
 	const delay = 2000 + Math.random() * 5000;
 	randomMessageTimeout = window.setTimeout(() => {
-		if (!document.hidden && !holdMessages()) {
+		if (!document.hidden) {
 			if (Math.random() < 0.03) pushMessage(createRaid());
 			else addRandomMessage();
 		}
