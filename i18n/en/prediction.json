@@ -8,7 +8,8 @@
 			"outcome_delete_aria": "Delete outcome option",
 			"vote_duration": "Vote duration (minutes)",
 			"question_placeholder": "question...",
-			"answer_placeholder": "option..."
+			"answer_placeholder": "option...",
+			"already_running": "A prediction is already running.\nIt will be stopped before starting the new one."
 		},
 		"state": {
 			"choose_outcome": "Choose outcome",

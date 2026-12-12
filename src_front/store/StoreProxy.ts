@@ -1575,9 +1575,10 @@ export interface IParamsActions {
 
 export interface IPollState {
 	/**
-	 * Current poll data
+	 * Current polls data.
+	 * Can contain a twitch and a youtube poll
 	 */
-	data: TwitchatDataTypes.MessagePollData | null;
+	activePolls: TwitchatDataTypes.MessagePollData[];
 	/**
 	 * Contains params about the prediction overlay
 	 */
@@ -1592,18 +1593,34 @@ export interface IPollActions {
 	 */
 	populateData(params?: PollOverlayParamStoreData): void;
 	/**
-	 * Set current poll data
+	 * Adds a poll or updates it if a poll with the same ID is running
 	 * @param data
 	 * @param postOnChat post result on chat
 	 */
-	setCurrentPoll(data: TwitchatDataTypes.MessagePollData | null, postOnChat?: boolean): void;
+	updatePoll(data: TwitchatDataTypes.MessagePollData, postOnChat?: boolean): void;
+	/**
+	 * Removes a poll
+	 * @param pollId
+	 */
+	removePoll(pollId: string): void;
+	/**
+	 * Tells if the current user can end the given poll
+	 * @param poll
+	 */
+	canEndPoll(poll: TwitchatDataTypes.MessagePollData): boolean;
+	/**
+	 * Ends the given poll on its platform
+	 * @param poll
+	 * @throws on API failure
+	 */
+	endPoll(poll: TwitchatDataTypes.MessagePollData): Promise<void>;
 	/**
 	 * Updates overlay params
 	 * @param params
 	 */
 	setOverlayParams(params: PollOverlayParamStoreData): void;
 	/**
-	 * Broadcast current poll state.
+	 * Broadcast current polls state.
 	 * Sends overlay parameters as well
 	 */
 	broadcastState(): void;

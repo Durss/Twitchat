@@ -141,18 +141,36 @@ export interface YoutubeMessages {
 			| YoutubeSponsorOnlyModeOn
 			| YoutubeSponsorOnlyModeOff
 			| YoutubeChatEnded
-			| YoutubeGiftEventMessage;
-		authorDetails: {
-			channelId: string;
-			channelUrl: string;
-			displayName: string;
-			profileImageUrl: string;
-			isVerified: boolean;
-			isChatOwner: boolean;
-			isChatSponsor: boolean;
-			isChatModerator: boolean;
-		};
+			| YoutubeGiftEventMessage
+			| YoutubePollMessage;
+		authorDetails: YoutubeAuthorDetails;
 	}[];
+	/**
+	 * Currently running poll.
+	 */
+	activePollItem?: YoutubePollItem;
+}
+
+export interface YoutubeAuthorDetails {
+	channelId: string;
+	channelUrl: string;
+	displayName: string;
+	profileImageUrl: string;
+	isVerified: boolean;
+	isChatOwner: boolean;
+	isChatSponsor: boolean;
+	isChatModerator: boolean;
+}
+
+/**
+ * Youtube Poll data
+ */
+export interface YoutubePollItem {
+	kind: string;
+	etag: string;
+	id: string;
+	snippet: YoutubePollMessage;
+	authorDetails?: YoutubeAuthorDetails;
 }
 
 interface AbstractYoutubeTextMessage {
@@ -298,6 +316,23 @@ interface YoutubeSuperStickerMessage extends AbstractYoutubeTextMessage {
 			 */
 			stickerId: string;
 		};
+	};
+}
+
+interface YoutubePollMessage extends AbstractYoutubeTextMessage {
+	type: "pollEvent";
+	pollDetails: {
+		metadata: {
+			questionText: string;
+			options: {
+				optionText: string;
+				/**
+				 * Vote count (int64 as string).
+				 */
+				tally?: string;
+			}[];
+		};
+		status: "active" | "closed";
 	};
 }
 

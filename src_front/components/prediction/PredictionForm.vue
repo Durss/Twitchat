@@ -17,6 +17,9 @@
 			</div>
 
 			<form class="form" @submit.prevent="submitForm()">
+				<div class="card-item alert alreadyRunning" v-if="storePrediction.data">
+					{{ t("prediction.form.already_running") }}
+				</div>
 				<div class="card-item">
 					<ParamItem
 						:paramData="param_title"
@@ -45,7 +48,14 @@
 								:placeholder="t('prediction.form.answer_placeholder')"
 								@change="onValueChange()"
 							/>
-							<div class="len">{{ answers[index]!.length }}/25</div>
+							<div
+								class="len"
+								:class="{
+									maxReached: answers[index]!.length === 25,
+								}"
+							>
+								{{ answers[index]!.length }}/25
+							</div>
 						</div>
 						<TTButton
 							:aria-label="t('prediction.form.outcome_delete_aria')"
@@ -89,7 +99,8 @@
 <script setup lang="ts">
 import { useSidePanel } from "@/composables/useSidePanel";
 import DataStore from "@/store/DataStore";
-import StoreProxy from "@/store/StoreProxy";
+import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth.js";
+import { storePrediction as useStorePrediction } from "@/store/prediction/storePrediction.js";
 import { storeMain as useStoreMain } from "@/store/storeMain";
 import {
 	TriggerEventPlaceholders,
@@ -101,15 +112,7 @@ import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import Config from "@/utils/Config";
 import TwitchUtils from "@/utils/twitch/TwitchUtils";
 import VoiceController from "@/utils/voice/VoiceController";
-import {
-	computed,
-	onBeforeMount,
-	onBeforeUnmount,
-	onMounted,
-	ref,
-	useTemplateRef,
-	watch,
-} from "vue";
+import { computed, onBeforeMount, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import ClearButton from "../ClearButton.vue";
 import TTButton from "../TTButton.vue";
@@ -134,6 +137,8 @@ const emit = defineEmits<{ close: [] }>();
 
 const { t } = useI18n();
 const storeMain = useStoreMain();
+const storeAuth = useStoreAuth();
+const storePrediction = useStorePrediction();
 const rootEl = useTemplateRef("rootEl");
 const { close } = useSidePanel(rootEl, () => emit("close"), props.triggerMode === false);
 
@@ -224,45 +229,6 @@ onBeforeMount(() => {
 	}
 });
 
-onMounted(() => {
-	watch(
-		() => VoiceController.instance.started.value,
-		() => {
-			if (VoiceController.instance.started.value && !voiceController.value) {
-				voiceController.value = new FormVoiceControllHelper(
-					rootEl.value!,
-					close,
-					submitForm,
-				);
-			}
-		},
-	);
-
-	watch(
-		() => answers.value,
-		() => {
-			let emptyCount = 0;
-			for (let i = 0; i < answers.value.length; i++) {
-				if (answers.value[i]!.length === 0) emptyCount++;
-			}
-			if (emptyCount == 0 && answers.value.length < Config.instance.MAX_PREDICTION_OUTCOMES) {
-				answers.value.push("");
-			} else if (emptyCount > 1 && answers.value.length > 2) {
-				while (emptyCount > 1) {
-					for (let i = 0; i < answers.value.length; i++) {
-						if (answers.value[i]!.length === 0) {
-							answers.value.splice(i, 1);
-							emptyCount--;
-							break;
-						}
-					}
-				}
-			}
-		},
-		{ deep: true },
-	);
-});
-
 onBeforeUnmount(() => {
 	if (voiceController.value) voiceController.value.dispose();
 });
@@ -278,8 +244,16 @@ async function submitForm(): Promise<void> {
 	const filtered = answers.value.filter((v) => v.length > 0);
 
 	try {
+		if (storePrediction.data) {
+			await TwitchUtils.endPrediction(
+				storeAuth.twitch.user.id,
+				storePrediction.data.id,
+				"",
+				true,
+			);
+		}
 		await TwitchUtils.createPrediction(
-			StoreProxy.auth.twitch.user.id,
+			storeAuth.twitch.user.id,
 			title.value,
 			filtered,
 			param_duration.value.value,
@@ -319,6 +293,39 @@ function selectPreset(params: (typeof predictionHistory.value)[number]): void {
 		answers.value.push("");
 	}
 }
+
+watch(
+	() => VoiceController.instance.started.value,
+	() => {
+		if (VoiceController.instance.started.value && !voiceController.value) {
+			voiceController.value = new FormVoiceControllHelper(rootEl.value!, close, submitForm);
+		}
+	},
+);
+
+watch(
+	() => answers.value,
+	() => {
+		let emptyCount = 0;
+		for (let i = 0; i < answers.value.length; i++) {
+			if (answers.value[i]!.length === 0) emptyCount++;
+		}
+		if (emptyCount == 0 && answers.value.length < Config.instance.MAX_PREDICTION_OUTCOMES) {
+			answers.value.push("");
+		} else if (emptyCount > 1 && answers.value.length > 2) {
+			while (emptyCount > 1) {
+				for (let i = 0; i < answers.value.length; i++) {
+					if (answers.value[i]!.length === 0) {
+						answers.value.splice(i, 1);
+						emptyCount--;
+						break;
+					}
+				}
+			}
+		}
+	},
+	{ deep: true },
+);
 </script>
 
 <style scoped lang="less">
@@ -392,6 +399,13 @@ function selectPreset(params: (typeof predictionHistory.value)[number]): void {
 								right: 0.5em;
 								top: 50%;
 								transform: translateY(-50%);
+
+								&.maxReached {
+									color: var(--color-light);
+									background-color: var(--color-alert);
+									padding: 3px 4px;
+									border-radius: 1em;
+								}
 							}
 						}
 						&:has(.deleteBt) {
@@ -408,6 +422,14 @@ function selectPreset(params: (typeof predictionHistory.value)[number]): void {
 					}
 				}
 			}
+		}
+
+		.alreadyRunning {
+			margin-top: 0.25em;
+			font-size: 0.9em;
+			white-space: pre-line;
+			line-height: 1.1em;
+			text-align: center;
 		}
 	}
 }

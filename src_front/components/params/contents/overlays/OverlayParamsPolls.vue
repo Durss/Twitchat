@@ -260,7 +260,6 @@ const param_resultDuration = ref<TwitchatDataTypes.ParameterData<number>>({
 	labelKey: "overlay.polls.param_resultDuration",
 });
 
-let testing: boolean = false;
 let checkInterval: number = -1;
 let subcheckTimeout: number = -1;
 let simulateInterval: string = "";
@@ -280,7 +279,9 @@ onBeforeMount(() => {
 });
 
 onBeforeUnmount(() => {
-	if (testing) storePoll.setCurrentPoll(null);
+	storePoll.activePolls.forEach((p) => {
+		if (p.fake) storePoll.removePoll(p.id);
+	});
 	SetIntervalWorker.instance.delete(simulateInterval);
 	clearTimeout(simulateEndTimeout);
 	clearInterval(checkInterval);
@@ -306,7 +307,9 @@ function getOverlayPresence(showLoader: boolean = false): void {
  * Send fake data to overlay
  */
 async function testOverlay(): Promise<void> {
-	testing = true;
+	storePoll.activePolls.forEach((p) => {
+		if (p.fake) storePoll.removePoll(p.id);
+	});
 	const poll: TwitchatDataTypes.MessagePollData =
 		await storeDebug.simulateMessage<TwitchatDataTypes.MessagePollData>(
 			TwitchatDataTypes.TwitchatMessageType.POLL,
@@ -326,7 +329,7 @@ async function testOverlay(): Promise<void> {
 			const choice = Utils.pickRand(poll.choices)!;
 			choice.votes += Math.round(Math.random() * 100);
 		}
-		storePoll.setCurrentPoll(poll);
+		storePoll.updatePoll(poll);
 	};
 	if (param_showOnlyResult.value.value == true) {
 		poll.duration_s = 0;
@@ -338,11 +341,10 @@ async function testOverlay(): Promise<void> {
 	clearTimeout(simulateEndTimeout);
 	simulateEndTimeout = window.setTimeout(() => {
 		SetIntervalWorker.instance.delete(simulateInterval);
-		storePoll.setCurrentPoll(null);
-		testing = false;
+		storePoll.removePoll(poll.id);
 	}, poll.duration_s * 1000);
 
-	storePoll.setCurrentPoll(poll);
+	storePoll.updatePoll(poll);
 }
 
 /**

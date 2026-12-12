@@ -8,7 +8,8 @@
 			"outcome_delete_aria": "Supprimer l'option",
 			"vote_duration": "Durée (minutes)",
 			"question_placeholder": "question...",
-			"answer_placeholder": "option..."
+			"answer_placeholder": "option...",
+			"already_running": "Une prédiction est déjà en cours.\nElle sera coupée avant de démarrer la nouvelle."
 		},
 		"state": {
 			"choose_outcome": "Choisissez le résultat",

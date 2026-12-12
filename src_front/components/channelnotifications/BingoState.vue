@@ -1,6 +1,6 @@
 <template>
 	<div class="bingostate gameStateWindow">
-		<div class="head" v-stickyTopShadow>
+		<div class="head">
 			<h1 class="title"><Icon name="bingo" />{{ t("bingo.state.title") }}</h1>
 			<slot />
 		</div>

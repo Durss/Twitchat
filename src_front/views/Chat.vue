@@ -515,13 +515,12 @@ watch(
 	},
 );
 
-//Auto opens the poll status if terminated
+//Auto opens the poll status when a poll starts
 watch(
-	() => storePoll.data,
-	(newValue, prevValue) => {
-		let poll = storePoll.data;
-		const isNew = !prevValue || (newValue && prevValue.id != newValue.id);
-		if (poll && isNew) setCurrentNotification("poll", false);
+	() => storePoll.activePolls.filter((v) => v.isFake !== true).map((v) => v.id),
+	(newIds, prevIds) => {
+		const hasNewPoll = newIds.some((id) => !prevIds.includes(id));
+		if (hasNewPoll) setCurrentNotification("poll", false);
 	},
 );
 
@@ -865,12 +864,13 @@ async function onPublicApiEvent(
 			await nextTick();
 			break;
 		case "SET_STOP_POLL": {
-			const poll = storePoll.data;
-			if (!poll) return;
-			try {
-				await TwitchUtils.endPoll(poll.id, poll.channel_id);
-			} catch (error) {
-				storeCommon.alert(t("error.twitch_poll_delete"));
+			const polls = storePoll.activePolls.filter((v) => storePoll.canEndPoll(v));
+			for (const poll of polls) {
+				try {
+					await storePoll.endPoll(poll);
+				} catch (error) {
+					storeCommon.alert(t("error.twitch_poll_delete"));
+				}
 			}
 			break;
 		}

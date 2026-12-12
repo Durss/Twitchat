@@ -761,9 +761,9 @@ export type TwitchatEventMap = {
 	ON_POLL_PROGRESS:
 		| {
 				/**
-				 * Poll's data
+				 * Polls' data
 				 */
-				poll: TwitchatDataTypes.MessagePollData;
+				polls: TwitchatDataTypes.MessagePollData[];
 		  }
 		| undefined;
 

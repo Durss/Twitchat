@@ -251,7 +251,7 @@
 							onHidden: () => onHideTooltip('poll'),
 						}"
 						@click="openNotifications('poll')"
-						v-if="storePoll.data?.id && storePoll.data?.isFake != true"
+						v-if="storePoll.activePolls.some((v) => v.isFake !== true)"
 					/>
 				</transition>
 
@@ -1072,7 +1072,8 @@ const pinnedMenuItems = computed(() => {
 				resultItem.trigger = trigger;
 			}
 		}
-		const tooltip = pinDisableState(resultItem).disabled
+		const state = pinDisableState(resultItem);
+		const tooltip = state.needsScopes
 			? t("global.grant_scope")
 			: menuItem.label || t(menuItem.labelKey);
 		resultItem.tooltip = tooltip;
@@ -1091,6 +1092,7 @@ const spotifyRateLimitedDurationFormated = computed((): string => {
 
 function pinDisableState(item: (typeof pinnedMenuItems.value)[number]): {
 	disabled: boolean;
+	needsScopes: boolean;
 	scopes: TwitchScopesString[];
 } {
 	let disabled = false;
@@ -1098,12 +1100,18 @@ function pinDisableState(item: (typeof pinnedMenuItems.value)[number]): {
 	switch (item.item.id) {
 		case "prediction": {
 			scopes = [TwitchScopes.MANAGE_PREDICTIONS];
-			disabled = !!storePrediction.data;
+			// disabled = !!storePrediction.data;
 			break;
 		}
 		case "poll": {
 			scopes = [TwitchScopes.MANAGE_POLLS];
-			disabled = !!storePoll.data;
+			// const twitchBusy = storePoll.activePolls.some(
+			// 	(v) => v.platform === "twitch" && v.channel_id === storeAuth.twitch.user.id,
+			// );
+			// const youtubeBusy =
+			// 	YoutubeHelper.instance.currentLiveChatIds.value.length === 0 ||
+			// 	storePoll.activePolls.some((v) => v.platform === "youtube" && !v.isFake);
+			// disabled = twitchBusy && youtubeBusy;
 			break;
 		}
 		case "streamInfo": {
@@ -1111,7 +1119,7 @@ function pinDisableState(item: (typeof pinnedMenuItems.value)[number]): {
 			break;
 		}
 	}
-	return { disabled: disabled || !TwitchUtils.hasScopes(scopes), scopes };
+	return { disabled: disabled, needsScopes: !TwitchUtils.hasScopes(scopes), scopes };
 }
 
 onBeforeMount(() => {
@@ -1780,11 +1788,11 @@ function openUserCard(user: TwitchatDataTypes.TwitchatUser, channel_id: string):
  */
 function onClickMenuItem(entry: (typeof pinnedMenuItems.value)[number]): void {
 	const disabledState = pinDisableState(entry);
-	if (disabledState.disabled) {
-		if (disabledState.scopes.length == 0) return;
+	if (disabledState.needsScopes) {
 		TwitchUtils.requestScopes(disabledState.scopes);
 		return;
 	}
+	if (disabledState.disabled) return;
 	const item = entry.item;
 	if (item.isModal) {
 		storeParams.openModal(item.modalId);

@@ -229,7 +229,7 @@ class PollRenderer extends Vue {
 			const progressBar = this.$refs.progress as HTMLElement;
 			// Don't animate the progress bar if we're only showing the result
 			// this is done by doResult()
-			if (progressBar && !this.showWinner) {
+			if (progressBar && !this.showWinner && this.duration > 0) {
 				const timeSpent = Math.min(this.duration, Date.now() - this.startedAt);
 				const percentDone = timeSpent / this.duration;
 				const percentRemaining = 1 - percentDone;

@@ -7,13 +7,14 @@ import type {
 	YoutubeFollowerResult,
 	YoutubeLiveBroadcast,
 	YoutubeMessages,
+	YoutubePollItem,
 } from "@/types/youtube/YoutubeDataTypes";
 import { ref } from "vue";
 import ApiHelper from "../ApiHelper";
 import Logger from "../Logger";
 import Utils from "../Utils";
 import TwitchUtils from "../twitch/TwitchUtils";
-import { type YoutubeScopesString } from "./YoutubeScopes";
+import { YoutubeScopes, type YoutubeScopesString } from "./YoutubeScopes";
 import StickerList from "./sticker_list.json";
 import { toast } from "../toast/toast";
 
@@ -25,6 +26,7 @@ export default class YoutubeHelper {
 	public liveFound: boolean = false;
 	public availableLiveBroadcasts = ref<YoutubeLiveBroadcast["items"]>([]);
 	public currentLiveChatIds = ref<string[]>([]);
+	public static readonly MAX_LIVE_CHATS = 3;
 
 	private static _instance: YoutubeHelper;
 
@@ -52,9 +54,26 @@ export default class YoutubeHelper {
 	 * after repeated errors, or that the user unselected, isn't forced back.
 	 */
 	private _knownLiveChatIds: { [liveId: string]: boolean } = {};
-	private _consecutiveApiFails: number = 0;
+	private _consecutiveApiFails: { [liveId: string]: number } = {};
 	private _viewerCountInterval: number = -1;
 	private _giftBombs: { [giftId: string]: TwitchatDataTypes.MessageYoutubeSubgiftData } = {};
+	/**
+	 * Currently active polls per live
+	 */
+	private _activePolls: { [liveId: string]: TwitchatDataTypes.MessagePollData } = {};
+	/**
+	 * Poll IDs that ended
+	 */
+	private _closedPollIds = new Set<string>();
+	/**
+	 * Polls created from Twitchat that youtube didn't announced yet
+	 */
+	private _unlistedPollIds = new Set<string>();
+	/**
+	 * Fake poll durations when starting them from Twitchat
+	 */
+	private _pollDurations: { [pollId: string]: number } = {};
+	private _pollEndTimeouts: { [pollId: string]: number } = {};
 
 	constructor() {}
 
@@ -387,37 +406,48 @@ export default class YoutubeHelper {
 							statusPriority.indexOf(b.status.lifeCycleStatus),
 					);
 				//Background check only connects to lives it never connected to before
-				const item = selectable.find(
-					(v) => !isBackgroundCheck || !this._knownLiveChatIds[v.snippet.liveChatId],
+				const isNew = (v: (typeof selectable)[number]) =>
+					!isBackgroundCheck || !this._knownLiveChatIds[v.snippet.liveChatId];
+				//Connect to all running lives
+				let toConnect = selectable.filter(
+					(v) => v.status.lifeCycleStatus == "live" && isNew(v),
 				);
-				if (item) {
-					const liveId = item.snippet.liveChatId;
+				if (toConnect.length == 0 && this.currentLiveChatIds.value.length == 0) {
+					toConnect = selectable.filter(isNew).slice(0, 1);
+				}
+				const freeSlots =
+					YoutubeHelper.MAX_LIVE_CHATS - this.currentLiveChatIds.value.length;
+				toConnect = toConnect
+					.filter((v) => !this.currentLiveChatIds.value.includes(v.snippet.liveChatId))
+					.slice(0, Math.max(0, freeSlots));
+				if (toConnect.length > 0) {
 					this.liveFound = true;
-					this._knownLiveChatIds[liveId] = true;
-					if (this.currentLiveChatIds.value.indexOf(liveId) == -1) {
-						this.currentLiveChatIds.value.push(liveId);
-					}
 					this.availableLiveBroadcasts.value = items;
 					this._lastMessageDate = Date.now();
-					const messageNotification: TwitchatDataTypes.MessageCustomData = {
-						id: Utils.getUUID(),
-						date: Date.now(),
-						channel_id: this._userData!.id,
-						platform: "youtube",
-						type: TwitchatDataTypes.TwitchatMessageType.CUSTOM,
-						icon: "youtube",
-						user: { name: "YouTube", color: "#ff0000" },
-						message: StoreProxy.i18n.t("chat.youtube.connected_to", {
-							TITLE: item.snippet.title,
-						}),
-						col: 0,
-					};
-					void StoreProxy.chat.addMessage(messageNotification);
-					Logger.instance.log("youtube", {
-						log: 'Select live "' + item.snippet.title + '"',
-						credits: this._creditsUsed,
-						liveID: this.currentLiveChatIds.value,
-					});
+					for (const item of toConnect) {
+						const liveId = item.snippet.liveChatId;
+						this._knownLiveChatIds[liveId] = true;
+						this.currentLiveChatIds.value.push(liveId);
+						const messageNotification: TwitchatDataTypes.MessageCustomData = {
+							id: Utils.getUUID(),
+							date: Date.now(),
+							channel_id: this._userData!.id,
+							platform: "youtube",
+							type: TwitchatDataTypes.TwitchatMessageType.CUSTOM,
+							icon: "youtube",
+							user: { name: "YouTube", color: "#ff0000" },
+							message: StoreProxy.i18n.t("chat.youtube.connected_to", {
+								TITLE: item.snippet.title,
+							}),
+							col: 0,
+						};
+						void StoreProxy.chat.addMessage(messageNotification);
+						Logger.instance.log("youtube", {
+							log: 'Select live "' + item.snippet.title + '"',
+							credits: this._creditsUsed,
+							liveID: this.currentLiveChatIds.value,
+						});
+					}
 					//Start polling messages
 					void this.getMessages();
 					clearTimeout(this._viewerCountInterval);
@@ -538,6 +568,7 @@ export default class YoutubeHelper {
 		url.searchParams.append("maxResults", "50");
 		url.searchParams.append("mine", "true");
 		url.searchParams.append("part", "snippet");
+		url.searchParams.append("part", "status");
 		url.searchParams.append("part", "statistics");
 		url.searchParams.append("broadcastType", "all");
 		try {
@@ -553,7 +584,7 @@ export default class YoutubeHelper {
 				const items = json.items;
 				this._viewerCount = items.map((v) => {
 					return {
-						count: parseInt(v.statistics.concurrentViewers),
+						count: Math.max(1, parseInt(v.statistics.concurrentViewers)),
 						id: v.snippet.liveChatId,
 						title: v.snippet.title,
 					};
@@ -572,6 +603,18 @@ export default class YoutubeHelper {
 					viewers: total,
 					previewUrl: "",
 				};
+
+				const newLive = items.some(
+					(v) =>
+						v.status.lifeCycleStatus == "live" &&
+						!this._knownLiveChatIds[v.snippet.liveChatId],
+				);
+				if (
+					newLive &&
+					this.currentLiveChatIds.value.length < YoutubeHelper.MAX_LIVE_CHATS
+				) {
+					void this.getCurrentLiveBroadcast(true);
+				}
 			}
 		} catch (_error) {}
 	}
@@ -638,7 +681,7 @@ export default class YoutubeHelper {
 				const res = await fetch(url, { method: "GET", headers: this.headers });
 				this._creditsUsed++;
 				if (res.status == 200) {
-					this._consecutiveApiFails = 0;
+					delete this._consecutiveApiFails[liveId];
 					//Check all message IDs
 					const idsDone: { [key: string]: boolean } = {};
 					if (!pageToken) {
@@ -681,6 +724,8 @@ export default class YoutubeHelper {
 
 					this.logEventsToServer(loggedEvents, liveId);
 
+					this.updateActivePoll(json.activePollItem, liveId);
+
 					maxDelay = Math.max(maxDelay, json.pollingIntervalMillis || 10000);
 
 					this._lastMessagePage[liveId] = json.nextPageToken;
@@ -721,7 +766,9 @@ export default class YoutubeHelper {
 						//Refresh auth token, stop there if refreshing failed
 						if (!(await this.refreshToken())) return;
 					} else {
-						if (++this._consecutiveApiFails === 11) {
+						const fails = (this._consecutiveApiFails[liveId] ?? 0) + 1;
+						this._consecutiveApiFails[liveId] = fails;
+						if (fails === 11) {
 							if (errorCode == "liveChatEnded") {
 								//Live broadcast ended
 								errorReason = StoreProxy.i18n.t("error.youtube_chat_ended");
@@ -744,9 +791,8 @@ export default class YoutubeHelper {
 							toast(errorReason, { type: "error" });
 							this.currentLiveChatIds.value.splice(i, 1);
 							i--;
-							//Start counting from scratch for the next live. Once no chat
-							//remains, background check starts looking for a new live
-							this._consecutiveApiFails = 0;
+							//Once no chat remains, background check starts looking for a new live
+							delete this._consecutiveApiFails[liveId];
 						}
 					}
 				}
@@ -769,7 +815,14 @@ export default class YoutubeHelper {
 		const elapsedTime = Math.round((Date.now() - this._lastMessageDate) / 1000);
 		const closestDelayEntry =
 			delays.find(({ delay }) => delay >= elapsedTime) || delays[delays.length - 1]!;
-		const additionalDelay = delays[Math.max(delays.indexOf(closestDelayEntry) - 1, 0)]!.add;
+		let additionalDelay = delays[Math.max(delays.indexOf(closestDelayEntry) - 1, 0)]!.add;
+
+		// drop polls from live we're not connected to anymore
+		for (const liveId in this._activePolls) {
+			if (!this.currentLiveChatIds.value.includes(liveId)) this.forgetPoll(liveId);
+		}
+		// keep polling messages as long as a poll is active
+		if (Object.keys(this._activePolls).length > 0) additionalDelay = 0;
 
 		//Log any delay change
 		if (additionalDelay != this._lastMessageDelay) {
@@ -927,6 +980,7 @@ export default class YoutubeHelper {
 			liveID: this.currentLiveChatIds.value,
 		});
 		this.connected.value = false;
+		for (const liveId in this._activePolls) this.forgetPoll(liveId);
 		this.currentLiveChatIds.value = [];
 		this.availableLiveBroadcasts.value = [];
 		clearTimeout(this._pollMessageTimeout);
@@ -1250,6 +1304,144 @@ export default class YoutubeHelper {
 		return false;
 	}
 
+	/**
+	 * Creates a poll on given live ID or all if omitted
+	 * @throws Error with a message to display
+	 */
+	public async createPoll(
+		question: string,
+		options: string[],
+		duration_s: number,
+		liveIds?: string[],
+	): Promise<void> {
+		//Copy the list, a live may get disconnected while requests are running
+		const lives = (liveIds ?? this.currentLiveChatIds.value).concat();
+		if (!this.connected.value || lives.length === 0) {
+			throw new Error(StoreProxy.i18n.t("chat.form.youtube_not_connected"));
+		}
+		if (!this.requestScopes([YoutubeScopes.CHAT_MODERATE])) {
+			throw new Error(StoreProxy.i18n.t("chat.form.youtube_missing_scope"));
+		}
+
+		const results = await Promise.allSettled(
+			lives.map((liveId) => this.createPollOnLive(question, options, duration_s, liveId)),
+		);
+
+		const errors: string[] = [];
+		results.forEach((result, index) => {
+			if (result.status === "fulfilled") return;
+			const message = (result.reason as Error).message;
+			if (lives.length === 1) {
+				errors.push(message);
+			} else {
+				//Tell which live failed
+				const liveId = lives[index]!;
+				const live = this.availableLiveBroadcasts.value.find(
+					(v) => v.snippet.liveChatId === liveId,
+				);
+				errors.push((live?.snippet.title ?? liveId) + ": " + message);
+			}
+		});
+		if (errors.length > 0) throw new Error(errors.join("\n"));
+	}
+
+	/**
+	 * Creates a poll on the given live
+	 *
+	 * @throws Error with a message to display
+	 */
+	private async createPollOnLive(
+		question: string,
+		options: string[],
+		duration_s: number,
+		liveId: string,
+	): Promise<void> {
+		if (this._activePolls[liveId]) {
+			throw new Error(StoreProxy.i18n.t("error.poll_active"));
+		}
+
+		this._creditsUsed += 50;
+		Logger.instance.log("youtube", {
+			log: "Create poll on live " + liveId,
+			credits: this._creditsUsed,
+			liveID: this.currentLiveChatIds.value,
+		});
+
+		const url = new URL(this.API_PATH + "liveChat/messages");
+		url.searchParams.append("part", "id");
+		url.searchParams.append("part", "snippet");
+		url.searchParams.append("part", "authorDetails");
+		const body = {
+			snippet: {
+				liveChatId: liveId,
+				type: "pollEvent",
+				pollDetails: {
+					metadata: {
+						questionText: question.substring(0, 100),
+						options: options.slice(0, 4).map((v) => {
+							return { optionText: v.substring(0, 35) };
+						}),
+					},
+				},
+			},
+		};
+		const res = await fetch(url, {
+			method: "POST",
+			headers: this.headers,
+			body: JSON.stringify(body),
+		});
+		if (res.status == 200) {
+			const poll = (await res.json()) as YoutubePollItem;
+			if (duration_s > 0) {
+				this._pollDurations[poll.id] = duration_s;
+				this._pollEndTimeouts[poll.id] = window.setTimeout(() => {
+					this.endPoll(poll.id).catch((error: Error) => {
+						toast(error.message, { type: "error" });
+					});
+				}, duration_s * 1000);
+			}
+			this.updateActivePoll(poll, liveId, false);
+			return;
+		}
+		throw new Error(await this.parseApiError(res, "Failed creating poll"));
+	}
+
+	/**
+	 * End given poll ID
+	 * (searches for each on all connected lives)
+	 *
+	 * @param pollId
+	 * @throws Error with a message to display
+	 */
+	public async endPoll(pollId: string): Promise<void> {
+		const liveId = Object.keys(this._activePolls).find(
+			(id) => this._activePolls[id]!.id === pollId,
+		);
+		//Poll already ended
+		if (!liveId) return;
+
+		clearTimeout(this._pollEndTimeouts[pollId]);
+		this._creditsUsed += 50;
+		Logger.instance.log("youtube", {
+			log: "End poll #" + pollId,
+			credits: this._creditsUsed,
+			liveID: this.currentLiveChatIds.value,
+		});
+
+		const url = new URL(this.API_PATH + "liveChat/messages/transition");
+		url.searchParams.append("id", pollId);
+		url.searchParams.append("status", "closed");
+		url.searchParams.append("part", "id");
+		url.searchParams.append("part", "snippet");
+		const res = await fetch(url, { method: "POST", headers: this.headers });
+		if (res.status == 200) {
+			const poll = (await res.json()) as YoutubePollItem;
+			this.finalizePoll(liveId, poll);
+			return;
+		}
+		throw new Error(await this.parseApiError(res, "Failed ending poll #" + pollId));
+	}
+
 	public async getUserListInfo(ids: string[]): Promise<TwitchatDataTypes.TwitchatUser[]> {
 		if (!this.connected.value) return [];
 
@@ -1288,6 +1480,22 @@ export default class YoutubeHelper {
 			} catch (_error) {}
 		}
 		return users;
+	}
+
+	/**
+	 * Gets a live info from a poll ID
+	 */
+	public getLiveFromPollId(pollId: string): YoutubeLiveBroadcast["items"][number] | null {
+		for (const liveId in this._activePolls) {
+			const poll = this._activePolls[liveId];
+			if (poll?.id == pollId)
+				return (
+					this.availableLiveBroadcasts.value.find(
+						(v) => v.snippet.liveChatId === liveId,
+					) || null
+				);
+		}
+		return null;
 	}
 
 	/*******************
@@ -1433,6 +1641,156 @@ export default class YoutubeHelper {
 	}
 
 	/**
+	 * Logs a failed API call and returns an error message to display
+	 *
+	 * @param res failed API response
+	 * @param log log prefix
+	 */
+	private async parseApiError(res: Response, log: string): Promise<string> {
+		const txt = await res.text();
+		Logger.instance.log("youtube", {
+			log: log + " (status: " + res.status + ")",
+			error: txt,
+			credits: this._creditsUsed,
+			liveID: this.currentLiveChatIds.value,
+		});
+		try {
+			const message = JSON.parse(txt).error.message;
+			if (message) return message;
+		} catch (_error) {}
+		return StoreProxy.i18n.t("error.youtube_unknown");
+	}
+
+	/**
+	 * Called when a poll event is received.
+	 * These are sent when a poll starts and when it ends.
+	 * Running polls are read from "activePollItem", only the end is handled here.
+	 */
+	private onPollEvent(item: YoutubePollItem, liveId: string): void {
+		if (item.snippet.pollDetails.status !== "closed") return;
+		const poll = this._activePolls[liveId];
+		//Ignores the closed polls listed in the history loaded on connection
+		if (!poll) return;
+		//Closed event may come with its own ID, can't match it to the tracked poll.
+		//Ignores the end of the poll the tracked one replaced, as it's older.
+		if (new Date(item.snippet.publishedAt).getTime() < poll.started_at) return;
+		//Only one poll per chat, the closed one is the one we're tracking.
+		this.finalizePoll(liveId, item);
+	}
+
+	/**
+	 * Updates the poll running on the given live from the "activePollItem"
+	 * of a messages list response, or from the response of the poll creation
+	 *
+	 * @param fromList false if item is the response of the poll creation
+	 */
+	private updateActivePoll(
+		item: YoutubePollItem | undefined,
+		liveId: string,
+		fromList = true,
+	): void {
+		if (item && this._closedPollIds.has(item.id)) item = undefined;
+
+		const prevPoll = this._activePolls[liveId];
+		if (prevPoll && prevPoll.id !== item?.id) {
+			//Poll just created, the list may predate it or not be up to date yet
+			if (!item && this._unlistedPollIds.has(prevPoll.id)) return;
+			//Poll is gone without us receiving its "closed" event
+			this.finalizePoll(liveId);
+		}
+		if (!item) return;
+
+		if (fromList) this._unlistedPollIds.delete(item.id);
+		else this._unlistedPollIds.add(item.id);
+
+		const poll = this.parsePoll(item, liveId);
+		const unchanged =
+			prevPoll?.id === poll.id &&
+			prevPoll.choices.every((c, index) => c.votes === poll.choices[index]?.votes);
+		if (unchanged) return;
+
+		this._activePolls[liveId] = poll;
+		StoreProxy.poll.updatePoll(poll);
+	}
+
+	/**
+	 * Converts a YouTube poll to a Twitchat poll
+	 */
+	private parsePoll(item: YoutubePollItem, liveId: string): TwitchatDataTypes.MessagePollData {
+		let winner: TwitchatDataTypes.MessagePollDataChoice | undefined;
+		const choices = item.snippet.pollDetails.metadata.options.map((option, index) => {
+			const choice: TwitchatDataTypes.MessagePollDataChoice = {
+				id: index.toString(),
+				label: option.optionText,
+				votes: parseInt(option.tally ?? "0") || 0,
+			};
+			if (!winner || choice.votes > winner.votes) winner = choice;
+			return choice;
+		});
+
+		//No creator given as only the channel owner can create a poll
+		return {
+			id: item.id,
+			date: Date.now(),
+			platform: "youtube",
+			type: TwitchatDataTypes.TwitchatMessageType.POLL,
+			channel_id: this._liveIdToChanId[liveId]!,
+			title: item.snippet.pollDetails.metadata.questionText,
+			choices,
+			duration_s: this._pollDurations[item.id] ?? 0,
+			started_at: new Date(item.snippet.publishedAt).getTime(),
+			winner,
+		};
+	}
+
+	/**
+	 * Posts the result of the poll running on the given live and removes it
+	 *
+	 * @param liveId
+	 * @param item poll with its final results. Last known results are used if omitted
+	 */
+	private finalizePoll(liveId: string, item?: YoutubePollItem): void {
+		const prevPoll = this._activePolls[liveId];
+		if (!prevPoll) return;
+
+		const hasResults = item?.snippet.pollDetails.metadata.options.some(
+			(v) => v.tally != undefined,
+		);
+		const poll = item && hasResults ? this.parsePoll(item, liveId) : prevPoll;
+		//Closed event may come with its own ID, keep the one known by the store
+		poll.id = prevPoll.id;
+		poll.started_at = prevPoll.started_at;
+		poll.ended_at = Date.now();
+
+		this.untrackPoll(liveId);
+		StoreProxy.poll.updatePoll(poll, true);
+		StoreProxy.poll.removePoll(poll.id);
+	}
+
+	/**
+	 * Removes the poll of the given live without posting its result
+	 */
+	private forgetPoll(liveId: string): void {
+		const poll = this.untrackPoll(liveId);
+		if (poll) StoreProxy.poll.removePoll(poll.id);
+	}
+
+	/**
+	 * Stops tracking the poll of the given live
+	 */
+	private untrackPoll(liveId: string): TwitchatDataTypes.MessagePollData | undefined {
+		const poll = this._activePolls[liveId];
+		if (!poll) return undefined;
+		delete this._activePolls[liveId];
+		this._closedPollIds.add(poll.id);
+		this._unlistedPollIds.delete(poll.id);
+		clearTimeout(this._pollEndTimeouts[poll.id]);
+		delete this._pollEndTimeouts[poll.id];
+		delete this._pollDurations[poll.id];
+		return poll;
+	}
+
+	/**
 	 * Parses a emssage
 	 */
 	private async parseMessage(
@@ -1454,6 +1812,10 @@ export default class YoutubeHelper {
 			}
 			case "tombstone": {
 				StoreProxy.chat.deleteMessageByID(m.id, undefined, false);
+				return null;
+			}
+			case "pollEvent": {
+				this.onPollEvent({ ...m, snippet: m.snippet }, liveId);
 				return null;
 			}
 		}

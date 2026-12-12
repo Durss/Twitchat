@@ -506,7 +506,7 @@ export default class TwitchUtils {
 					title: src.title,
 					choices,
 				};
-				StoreProxy.poll.setCurrentPoll(poll);
+				StoreProxy.poll.updatePoll(poll);
 			}
 			return json.data;
 		}
@@ -532,7 +532,6 @@ export default class TwitchUtils {
 		const res = await this.callApi(url, options);
 		const json = await res.json();
 		if (res.status == 200) {
-			// StoreProxy.poll.setCurrentPoll(json.data);
 			return json.data;
 		}
 		throw json;

@@ -2866,10 +2866,10 @@ export default class EventSub {
 		};
 
 		const isComplete = topic === "channel.poll.end";
-		StoreProxy.poll.setCurrentPoll(poll, isComplete);
+		StoreProxy.poll.updatePoll(poll, isComplete);
 		if (isComplete) {
 			//Clear poll
-			StoreProxy.poll.setCurrentPoll(null);
+			StoreProxy.poll.removePoll(poll.id);
 		}
 	}
 

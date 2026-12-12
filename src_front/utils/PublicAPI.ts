@@ -178,7 +178,7 @@ export default class PublicAPI extends EventDispatcher {
 			showViewerCount: StoreProxy.params.appearance.showViewersCount.value as boolean,
 			messageMergeEnabled: StoreProxy.params.features.mergeConsecutive.value as boolean,
 			isMessageHighlighted: StoreProxy.chat.highlightedMessageId != null,
-			hasActivePoll: StoreProxy.poll.data != null,
+			hasActivePoll: StoreProxy.poll.activePolls.length > 0,
 			hasActivePrediction: StoreProxy.prediction.data != null,
 			hasActiveBingo: StoreProxy.bingo.data != null,
 			hasActiveRaffle: StoreProxy.raffle.raffleList.filter((v) => !v.ghost).length > 0,

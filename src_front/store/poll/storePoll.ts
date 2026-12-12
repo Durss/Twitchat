@@ -2,6 +2,8 @@ import type { StoreActions, StoreGetters } from "@/types/pinia-helpers";
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import PublicAPI from "@/utils/PublicAPI";
 import TriggerActionHandler from "@/utils/triggers/TriggerActionHandler";
+import TwitchUtils from "@/utils/twitch/TwitchUtils";
+import YoutubeHelper from "@/utils/youtube/YoutubeHelper";
 import { acceptHMRUpdate, defineStore } from "pinia";
 import DataStore from "../DataStore";
 import StoreProxy, { type IPollActions, type IPollGetters, type IPollState } from "../StoreProxy";
@@ -14,7 +16,7 @@ let isFirstPopulate = true;
 
 export const storePoll = defineStore("poll", {
 	state: (): IPollState => ({
-		data: null,
+		activePolls: [],
 		overlayParams: {
 			showTitle: true,
 			listMode: true,
@@ -63,28 +65,61 @@ export const storePoll = defineStore("poll", {
 			this.overlayParams.placement = params.placement || "bl";
 		},
 
-		setCurrentPoll(data: TwitchatDataTypes.MessagePollData | null, postOnChat?: boolean) {
-			if (data != null) {
-				if (endedPollIds.has(data.id)) return;
-				//Executes the start poll trigger if there was no poll data before
-				if (!this.data) {
-					data.isStart = true;
-					TriggerActionHandler.instance.execute(data);
-				} else {
-					data.isStart = false;
-				}
-				if (postOnChat) {
-					void StoreProxy.chat.addMessage(data);
-				}
-
-				PublicAPI.instance.broadcast("ON_POLL_PROGRESS", { poll: data });
-			} else if (this.data) {
-				endedPollIds.add(this.data.id);
-				PublicAPI.instance.broadcast("ON_POLL_PROGRESS", undefined);
+		updatePoll(data: TwitchatDataTypes.MessagePollData, postOnChat?: boolean) {
+			if (endedPollIds.has(data.id)) return;
+			const index = this.activePolls.findIndex((v) => v.id === data.id);
+			//Executes the start poll trigger if that poll wasn't running yet
+			if (index == -1) {
+				data.isStart = true;
+				TriggerActionHandler.instance.execute(data);
+			} else {
+				data.isStart = false;
+			}
+			if (postOnChat) {
+				void StoreProxy.chat.addMessage(data);
 			}
 
-			this.data = data;
+			if (index == -1) this.activePolls.push(data);
+			else this.activePolls.splice(index, 1, data);
+
 			PublicAPI.instance.broadcastGlobalStates();
+		},
+
+		removePoll(pollId: string) {
+			const index = this.activePolls.findIndex((v) => v.id === pollId);
+			if (index == -1) return;
+			endedPollIds.add(pollId);
+			this.activePolls.splice(index, 1);
+			//The overlay displays the oldest poll, if it's that one, close it.
+			//Next poll will be displayed on its next update
+			if (index === 0) {
+				PublicAPI.instance.broadcast("ON_POLL_PROGRESS", undefined);
+			}
+			PublicAPI.instance.broadcastGlobalStates();
+		},
+
+		canEndPoll(poll: TwitchatDataTypes.MessagePollData): boolean {
+			if (poll.isFake) return false;
+			switch (poll.platform) {
+				case "twitch":
+					return StoreProxy.auth.isModerator(poll.channel_id);
+				case "youtube":
+					return poll.channel_id === StoreProxy.auth.youtube?.user.id;
+			}
+			return false;
+		},
+
+		async endPoll(poll: TwitchatDataTypes.MessagePollData): Promise<void> {
+			switch (poll.platform) {
+				case "twitch": {
+					await TwitchUtils.endPoll(poll.id, poll.channel_id);
+					break;
+				}
+				case "youtube": {
+					await YoutubeHelper.instance.endPoll(poll.id);
+					break;
+				}
+			}
 		},
 
 		setOverlayParams(params: PollOverlayParamStoreData): void {
@@ -96,8 +131,8 @@ export const storePoll = defineStore("poll", {
 		},
 
 		broadcastState(): void {
-			if (this.data) {
-				PublicAPI.instance.broadcast("ON_POLL_PROGRESS", { poll: this.data });
+			if (this.activePolls.length > 0) {
+				PublicAPI.instance.broadcast("ON_POLL_PROGRESS", { polls: this.activePolls });
 			}
 			PublicAPI.instance.broadcast("ON_POLL_OVERLAY_CONFIGS", {
 				parameters: this.overlayParams,

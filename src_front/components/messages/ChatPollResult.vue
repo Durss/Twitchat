@@ -1,6 +1,13 @@
 <template>
 	<div class="chatpollresult chatMessage highlight pollResult" ref="rootEl">
-		<Icon name="poll" alt="icon" class="icon" />
+		<div class="icons">
+			<Icon name="poll" alt="icon" />
+			<Icon
+				:name="props.messageData.platform"
+				:theme="props.messageData.platform"
+				:alt="props.messageData.platform"
+			/>
+		</div>
 		<div class="content">
 			<div class="title">{{ props.messageData.title }}</div>
 
@@ -53,6 +60,7 @@ import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth";
 import { storeCommon as useStoreCommon } from "@/store/common/storeCommon";
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import { computed, onBeforeMount, ref, useTemplateRef } from "vue";
+import Icon from "../Icon.vue";
 
 const props = defineProps<{
 	messageData: TwitchatDataTypes.MessagePollData;
@@ -108,8 +116,13 @@ onBeforeMount(() => {
 
 <style scoped lang="less">
 .chatpollresult {
-	& > .icon {
-		color: v-bind(iconColor);
+	.icons {
+		gap: 0.5em;
+		display: flex;
+		flex-direction: column;
+		.icon {
+			color: v-bind(iconColor);
+		}
 	}
 }
 </style>

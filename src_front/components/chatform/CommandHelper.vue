@@ -6,7 +6,11 @@
 					@click.capture="openModal('poll')"
 					icon="poll"
 					:disabled="!canCreatePoll"
-					v-tooltip="hasChannelPoints ? t('cmdmenu.poll') : t('cmdmenu.not_affiliate')"
+					v-tooltip="
+						hasChannelPoints || canCreateYoutubePoll
+							? t('cmdmenu.poll')
+							: t('cmdmenu.not_affiliate')
+					"
 					>{{ t("cmdmenu.poll") }}</TTButton
 				>
 			</div>
@@ -286,6 +290,7 @@ import type { TwitchDataTypes } from "@/types/twitch/TwitchDataTypes";
 import Utils from "@/utils/Utils";
 import { TwitchChannelModerateV2Scopes, TwitchScopes } from "@/utils/twitch/TwitchScopes";
 import TwitchUtils from "@/utils/twitch/TwitchUtils";
+import YoutubeHelper from "@/utils/youtube/YoutubeHelper";
 import { gsap } from "gsap/gsap-core";
 import {
 	computed,
@@ -326,12 +331,6 @@ useCloseOnEscape(close);
 
 const raidUser = ref<TwitchDataTypes.UserInfo | undefined>(undefined);
 const adCooldown = ref<number>(0);
-const canEditStreamInfos = ref<boolean>(false);
-const canStartCommercial = ref<boolean>(false);
-const canClearChat = ref<boolean>(false);
-const canRaid = ref<boolean>(false);
-const canCreatePrediction = ref<boolean>(false);
-const canCreatePoll = ref<boolean>(false);
 
 const param_followOnly = ref<TwitchatDataTypes.ParameterData<boolean>>({
 	type: "boolean",
@@ -372,6 +371,40 @@ const hasChannelPoints = computed<boolean>(() => {
 const isAdmin = computed<boolean>(() => {
 	return storeAuth.twitch.user.is_admin === true;
 });
+const canEditStreamInfos = computed<boolean>(() => {
+	return TwitchUtils.hasScopes([TwitchScopes.SET_STREAM_INFOS]);
+});
+const canStartCommercial = computed<boolean>(() => {
+	return TwitchUtils.hasScopes([TwitchScopes.START_COMMERCIAL]) && hasChannelPoints.value;
+});
+const canClearChat = computed<boolean>(() => {
+	return TwitchUtils.hasScopes([TwitchScopes.DELETE_MESSAGES]);
+});
+const canRaid = computed<boolean>(() => {
+	return TwitchUtils.hasScopes([TwitchScopes.START_RAID, ...TwitchChannelModerateV2Scopes]);
+});
+const canCreatePrediction = computed<boolean>(() => {
+	return (
+		hasChannelPoints.value &&
+		TwitchUtils.hasScopes([TwitchScopes.MANAGE_PREDICTIONS]) &&
+		(storePrediction.data?.id == undefined ||
+			storePrediction.data?.channel_id !== StoreProxy.auth.twitch.user.id)
+	);
+});
+const canCreateTwitchPoll = computed<boolean>(() => {
+	return hasChannelPoints.value && TwitchUtils.hasScopes([TwitchScopes.MANAGE_POLLS]);
+});
+const canCreateYoutubePoll = computed<boolean>(() => {
+	return (
+		YoutubeHelper.instance.connected.value &&
+		YoutubeHelper.instance.currentLiveChatIds.value.length > 0
+	);
+});
+const canCreatePoll = computed<boolean>(() => {
+	return canCreateTwitchPoll.value || canCreateYoutubePoll.value;
+});
+
+const uid = storeAuth.twitch.user.id;
 
 onBeforeMount(() => {
 	param_followOnly.value.labelKey = "cmdmenu.followersOnly";
@@ -379,25 +412,7 @@ onBeforeMount(() => {
 	param_emotesOnly.value.labelKey = "cmdmenu.emotesOnly";
 	param_slowMode.value.labelKey = "cmdmenu.slowMode";
 
-	const uid = storeAuth.twitch.user.id;
-
 	document.addEventListener("mousedown", onClick);
-
-	watch(
-		() => storeStream.commercial[uid]!.prevAdStart_at,
-		() => {
-			adCooldown.value = storeStream.commercial[uid]!.prevAdStart_at - Date.now();
-		},
-	);
-
-	const channelId = storeAuth.twitch.user.id;
-	watch(
-		() => storeStream.roomSettings[channelId],
-		() => {
-			populateSettings();
-		},
-		{ deep: true },
-	);
 
 	adCooldown.value = Math.max(0, storeStream.commercial[uid]!.prevAdStart_at - Date.now());
 	adCooldownInterval = window.setInterval(() => {
@@ -405,33 +420,6 @@ onBeforeMount(() => {
 		adCooldown.value -= 1000;
 		if (adCooldown.value < 0) adCooldown.value = 0;
 	}, 1000);
-
-	watch(
-		() => storeAuth.twitch.scopes,
-		() => {
-			canEditStreamInfos.value = TwitchUtils.hasScopes([TwitchScopes.SET_STREAM_INFOS]);
-			canStartCommercial.value =
-				TwitchUtils.hasScopes([TwitchScopes.START_COMMERCIAL]) && hasChannelPoints.value;
-			canClearChat.value = TwitchUtils.hasScopes([TwitchScopes.DELETE_MESSAGES]);
-			canRaid.value = TwitchUtils.hasScopes([
-				TwitchScopes.START_RAID,
-				...TwitchChannelModerateV2Scopes,
-			]);
-
-			canCreatePrediction.value =
-				hasChannelPoints.value &&
-				TwitchUtils.hasScopes([TwitchScopes.MANAGE_PREDICTIONS]) &&
-				(storePrediction.data?.id == undefined ||
-					storePrediction.data?.channel_id !== StoreProxy.auth.twitch.user.id);
-
-			canCreatePoll.value =
-				hasChannelPoints.value &&
-				TwitchUtils.hasScopes([TwitchScopes.MANAGE_POLLS]) &&
-				(storePoll.data?.id == undefined ||
-					storePoll.data?.channel_id !== StoreProxy.auth.twitch.user.id);
-		},
-		{ immediate: true },
-	);
 
 	populateSettings();
 });
@@ -459,10 +447,13 @@ function startAd(duration: number): void {
 function openModal(type: TwitchatDataTypes.ModalTypes): void {
 	switch (type) {
 		case "poll": {
-			if (!hasChannelPoints.value) return;
-			if (!TwitchUtils.hasScopes([TwitchScopes.MANAGE_POLLS])) {
-				storeAuth.requestTwitchScopes([TwitchScopes.MANAGE_POLLS]);
-				return;
+			//YouTube polls need neither channel points nor Twitch scopes
+			if (!canCreateYoutubePoll.value) {
+				if (!hasChannelPoints.value) return;
+				if (!TwitchUtils.hasScopes([TwitchScopes.MANAGE_POLLS])) {
+					storeAuth.requestTwitchScopes([TwitchScopes.MANAGE_POLLS]);
+					return;
+				}
 			}
 			if (!canCreatePoll.value) return;
 			break;
@@ -643,13 +634,20 @@ function requestRaidScopes(): void {
 	storeAuth.requestTwitchScopes([TwitchScopes.START_RAID, ...TwitchChannelModerateV2Scopes]);
 }
 
-function onTogglePin(pinId: (typeof TwitchatDataTypes.PinnableMenuItems)[number]["id"]): void {
-	storeParams.toggleChatMenuPin(pinId);
-}
+watch(
+	() => storeStream.commercial[uid]!.prevAdStart_at,
+	() => {
+		adCooldown.value = storeStream.commercial[uid]!.prevAdStart_at - Date.now();
+	},
+);
 
-function isPinned(pinId: (typeof TwitchatDataTypes.PinnableMenuItems)[number]["id"]): boolean {
-	return storeParams.pinnedMenuItems.findIndex((v) => v == pinId) > -1;
-}
+watch(
+	() => storeStream.roomSettings[uid],
+	() => {
+		populateSettings();
+	},
+	{ deep: true },
+);
 </script>
 
 <style scoped lang="less">

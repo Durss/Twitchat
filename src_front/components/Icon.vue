@@ -37,7 +37,22 @@ const store = storeCommon();
 const props = withDefaults(
 	defineProps<{
 		name: string;
-		theme?: "" | "dark" | "light" | "primary" | "secondary" | "alert" | "premium" | "twitch";
+		theme?:
+			| ""
+			| "dark"
+			| "light"
+			| "primary"
+			| "secondary"
+			| "alert"
+			| "premium"
+			| "twitch"
+			| "youtube"
+			| "twitchat"
+			| "instagram"
+			| "tiktok"
+			| "facebook"
+			| "kick"
+			| "bluesky";
 		forceFill?: boolean;
 	}>(),
 	{
@@ -52,13 +67,7 @@ const disposed = ref(false);
 
 const classes = computed(() => {
 	let res = ["icon"];
-	if (props.theme == "dark") res.push("dark");
-	if (props.theme == "light") res.push("light");
-	if (props.theme == "primary") res.push("primary");
-	if (props.theme == "secondary") res.push("secondary");
-	if (props.theme == "alert") res.push("alert");
-	if (props.theme == "premium") res.push("premium");
-	if (props.theme == "twitch") res.push("twitch");
+	if (props.theme) res.push(props.theme);
 	if (props.forceFill === true) res.push("forceFill");
 	return res;
 });
@@ -162,6 +171,9 @@ onBeforeUnmount(() => {
 	}
 	&.twitch {
 		color: var(--color-twitch) !important;
+	}
+	&.youtube {
+		color: var(--color-youtube) !important;
 	}
 }
 </style>

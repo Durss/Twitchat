@@ -18,6 +18,30 @@
 			</div>
 
 			<form class="form" @submit.prevent="submitForm()">
+				<template v-if="youtubeAvailable">
+					<ParamItem
+						v-newflag="{ date: $config.NEW_FLAGS_DATE_V17, id: 'poll.platform' }"
+						:paramData="param_twitch"
+						v-model="param_twitch.value"
+					>
+						<div class="card-item alert alreadyRunning" v-if="isActiveTwitchPoll">
+							{{ t("poll.form.already_running") }}
+						</div>
+					</ParamItem>
+					<ParamItem
+						v-newflag="{
+							date: $config.NEW_FLAGS_DATE_V17,
+							id: 'poll.platform',
+						}"
+						:paramData="param_youtube"
+						v-model="param_youtube.value"
+					>
+						<div class="card-item alert alreadyRunning" v-if="isActiveYoutubePoll">
+							{{ t("poll.form.already_running") }}
+						</div>
+					</ParamItem>
+				</template>
+
 				<ParamItem
 					:paramData="param_title"
 					v-model="title"
@@ -29,17 +53,22 @@
 				<div class="card-item answers">
 					<label for="poll_answer">{{ t("poll.form.answers") }}</label>
 
-					<div class="field" v-for="(a, index) in answers.length" :key="index">
+					<div class="field" v-for="(a, index) in maxAnswers" :key="index">
 						<input
 							type="text"
 							id="poll_answer"
 							v-model="answers[index]"
-							maxlength="25"
+							:maxlength="answerMaxLength"
 							v-autofocus="index == 0 && title != ''"
 							:tabindex="index + 2"
 							@change="onValueChange()"
 						/>
-						<div class="len">{{ answers[index]!.length }}/25</div>
+						<div
+							class="len"
+							:class="{ error: answers[index]!.length > answerMaxLength }"
+						>
+							{{ answers[index]!.length }}/{{ answerMaxLength }}
+						</div>
 					</div>
 
 					<PlaceholderSelector
@@ -50,6 +79,7 @@
 					/>
 				</div>
 				<ParamItem
+					v-if="sendOnTwitch"
 					:paramData="param_extraVotes"
 					v-model="param_extraVotes.value"
 					@change="onValueChange()"
@@ -63,14 +93,15 @@
 					/>
 				</ParamItem>
 				<ParamItem :paramData="param_duration" @change="onValueChange()" />
+				<div class="card-item youtubeDuration" v-if="sendOnYoutube">
+					<Icon name="youtube" />{{ t("poll.form.youtube_duration") }}
+				</div>
 
 				<TTButton
 					type="submit"
 					v-if="triggerMode === false"
 					:loading="loading"
-					:disabled="
-						title.length < 1 || answers.filter((v) => v.trim().length > 0).length < 2
-					"
+					:disabled="!canSubmit"
 					>{{ t("global.start") }}</TTButton
 				>
 				<div class="errorCard" v-if="error" @click="error = ''">{{ error }}</div>
@@ -82,7 +113,6 @@
 <script setup lang="ts">
 import { useSidePanel } from "@/composables/useSidePanel";
 import DataStore from "@/store/DataStore";
-import StoreProxy from "@/store/StoreProxy";
 import { storeMain as useStoreMain } from "@/store/storeMain";
 import {
 	TriggerEventPlaceholders,
@@ -93,7 +123,16 @@ import {
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import TwitchUtils from "@/utils/twitch/TwitchUtils";
 import VoiceController from "@/utils/voice/VoiceController";
-import { onBeforeMount, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import YoutubeHelper from "@/utils/youtube/YoutubeHelper";
+import {
+	computed,
+	onBeforeMount,
+	onBeforeUnmount,
+	onMounted,
+	ref,
+	useTemplateRef,
+	watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import ClearButton from "../ClearButton.vue";
 import TTButton from "../TTButton.vue";
@@ -101,6 +140,8 @@ import ParamItem from "../params/ParamItem.vue";
 import PlaceholderSelector from "../params/PlaceholderSelector.vue";
 import FormVoiceControllHelper from "../voice/FormVoiceControllHelper";
 import VoiceGlobalCommandsHelper from "../voice/VoiceGlobalCommandsHelper.vue";
+import { storePoll as useStorePoll } from "@/store/poll/storePoll.js";
+import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth.js";
 
 const props = withDefaults(
 	defineProps<{
@@ -118,6 +159,8 @@ const emit = defineEmits<{ close: [] }>();
 
 const { t } = useI18n();
 const storeMain = useStoreMain();
+const storePoll = useStorePoll();
+const storeAuth = useStoreAuth();
 const rootEl = useTemplateRef("rootEl");
 const { close } = useSidePanel(rootEl, () => emit("close"), props.triggerMode === false);
 
@@ -155,6 +198,18 @@ const param_duration = ref<TwitchatDataTypes.ParameterData<number>>({
 	labelKey: "poll.form.vote_duration",
 	icon: "timer",
 });
+const param_twitch = ref<TwitchatDataTypes.ParameterData<boolean>>({
+	value: true,
+	type: "boolean",
+	label: "Twitch",
+	icon: "twitch",
+});
+const param_youtube = ref<TwitchatDataTypes.ParameterData<boolean>>({
+	value: true,
+	type: "boolean",
+	label: "YouTube",
+	icon: "youtube",
+});
 const placeholderList = ref<ITriggerPlaceholder<any>[]>([]);
 const pollHistory = ref<
 	{
@@ -166,6 +221,49 @@ const pollHistory = ref<
 >([]);
 
 const voiceController = ref<FormVoiceControllHelper>();
+
+/**
+ * is a youtube live available?
+ * If so, we allow to select which platforms to start poll on
+ */
+const youtubeAvailable = computed(
+	() =>
+		props.triggerMode === false &&
+		YoutubeHelper.instance.connected.value &&
+		YoutubeHelper.instance.currentLiveChatIds.value.length > 0,
+);
+const sendOnTwitch = computed(() => !youtubeAvailable.value || param_twitch.value.value);
+const sendOnYoutube = computed(() => youtubeAvailable.value && param_youtube.value.value);
+const isActiveTwitchPoll = computed(
+	() => !!storePoll.activePolls.find((p) => p.platform == "twitch"),
+);
+const isActiveYoutubePoll = computed(
+	() => !!storePoll.activePolls.find((p) => p.platform == "youtube"),
+);
+
+const maxAnswers = computed(() => (sendOnYoutube.value ? 4 : 5));
+const answerMaxLength = computed(() => (sendOnTwitch.value ? 25 : 35));
+const titleMaxLength = computed(() => (sendOnTwitch.value ? 60 : 100));
+
+const validAnswers = computed(() =>
+	answers.value.slice(0, maxAnswers.value).filter((v) => v.trim().length > 0),
+);
+const canSubmit = computed(
+	() =>
+		(sendOnTwitch.value || sendOnYoutube.value) &&
+		title.value.length > 0 &&
+		title.value.length <= titleMaxLength.value &&
+		validAnswers.value.length >= 2 &&
+		validAnswers.value.every((v) => v.length <= answerMaxLength.value),
+);
+
+watch(
+	titleMaxLength,
+	(value) => {
+		param_title.value.maxLength = value;
+	},
+	{ immediate: true },
+);
 
 onBeforeMount(() => {
 	if (storeMain.tempStoreValue) {
@@ -230,29 +328,68 @@ onBeforeUnmount(() => {
 });
 
 async function submitForm(): Promise<void> {
+	if (!canSubmit.value) return;
 	loading.value = true;
 	error.value = "";
 
-	try {
-		await TwitchUtils.createPoll(
-			StoreProxy.auth.twitch.user.id,
-			title.value,
-			answers.value.filter((v) => v.trim().length > 0),
-			param_duration.value.value,
-			param_extraVotes.value.value ? param_points.value.value : 0,
-		);
-	} catch (e: unknown) {
-		loading.value = false;
-		let message = (e as { message: string }).message;
-		if (message.toLowerCase().indexOf("pollalreadyactive") > -1) {
-			message = t("error.poll_active");
-		} else if (message.toLowerCase().indexOf("illegal_argument") > -1) {
-			message = t("error.poll_automod");
+	const options = validAnswers.value;
+	const createOnTwitch = sendOnTwitch.value;
+	const createOnYoutube = sendOnYoutube.value;
+	const prefixErrors = createOnTwitch && createOnYoutube;
+	const errors: string[] = [];
+
+	if (createOnTwitch) {
+		try {
+			const poll = storePoll.activePolls.filter((p) => p.platform == "twitch")[0];
+			if (poll) {
+				await TwitchUtils.endPoll(poll.id, storeAuth.twitch.user.id);
+			}
+			await TwitchUtils.createPoll(
+				storeAuth.twitch.user.id,
+				title.value,
+				options,
+				param_duration.value.value,
+				param_extraVotes.value.value ? param_points.value.value : 0,
+			);
+			//Don't create it again if the form is submitted back after a YouTube failure
+			param_twitch.value.value = false;
+		} catch (e: unknown) {
+			let message = (e as { message: string }).message;
+			if (message.toLowerCase().indexOf("pollalreadyactive") > -1) {
+				message = t("error.poll_active");
+			} else if (message.toLowerCase().indexOf("illegal_argument") > -1) {
+				message = t("error.poll_automod");
+			}
+			errors.push(prefixErrors ? "Twitch: " + message : message);
 		}
-		error.value = message;
+	}
+
+	if (createOnYoutube) {
+		const polls = storePoll.activePolls.filter((p) => p.platform == "youtube");
+		if (polls) {
+			for (let i = 0; i < polls.length; i++) {
+				await YoutubeHelper.instance.endPoll(polls[i]!.id);
+			}
+		}
+		try {
+			await YoutubeHelper.instance.createPoll(
+				title.value,
+				options,
+				param_duration.value.value,
+			);
+			//Don't create it again if the form is submitted back after a Twitch failure
+			param_youtube.value.value = false;
+		} catch (e: unknown) {
+			const message = (e as Error).message;
+			errors.push(prefixErrors ? "YouTube: " + message : message);
+		}
+	}
+
+	loading.value = false;
+	if (errors.length > 0) {
+		error.value = errors.join("\n");
 		return;
 	}
-	loading.value = false;
 	DataStore.set(DataStore.POLL_DEFAULT_DURATION, param_duration.value.value);
 	close();
 }
@@ -305,6 +442,17 @@ function selectPreset(params: (typeof pollHistory.value)[number]): void {
 			overflow-y: auto;
 			min-height: 2em;
 		}
+		.errorCard {
+			white-space: pre-line;
+		}
+		.youtubeDuration {
+			font-size: 0.8em;
+			.icon {
+				height: 1em;
+				margin-right: 0.5em;
+				vertical-align: middle;
+			}
+		}
 		form > .card-item {
 			.field {
 				flex-grow: 1;
@@ -319,6 +467,10 @@ function selectPreset(params: (typeof pollHistory.value)[number]): void {
 					right: 0.5em;
 					top: 50%;
 					transform: translateY(-50%);
+					&.error {
+						color: var(--color-alert);
+						font-weight: bold;
+					}
 				}
 			}
 			&.answers {
@@ -329,6 +481,13 @@ function selectPreset(params: (typeof pollHistory.value)[number]): void {
 					display: block;
 					margin-bottom: 0.5em;
 				}
+			}
+
+			.alreadyRunning {
+				margin-top: 0.25em;
+				font-size: 0.9em;
+				white-space: pre-line;
+				line-height: 1.1em;
 			}
 		}
 	}

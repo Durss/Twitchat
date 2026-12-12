@@ -49,7 +49,7 @@ const storeQuiz = useStoreQuiz();
 const component = computed(() => {
 	switch (props.currentContent) {
 		case "poll": {
-			if (storePoll.data?.id != null && storePoll.data?.isFake != true) {
+			if (storePoll.activePolls.some((v) => v.isFake !== true)) {
 				return PollState;
 			}
 			break;

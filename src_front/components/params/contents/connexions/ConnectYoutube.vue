@@ -40,16 +40,10 @@
 								v-if="selectedLiveIds.includes(live.snippet.liveChatId)"
 							/>
 							<Icon
-								:name="
-									live.status.recordingStatus == 'recording'
-										? 'online'
-										: 'offline'
-								"
-								:theme="
-									live.status.recordingStatus == 'recording' ? 'primary' : 'alert'
-								"
+								:name="live.status.lifeCycleStatus == 'live' ? 'online' : 'offline'"
+								:theme="live.status.lifeCycleStatus == 'live' ? 'primary' : 'alert'"
 								v-tooltip="
-									live.status.recordingStatus == 'recording'
+									live.status.lifeCycleStatus == 'live'
 										? 'stream online'
 										: 'stream offline'
 								"
@@ -265,7 +259,7 @@ function toggleLiveId(id: string): void {
 			YoutubeHelper.instance.currentLiveChatIds.value.filter((v) => v !== id);
 	} else {
 		YoutubeHelper.instance.currentLiveChatIds.value.push(id);
-		if (YoutubeHelper.instance.currentLiveChatIds.value.length > 3) {
+		if (YoutubeHelper.instance.currentLiveChatIds.value.length > YoutubeHelper.MAX_LIVE_CHATS) {
 			YoutubeHelper.instance.currentLiveChatIds.value.shift();
 		}
 	}

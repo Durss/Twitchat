@@ -2,7 +2,7 @@
 	<PollRenderer
 		v-if="poll && parameters"
 		:open="show"
-		:showTimer="parameters.showTimer"
+		:showTimer="parameters.showTimer && poll.duration_s > 0"
 		:showLabels="parameters.showLabels"
 		:showPercent="parameters.showPercent"
 		:showVoters="parameters.showVotes"
@@ -88,7 +88,7 @@ async function onUpdatePoll(e: TwitchatEvent<"ON_POLL_PROGRESS">): Promise<void>
 		return;
 	}
 
-	const newPoll = e.data?.poll;
+	const newPoll = e.data?.polls?.[0];
 	if (newPoll && poll.value && newPoll.id != poll.value.id) {
 		// New poll started while the previous one is still displayed
 		// first hide current poll, the show the new one

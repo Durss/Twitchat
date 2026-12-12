@@ -4175,7 +4175,7 @@ type ON_POLL_PROGRESS = {
 	/**
 	 * Poll's data
 	 */
-	poll: {
+	polls: {
 		channel_id: string;
 		type: "poll";
 		/**
@@ -4508,7 +4508,7 @@ type ON_POLL_PROGRESS = {
 		 * Can be an array of column indices
 		 */
 		col?: undefined | number | number[];
-	};
+	}[];
 };
 ```
 

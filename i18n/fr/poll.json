@@ -8,7 +8,9 @@
 			"answers": "Réponses (minimum 2)",
 			"additional_votes": "Autoriser les votes supplémentaires",
 			"additional_votes_amount": "Points de chaîne par vote",
-			"vote_duration": "Durée du vote (minutes)"
+			"vote_duration": "Durée du vote (minutes)",
+			"youtube_duration": "Les sondages YouTube n'ont pas de durée. Twitchat arrêtera le sondage une fois la durée écoulée.",
+			"already_running": "Un sondage est déjà en cours.\nIl sera coupé avant de démarrer le nouveau."
 		},
 		"state": {
 			"endBt": "Terminer le sondage",

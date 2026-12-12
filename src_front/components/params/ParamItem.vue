@@ -220,7 +220,13 @@
 						@input="onInput"
 					/>
 
-					<div class="maxlength" v-if="showMaxLength">
+					<div
+						class="maxlength"
+						v-if="showMaxLength"
+						:class="{
+							maxReached: (paramData.value as string).length == paramData.maxLength,
+						}"
+					>
 						{{ (paramData.value as string).length }}/{{ paramData.maxLength }}
 					</div>
 				</div>
@@ -1937,6 +1943,10 @@ watch(
 						background-color: var(--grayout);
 						padding: 0.25em;
 						border-radius: 4px;
+						&.maxReached {
+							color: var(--color-light);
+							background-color: var(--color-alert);
+						}
 					}
 					input {
 						width: 100%;

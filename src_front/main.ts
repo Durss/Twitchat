@@ -65,7 +65,6 @@ import "vue3-toastify/dist/index.css";
 import { vAutofocus } from "./directives/autofocus";
 import { vClick2Select } from "./directives/click2Select";
 import { vNewflag } from "./directives/newflag";
-import { stickyTopShadow } from "./directives/stickyTopShadow";
 import { vTooltip } from "./directives/tooltip";
 import { storeAnimatedText } from "./store/animated_text/storeAnimatedText";
 import { storeBidWar } from "./store/bid_war/storeBidWar";
@@ -355,7 +354,6 @@ function buildApp() {
 		.component("vue-select", VueSelect)
 		.component("Icon", Icon)
 		.directive("tooltip", vTooltip)
-		.directive("stickyTopShadow", stickyTopShadow)
 		.directive("autofocus", vAutofocus)
 		.directive("click2Select", vClick2Select)
 		.directive("newflag", vNewflag);

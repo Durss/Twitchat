@@ -1,61 +1,77 @@
 <template>
 	<div class="pollstate gameStateWindow">
-		<div class="head" v-stickyTopShadow>
-			<h1 class="title"><Icon name="poll" />{{ poll.title }}</h1>
-			<ProgressBar
-				class="progress"
-				secondary
-				:percent="progressPercent"
-				:duration="poll.duration_s * 1000"
-			/>
-			<slot />
-		</div>
+		<template v-for="(poll, pollIndex) in polls" :key="poll.id">
+			<div class="head">
+				<h1 class="title">
+					<Icon name="poll" />
+					{{ poll.title }}
+					<Icon
+						class="platform"
+						:theme="poll.platform"
+						:name="poll.platform"
+						v-if="poll.platform != 'twitch' || polls.length > 1"
+						v-tooltip="getPollStreamTitle(poll)"
+					/>
+				</h1>
+				<ProgressBar
+					v-if="poll.duration_s > 0"
+					class="progress"
+					secondary
+					:startedAt="poll.started_at"
+					:duration="poll.duration_s * 1000"
+				/>
+				<slot v-if="pollIndex === 0" />
+			</div>
 
-		<div class="body">
-			<div class="choices">
-				<div
-					v-for="(c, index) in poll.choices"
-					:key="index"
-					:style="getAnswerStyles(c)"
-					:class="getAnswerClasses(c)"
-				>
-					<div>{{ c.label }}</div>
-					<div>{{ getPercent(c) }}% ({{ c.votes }})</div>
+			<div class="body">
+				<div class="choices">
+					<div
+						v-for="(c, index) in poll.choices"
+						:key="index"
+						:style="getAnswerStyles(poll, c)"
+						:class="getAnswerClasses(poll, c)"
+					>
+						<div>{{ c.label }}</div>
+						<div>{{ getPercent(poll, c) }}% ({{ c.votes }})</div>
+					</div>
 				</div>
+
+				<i18n-t
+					class="creator"
+					scope="global"
+					tag="div"
+					keypath="poll.form.created_by"
+					v-if="poll.creator && poll.creator.id != me.id"
+				>
+					<template #USER>
+						<a class="userlink" @click.stop="openUserCard(poll.creator)">{{
+							poll.creator.displayName
+						}}</a>
+					</template>
+				</i18n-t>
+
+				<div class="actions" v-if="storePoll.canEndPoll(poll)">
+					<TTButton
+						alert
+						@click="endPoll(poll)"
+						:loading="endingPollIds[poll.id] === true"
+						>{{ $t("poll.state.endBt") }}</TTButton
+					>
+				</div>
+
+				<OverlayPresenceChecker
+					v-if="pollIndex === polls.length - 1"
+					:overlayName="$t('poll.state.overlay_name')"
+					:overlayType="'polls'"
+				/>
 			</div>
-
-			<i18n-t
-				class="creator"
-				scope="global"
-				tag="div"
-				keypath="poll.form.created_by"
-				v-if="poll.creator && poll.creator.id != me.id"
-			>
-				<template #USER>
-					<a class="userlink" @click.stop="openUserCard()">{{
-						poll.creator.displayName
-					}}</a>
-				</template>
-			</i18n-t>
-
-			<div class="actions" v-if="storeAuth.isModerator(poll.channel_id)">
-				<TTButton alert @click="endPoll()" :loading="loading">{{
-					$t("poll.state.endBt")
-				}}</TTButton>
-			</div>
-
-			<OverlayPresenceChecker
-				:overlayName="$t('poll.state.overlay_name')"
-				:overlayType="'polls'"
-			/>
-		</div>
+		</template>
 	</div>
 </template>
 
 <script setup lang="ts">
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
-import TwitchUtils from "@/utils/twitch/TwitchUtils";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useConfirm } from "@/composables/useConfirm";
 import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth";
@@ -66,6 +82,8 @@ import TTButton from "../TTButton.vue";
 import ProgressBar from "../ProgressBar.vue";
 import Icon from "../Icon.vue";
 import OverlayPresenceChecker from "./OverlayPresenceChecker.vue";
+import YoutubeHelper from "@/utils/youtube/YoutubeHelper.js";
+import { storeStream as useStoreStream } from "@/store/stream/storeStream.js";
 
 const { t } = useI18n();
 const { confirm } = useConfirm();
@@ -73,37 +91,53 @@ const storeAuth = useStoreAuth();
 const storeCommon = useStoreCommon();
 const storePoll = useStorePoll();
 const storeUsers = useStoreUsers();
+const storeStream = useStoreStream();
 
-const loading = ref(false);
-const progressPercent = ref(0);
+const endingPollIds = ref<{ [pollId: string]: boolean }>({});
 
-let disposed = false;
-
-const poll = computed<TwitchatDataTypes.MessagePollData>(() => storePoll.data!);
+const polls = computed<TwitchatDataTypes.MessagePollData[]>(() =>
+	storePoll.activePolls.filter((v) => v.isFake !== true).reverse(),
+);
 
 const me = computed<TwitchatDataTypes.TwitchatUser>(() => storeAuth.twitch.user);
 
-function getPercent(c: TwitchatDataTypes.MessagePollDataChoice): number {
+function getPollStreamTitle(poll: TwitchatDataTypes.MessagePollData): string {
+	if (poll.platform == "twitch") {
+		return storeStream.currentStreamInfo[poll.channel_id]?.title || "";
+	} else if (poll.platform == "youtube") {
+		return YoutubeHelper.instance.getLiveFromPollId(poll.id)?.snippet.title || "";
+	}
+	return "";
+}
+
+function getPercent(
+	poll: TwitchatDataTypes.MessagePollData,
+	c: TwitchatDataTypes.MessagePollDataChoice,
+): number {
 	let totalVotes = 0;
-	if (poll.value) {
-		for (let i = 0; i < poll.value.choices.length; i++) {
-			totalVotes += poll.value.choices[i]!.votes;
-		}
+	for (let i = 0; i < poll.choices.length; i++) {
+		totalVotes += poll.choices[i]!.votes;
 	}
 	return Math.round((c.votes / Math.max(1, totalVotes)) * 100);
 }
 
-function getAnswerStyles(c: TwitchatDataTypes.MessagePollDataChoice): { [key: string]: string } {
+function getAnswerStyles(
+	poll: TwitchatDataTypes.MessagePollData,
+	c: TwitchatDataTypes.MessagePollDataChoice,
+): { [key: string]: string } {
 	let res: { [key: string]: string } = {};
-	res.backgroundSize = `${getPercent(c)}% 100%`;
+	res.backgroundSize = `${getPercent(poll, c)}% 100%`;
 	return res;
 }
 
-function getAnswerClasses(c: TwitchatDataTypes.MessagePollDataChoice): string[] {
+function getAnswerClasses(
+	poll: TwitchatDataTypes.MessagePollData,
+	c: TwitchatDataTypes.MessagePollDataChoice,
+): string[] {
 	let res: string[] = ["choice"];
 
 	let max = 0;
-	poll.value.choices.forEach((v) => {
+	poll.choices.forEach((v) => {
 		max = Math.max(max, v.votes);
 	});
 	if (c.votes == max) res.push("win");
@@ -112,43 +146,26 @@ function getAnswerClasses(c: TwitchatDataTypes.MessagePollDataChoice): string[] 
 	return res;
 }
 
-function endPoll(): void {
-	loading.value = true;
+function endPoll(poll: TwitchatDataTypes.MessagePollData): void {
+	endingPollIds.value[poll.id] = true;
 
 	confirm(t("poll.state.closeConfirm.title"), t("poll.state.closeConfirm.message"))
 		.then(async () => {
 			try {
-				await TwitchUtils.endPoll(poll.value.id, poll.value.channel_id);
+				await storePoll.endPoll(poll);
 			} catch (error) {
-				loading.value = false;
 				storeCommon.alert("An error occurred while deleting the poll");
 			}
-			loading.value = false;
+			delete endingPollIds.value[poll.id];
 		})
 		.catch(() => {
-			loading.value = false;
+			delete endingPollIds.value[poll.id];
 		});
 }
 
-function renderFrame(): void {
-	if (disposed) return;
-	requestAnimationFrame(() => renderFrame());
-	const elapsed = Date.now() - poll.value.started_at;
-	const duration = poll.value.duration_s * 1000;
-	progressPercent.value = elapsed / duration;
+function openUserCard(user: TwitchatDataTypes.TwitchatUser): void {
+	storeUsers.openUserCard(user);
 }
-
-function openUserCard(): void {
-	storeUsers.openUserCard(poll.value.creator!);
-}
-
-onMounted(() => {
-	renderFrame();
-});
-
-onBeforeUnmount(() => {
-	disposed = true;
-});
 </script>
 
 <style scoped lang="less">
@@ -168,8 +185,8 @@ onBeforeUnmount(() => {
 			flex-direction: row;
 			border-radius: var(--border-radius);
 			padding: 0.25em 0.5em;
-			font-size: em;
-			background-color: var(--color-secondary-fadest);
+			font-size: 1em;
+			background-color: var(--color-dark-fadest);
 			transition: background-size 0.2s;
 			justify-content: space-between;
 			background-repeat: no-repeat;
@@ -178,17 +195,19 @@ onBeforeUnmount(() => {
 			}
 
 			&.win {
-				@c: var(--color-secondary);
+				@c: var(--color-secondary-fade);
 				background-image: linear-gradient(to right, @c 100%, @c 100%);
-				// border: 1px solid fade(#00cc00, 20%);
 			}
 
 			&.lose {
-				@c: var(--color-secondary);
+				@c: var(--color-secondary-fade);
 				background-image: linear-gradient(to right, @c 100%, @c 100%);
-				// border: 1px solid #cc0000;
 			}
 		}
+	}
+
+	.head:not(:first-child) {
+		box-shadow: none;
 	}
 }
 </style>
