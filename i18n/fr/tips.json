@@ -1,27 +1,27 @@
 {
 	"tips": {
 		"tryBt": "Essayer",
-		"title":"💡 Astuce 💡",
+		"title": "💡 Astuce 💡",
 		"alerts": {
 			"title": "Créez vos propres alertes",
-			"info_1": "Avec Twitchat vous pouvez créer vos propres alertes de sub, follow, sondage, récompenses de points de chaîne,... en contrôlant vos sources OBS, leur contenu et leurs filtres depuis Twitchat."
+			"info_1": "Créez vos propres alertes de sub, follow, points de chaîne, bits,... en contrôlant vos sources OBS, leur contenu et leurs filtres depuis Twitchat."
 		},
 		"streamdeck": {
 			"title": "Plugin Stream Deck™",
 			"info_1": "Contrôlez Twitchat depuis votre Stream Deck™.",
-			"info_2": "Mettez le chat en pause, faîte-le défiler, déplacez le marque-page, modérez, épinglez et mettez en avant des messages, ouvrez la fenêtre de sondage/prédiction/bingo/tirage au sort et bien plus encore."
+			"info_2": "Mettez le chat en pause, faîte-le défiler, déplacez le marque-page, modérez, épinglez et mettez en avant des messages, et bien plus encore."
 		},
 		"obs_stop": {
 			"title": "Couper le stream après un raid",
-			"info_1": "Twitchat peut automatiquement couper votre stream OBS après avoir lancé un raid."
+			"info_1": "Twitchat peut automatiquement couper votre stream OBS ou Meld après avoir lancé un raid."
 		},
 		"bingo": {
 			"title": "Créez un bingo",
-			"info_1": "Lancez un jeu dans lequel vos viewers devront trouver une emote, un nombre ou un mot personnalisé en premier."
+			"info_1": "Vos viewers doivent trouver une emote, un nombre ou un mot personnalisé."
 		},
 		"raffle": {
 			"title": "Créer un tirage au sort",
-			"info_1": "Créez un tirage au sort auquel vos viewers pourront participer via une commande de tchat ou une récompense de points de chaîne.",
+			"info_1": "Vos viewers peuvent participer via une commande de tchat ou une récompense de points de chaîne.",
 			"info_2": "Un overlay Twitchat permet d'afficher une roue animée lorsque vous effectuez le tirage au sort."
 		},
 		"obs": {
@@ -31,19 +31,19 @@
 		},
 		"api": {
 			"title": "API Twitchat",
-			"info_1": "Savez-vous que Twitchat possède une API?",
-			"info_2": "Cette API vous permet de contrôler Twitchat et d'en recevoir des évènements.",
+			"info_1": "Contrôlez Twitchat depuis n'importe quel outil via de simples requêtes HTTP.",
+			"info_2": "Ou recevez plein d'évènements via OBS-websocket.",
 			"readBt": "Lire la documentation"
 		},
 		"music": {
 			"title": "Contrôlez Spotify",
-			"info_1": "Liez Twitchat à Spotify pour afficher le morceau en cours de lecture sur vos overlays ou permettre à vos viewers de contrôler la lecture via le tchat ou des points de chaîne.",
-			"info_2": "Vous pouvez également créer votre propre système de song request !"
+			"info_1": "Affichez le morceau en cours de lecture sur votre stream ou permettez à vos viewers de contrôler la lecture.",
+			"info_2": "Vous pouvez également créer votre propre système de song request depuis les Triggers !"
 		},
 		"overlays": {
 			"title": "Overlays Twitchat",
-			"info_1": "Twitchat propose quelques <strong>overlays</strong> pour votre stream.",
-			"info_2": "Ils permettent d'afficher <strong>la musique en cours de lecture</strong>, une <strong>roue animée</strong> de tirage au sort, un <strong>timer</strong>, un <strong>chronomètre</strong> ou encore de <strong>mettre en avant</strong> un message de tchat."
+			"info_1": "Twitchat propose des <strong>overlays</strong> pour votre stream.",
+			"info_2": "Ils permettent d'afficher <strong>la musique en cours de lecture</strong>, une <strong>roue animée</strong> de tirage au sort, un <strong>timer</strong>, un <strong>chronomètre</strong>, de <strong>mettre en avant</strong> un message de tchat, des <strong>donation goals</strong>, des <strong>textes animés</strong> ou encore les <strong>sondages</strong> et <strong>prédictions</strong>."
 		},
 		"countdown": {
 			"title": "Chronomètre et Compte à rebours",
@@ -56,9 +56,56 @@
 		},
 		"highlight": {
 			"title": "Mettre un message en avant",
-			"info": "Vous pouvez mettre un message de tchat ou un clip en avant sur votre stream grâce à un overlay Twitchat dédié.",
-			"config_overlayBt": "Configurer l'overlay",
-			"configure_triggerBt": "Créer des triggers"
+			"info": "Mettez un message de tchat ou un clip en avant sur votre stream grâce à l'overlay Twitchat dédié.",
+			"config_overlayBt": "Configurer l'overlay"
+		},
+		"quiz": {
+			"title": "Quiz",
+			"info": "Créez des quiz auxquel vos viewers peuvent participer depuis l'extension <strong>Twitchat Companion</strong> ou le tchat.",
+			"createBt": "Créer un quiz"
+		},
+		"bluesky": {
+			"title": "Bluesky",
+			"info": "Connectez votre compte Bluesky pour apparaître <strong>automatiquement en live</strong> ou encore être alerté·e quand une personne vous <strong>follow</strong>, vous <strong>DM</strong> ou vous <strong>mentionne</strong>.",
+			"connectBt": "Connecter Bluesky"
+		},
+		"jumpscare": {
+			"title": "Récompenses Jump Scare",
+			"info_1": "Activez l'option \"{ICON}\" sur une récompense ou un Power Up pour en être notifié·e avec un délais de 3s, le temps d'être surpris·e par son effet."
+		},
+		"title_affix": {
+			"title": "Préfixe & suffixe de titre",
+			"info": "Ajoutez automatiquement un texte avant ou après le titre de votre stream, comme \"[FR/EN]\" ou \"!socials\"."
+		},
+		"chat_commands": {
+			"title": "Commandes de tchat simples",
+			"info_1": "Créez des <strong>commandes</strong> ou des messages <strong>postés régulièrement</strong> très facilement !",
+			"info_2": "Vos modos peuvent les gérer depuis le tchat avec {CMD}"
+		},
+		"clickable_areas": {
+			"title": "Un stream cliquable",
+			"info_1": "Permettez à vos viewers de cliquer sur votre stream via l'extension <strong>Twitchat Companion</strong>.",
+			"info_2": "Réagissez aux clics depuis les Triggers."
+		},
+		"bingo_grid": {
+			"title": "Grilles de bingo",
+			"info_1": "Créez des grilles d'objectifs à cocher en live. Parfait pour les streams react !",
+			"info_2": "Vos viewers peuvent jouer avec vous depuis l'extension <strong>Twitchat Companion</strong>."
+		},
+		"bingo_grid_share": {
+			"title": "Jouez au bingo avec d'autres streamereuses",
+			"info_1": "Partagez votre grille active avec d'autres streamereuses pour y jouer ensemble."
+		},
+		"meld_studio": {
+			"title": "Meld Studio",
+			"info_1": "Contrôlez <strong>Meld Studio</strong> et réagissez à ce qu'il s'y passe depuis les Triggers.",
+			"connectBt": "Connecter Meld Studio"
+		},
+		"streamloots": {
+			"title": "Streamloots",
+			"info_1": "Soyez notifié·e quand des cartes <strong>Streamloots</strong> sont jouées ou achetées.",
+			"info_2": "Réagissez-y depuis vos Triggers.",
+			"connectBt": "Connecter Streamloots"
 		}
 	}
 }

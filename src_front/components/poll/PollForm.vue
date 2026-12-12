@@ -1,229 +1,438 @@
 <template>
-	<div class="pollform sidePanel" :class="{embedMode: triggerMode !== false}">
+	<div class="pollform sidePanel" :class="{ embedMode: triggerMode !== false }" ref="rootEl">
 		<div class="head" v-if="triggerMode === false">
-			<h1 class="title"><Icon name="poll" class="icon" />{{ $t("poll.form.title") }}</h1>
+			<h1 class="title"><Icon name="poll" class="icon" />{{ t("poll.form.title") }}</h1>
 			<ClearButton @click="close()" />
 		</div>
 
 		<div class="content">
-			<VoiceGlobalCommandsHelper v-if="voiceControl !== false" class="voiceHelper" />
+			<VoiceGlobalCommandsHelper v-if="voiceController" class="voiceHelper" />
 
 			<div class="presets" v-if="pollHistory.length > 0">
-				<TTButton @click="selectPreset(item)" v-for="item in pollHistory" v-tooltip="'•'+item.options.join('\n•')+'\n('+item.duration+'s)'">{{item.title}}</TTButton>
+				<TTButton
+					@click="selectPreset(item)"
+					v-for="item in pollHistory"
+					v-tooltip="'•' + item.options.join('\n•') + '\n(' + item.duration + 's)'"
+					>{{ item.title }}</TTButton
+				>
 			</div>
 
-			<form @submit.prevent="submitForm()">
-				<ParamItem :paramData="param_title"
+			<form class="form" @submit.prevent="submitForm()">
+				<template v-if="youtubeAvailable">
+					<ParamItem
+						v-newflag="{ date: $config.NEW_FLAGS_DATE_V17, id: 'poll.platform' }"
+						:paramData="param_twitch"
+						v-model="param_twitch.value"
+					>
+						<div class="card-item alert alreadyRunning" v-if="isActiveTwitchPoll">
+							{{ t("poll.form.already_running") }}
+						</div>
+					</ParamItem>
+					<ParamItem
+						v-newflag="{
+							date: $config.NEW_FLAGS_DATE_V17,
+							id: 'poll.platform',
+						}"
+						:paramData="param_youtube"
+						v-model="param_youtube.value"
+					>
+						<div class="card-item alert alreadyRunning" v-if="isActiveYoutubePoll">
+							{{ t("poll.form.already_running") }}
+						</div>
+					</ParamItem>
+				</template>
+
+				<ParamItem
+					:paramData="param_title"
 					v-model="title"
 					:autofocus="title == ''"
 					:tabindex="1"
-					@change="onValueChange()" />
+					@change="onValueChange()"
+				/>
 
 				<div class="card-item answers">
-					<label for="poll_answer">{{ $t("poll.form.answers") }}</label>
+					<label for="poll_answer">{{ t("poll.form.answers") }}</label>
 
-					<div class="field" v-for="(a, index) in answers.length" :key="index">
-						<input type="text" id="poll_answer" v-model="answers[index]" maxlength="25" v-autofocus="index == 0 && title != ''" :tabindex="index+2" @change="onValueChange()">
-						<div class="len">{{answers[index]!.length}}/25</div>
+					<div class="field" v-for="(a, index) in maxAnswers" :key="index">
+						<input
+							type="text"
+							id="poll_answer"
+							v-model="answers[index]"
+							:maxlength="answerMaxLength"
+							v-autofocus="index == 0 && title != ''"
+							:tabindex="index + 2"
+							@change="onValueChange()"
+						/>
+						<div
+							class="len"
+							:class="{ error: answers[index]!.length > answerMaxLength }"
+						>
+							{{ answers[index]!.length }}/{{ answerMaxLength }}
+						</div>
 					</div>
 
-					<PlaceholderSelector class="child placeholders" v-if="placeholderList.length > 0"
+					<PlaceholderSelector
+						class="child placeholders"
+						v-if="placeholderList.length > 0"
 						copyMode
 						:placeholders="placeholderList"
 					/>
 				</div>
-				<ParamItem :paramData="param_extraVotes" v-model="param_extraVotes.value" @change="onValueChange()">
-					<ParamItem :paramData="param_points" @change="onValueChange()" v-model="param_points.value" noBackground class="child" />
+				<ParamItem
+					v-if="sendOnTwitch"
+					:paramData="param_extraVotes"
+					v-model="param_extraVotes.value"
+					@change="onValueChange()"
+				>
+					<ParamItem
+						:paramData="param_points"
+						@change="onValueChange()"
+						v-model="param_points.value"
+						noBackground
+						class="child"
+					/>
 				</ParamItem>
 				<ParamItem :paramData="param_duration" @change="onValueChange()" />
+				<div class="card-item youtubeDuration" v-if="sendOnYoutube">
+					<Icon name="youtube" />{{ t("poll.form.youtube_duration") }}
+				</div>
 
-				<TTButton type="submit" v-if="triggerMode === false"
-				:loading="loading"
-				:disabled="title.length < 1 || answers.filter(v=> v.trim().length > 0).length < 2">{{ $t('global.start') }}</TTButton>
-				<div class="errorCard" v-if="error" @click="error = ''">{{error}}</div>
+				<TTButton
+					type="submit"
+					v-if="triggerMode === false"
+					:loading="loading"
+					:disabled="!canSubmit"
+					>{{ t("global.start") }}</TTButton
+				>
+				<div class="errorCard" v-if="error" @click="error = ''">{{ error }}</div>
 			</form>
 		</div>
 	</div>
 </template>
 
-<script lang="ts">
-import FormVoiceControllHelper from '@/components/voice/FormVoiceControllHelper';
-import StoreProxy from '@/store/StoreProxy';
-import { TriggerEventPlaceholders, type TriggerActionPollData, type TriggerData, type ITriggerPlaceholder } from '@/types/TriggerActionDataTypes';
-import type { TwitchatDataTypes } from '@/types/TwitchatDataTypes';
-import TwitchUtils from '@/utils/twitch/TwitchUtils';
-import { watch } from 'vue';
-import {toNative,  Component, Prop } from 'vue-facing-decorator';
-import AbstractSidePanel from '../AbstractSidePanel';
-import TTButton from '../TTButton.vue';
-import ClearButton from '../ClearButton.vue';
-import ParamItem from '../params/ParamItem.vue';
-import VoiceGlobalCommandsHelper from '../voice/VoiceGlobalCommandsHelper.vue';
-import PlaceholderSelector from '../params/PlaceholderSelector.vue';
-import DataStore from '@/store/DataStore';
+<script setup lang="ts">
+import { useSidePanel } from "@/composables/useSidePanel";
+import DataStore from "@/store/DataStore";
+import { storeMain as useStoreMain } from "@/store/storeMain";
+import {
+	TriggerEventPlaceholders,
+	type ITriggerPlaceholder,
+	type TriggerActionPollData,
+	type TriggerData,
+} from "@/types/TriggerActionDataTypes";
+import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
+import TwitchUtils from "@/utils/twitch/TwitchUtils";
+import VoiceController from "@/utils/voice/VoiceController";
+import YoutubeHelper from "@/utils/youtube/YoutubeHelper";
+import {
+	computed,
+	onBeforeMount,
+	onBeforeUnmount,
+	onMounted,
+	ref,
+	useTemplateRef,
+	watch,
+} from "vue";
+import { useI18n } from "vue-i18n";
+import ClearButton from "../ClearButton.vue";
+import TTButton from "../TTButton.vue";
+import ParamItem from "../params/ParamItem.vue";
+import PlaceholderSelector from "../params/PlaceholderSelector.vue";
+import FormVoiceControllHelper from "../voice/FormVoiceControllHelper";
+import VoiceGlobalCommandsHelper from "../voice/VoiceGlobalCommandsHelper.vue";
+import { storePoll as useStorePoll } from "@/store/poll/storePoll.js";
+import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth.js";
 
-@Component({
-	components:{
-		TTButton,
-		ParamItem,
-		ClearButton,
-		PlaceholderSelector,
-		VoiceGlobalCommandsHelper,
+const props = withDefaults(
+	defineProps<{
+		triggerMode?: boolean;
+		//This is used by the trigger action form.
+		action?: TriggerActionPollData;
+		triggerData?: TriggerData;
+	}>(),
+	{
+		triggerMode: false,
 	},
-	emits:['close']
-})
-class PollForm extends AbstractSidePanel {
+);
 
-	@Prop({type: Boolean, default: false})
-	public voiceControl!:boolean;
+const emit = defineEmits<{ close: [] }>();
 
-	@Prop({type: Boolean, default: false})
-	public triggerMode!:boolean;
+const { t } = useI18n();
+const storeMain = useStoreMain();
+const storePoll = useStorePoll();
+const storeAuth = useStoreAuth();
+const rootEl = useTemplateRef("rootEl");
+const { close } = useSidePanel(rootEl, () => emit("close"), props.triggerMode === false);
 
-	//This is used by the trigger action form.
-	@Prop({type: Object, default:{}})
-	public action!:TriggerActionPollData;
+const loading = ref(false);
+const error = ref("");
+const title = ref("");
+const answers = ref<string[]>(["", "", "", "", ""]);
+const param_title = ref<TwitchatDataTypes.ParameterData<string>>({
+	value: "",
+	type: "string",
+	maxLength: 60,
+	labelKey: "poll.form.question",
+	placeholderKey: "prediction.form.question_placeholder",
+});
+const param_extraVotes = ref<TwitchatDataTypes.ParameterData<boolean>>({
+	value: false,
+	type: "boolean",
+	labelKey: "poll.form.additional_votes",
+	icon: "add",
+});
+const param_points = ref<TwitchatDataTypes.ParameterData<number>>({
+	value: 100,
+	type: "number",
+	min: 1,
+	max: 99999,
+	step: 1,
+	icon: "channelPoints",
+	labelKey: "poll.form.additional_votes_amount",
+});
+const param_duration = ref<TwitchatDataTypes.ParameterData<number>>({
+	value: 2 * 60,
+	type: "duration",
+	min: 15,
+	max: 1800,
+	labelKey: "poll.form.vote_duration",
+	icon: "timer",
+});
+const param_twitch = ref<TwitchatDataTypes.ParameterData<boolean>>({
+	value: true,
+	type: "boolean",
+	label: "Twitch",
+	icon: "twitch",
+});
+const param_youtube = ref<TwitchatDataTypes.ParameterData<boolean>>({
+	value: true,
+	type: "boolean",
+	label: "YouTube",
+	icon: "youtube",
+});
+const placeholderList = ref<ITriggerPlaceholder<any>[]>([]);
+const pollHistory = ref<
+	{
+		title: string;
+		duration: number;
+		options: string[];
+		channelPoints: number;
+	}[]
+>([]);
 
-	@Prop
-	public triggerData!:TriggerData;
+const voiceController = ref<FormVoiceControllHelper>();
 
-	public loading:boolean = false;
-	public error = "";
-	public title = "";
-	public answers:string[] = ["","","","",""];
-	public param_title:TwitchatDataTypes.ParameterData<string> = {value:"", type:"string", maxLength:60, labelKey:"poll.form.question", placeholderKey:"prediction.form.question_placeholder"};
-	public param_extraVotes:TwitchatDataTypes.ParameterData<boolean> = {value:false, type:"boolean", labelKey:"poll.form.additional_votes", icon:"add"};
-	public param_points:TwitchatDataTypes.ParameterData<number> = {value:100, type:"number", min:1, max:99999, step:1, icon:"channelPoints", labelKey:"poll.form.additional_votes_amount"};
-	public param_duration:TwitchatDataTypes.ParameterData<number> = {value:2*60, type:"duration", min:15, max:1800, labelKey:"poll.form.vote_duration", icon:"timer"};
-	public placeholderList:ITriggerPlaceholder<any>[] = [];
-	public pollHistory:{title:string, duration:number, options:string[], channelPoints:number}[] = [];
+/**
+ * is a youtube live available?
+ * If so, we allow to select which platforms to start poll on
+ */
+const youtubeAvailable = computed(
+	() =>
+		props.triggerMode === false &&
+		YoutubeHelper.instance.connected.value &&
+		YoutubeHelper.instance.currentLiveChatIds.value.length > 0,
+);
+const sendOnTwitch = computed(() => !youtubeAvailable.value || param_twitch.value.value);
+const sendOnYoutube = computed(() => youtubeAvailable.value && param_youtube.value.value);
+const isActiveTwitchPoll = computed(
+	() => !!storePoll.activePolls.find((p) => p.platform == "twitch"),
+);
+const isActiveYoutubePoll = computed(
+	() => !!storePoll.activePolls.find((p) => p.platform == "youtube"),
+);
 
-	private voiceController!:FormVoiceControllHelper;
+const maxAnswers = computed(() => (sendOnYoutube.value ? 4 : 5));
+const answerMaxLength = computed(() => (sendOnTwitch.value ? 25 : 35));
+const titleMaxLength = computed(() => (sendOnTwitch.value ? 60 : 100));
 
-	public async beforeMount():Promise<void> {
+const validAnswers = computed(() =>
+	answers.value.slice(0, maxAnswers.value).filter((v) => v.trim().length > 0),
+);
+const canSubmit = computed(
+	() =>
+		(sendOnTwitch.value || sendOnYoutube.value) &&
+		title.value.length > 0 &&
+		title.value.length <= titleMaxLength.value &&
+		validAnswers.value.length >= 2 &&
+		validAnswers.value.every((v) => v.length <= answerMaxLength.value),
+);
 
-		if(this.$store.main.tempStoreValue) {
-			const titlePrefill = this.$store.main.tempStoreValue as string;
-			if(titlePrefill) this.title = titlePrefill;
-			this.$store.main.tempStoreValue = null;
-		}
+watch(
+	titleMaxLength,
+	(value) => {
+		param_title.value.maxLength = value;
+	},
+	{ immediate: true },
+);
 
-		if(this.triggerMode !== false) {
-			this.placeholderList =
-			this.param_title.placeholderList = TriggerEventPlaceholders(this.triggerData.type);
-			if(this.action.pollData) {
-				this.param_extraVotes.value = this.action.pollData.pointsPerVote > 0;
-				this.param_points.value = this.action.pollData.pointsPerVote ?? 1;
-				this.param_duration.value = this.action.pollData.voteDuration;
-				this.title = this.action.pollData.title;
-				for (let i = 0; i < this.action.pollData.answers.length; i++) {
-					this.answers[i] = this.action.pollData.answers[i]!;
-				}
-			}else{
-				this.onValueChange();
+onBeforeMount(() => {
+	if (storeMain.tempStoreValue) {
+		const titlePrefill = storeMain.tempStoreValue as string;
+		if (titlePrefill) title.value = titlePrefill;
+		storeMain.tempStoreValue = null;
+	}
+
+	if (props.triggerMode !== false) {
+		placeholderList.value = param_title.value.placeholderList = TriggerEventPlaceholders(
+			props.triggerData!.type,
+		);
+		if (props.action?.pollData) {
+			param_extraVotes.value.value = props.action.pollData.pointsPerVote > 0;
+			param_points.value.value = props.action.pollData.pointsPerVote ?? 1;
+			param_duration.value.value = props.action.pollData.voteDuration;
+			title.value = props.action.pollData.title;
+			for (let i = 0; i < props.action.pollData.answers.length; i++) {
+				answers.value[i] = props.action.pollData.answers[i]!;
 			}
-		}else{
-			this.param_duration.value = parseInt(DataStore.get(DataStore.POLL_DEFAULT_DURATION)) || 2*60;
-			TwitchUtils.getPolls().then(polls=>{
-				const done:{[key:string]:boolean} = {};
-				this.pollHistory = polls.map(v => {
-					const options = v.choices.map(c=>c.title);
-					const channelPoints = v.channel_points_voting_enabled? v.channel_points_per_vote : 0;
-					let key = v.title+v.duration+channelPoints+options.join(",");
-					if(done[key]) return null;
+		} else {
+			onValueChange();
+		}
+	} else {
+		param_duration.value.value =
+			parseInt(DataStore.get(DataStore.POLL_DEFAULT_DURATION)) || 2 * 60;
+		TwitchUtils.getPolls().then((polls) => {
+			const done: { [key: string]: boolean } = {};
+			pollHistory.value = polls
+				.map((v) => {
+					const options = v.choices.map((c) => c.title);
+					const channelPoints = v.channel_points_voting_enabled
+						? v.channel_points_per_vote
+						: 0;
+					let key = v.title + v.duration + channelPoints + options.join(",");
+					if (done[key]) return null;
 					done[key] = true;
-					return {title:v.title, duration:v.duration, channelPoints, options};
-				}).filter(v=> v != null) as typeof this.pollHistory;
-			});
-		}
-
-	}
-
-	public async mounted():Promise<void> {
-		watch(()=>this.voiceControl, ()=>{
-			if(this.voiceControl && !this.voiceController) {
-				this.voiceController = new FormVoiceControllHelper(this.$el, this.close, this.submitForm);
-			}
+					return { title: v.title, duration: v.duration, channelPoints, options };
+				})
+				.filter((v) => v != null);
 		});
-
-		if(this.triggerMode === false) {
-			super.open();
-		}
 	}
+});
 
-	public beforeUnmount():void {
-		if(this.voiceController) this.voiceController.dispose();
-	}
+onMounted(() => {
+	watch(
+		() => VoiceController.instance.started.value,
+		() => {
+			if (VoiceController.instance.started.value && !voiceController.value) {
+				voiceController.value = new FormVoiceControllHelper(
+					rootEl.value!,
+					close,
+					submitForm,
+				);
+			}
+		},
+	);
+});
 
-	public async submitForm():Promise<void> {
-		this.loading = true;
-		this.error = "";
+onBeforeUnmount(() => {
+	if (voiceController.value) voiceController.value.dispose();
+});
 
+async function submitForm(): Promise<void> {
+	if (!canSubmit.value) return;
+	loading.value = true;
+	error.value = "";
+
+	const options = validAnswers.value;
+	const createOnTwitch = sendOnTwitch.value;
+	const createOnYoutube = sendOnYoutube.value;
+	const prefixErrors = createOnTwitch && createOnYoutube;
+	const errors: string[] = [];
+
+	if (createOnTwitch) {
 		try {
-			await TwitchUtils.createPoll(StoreProxy.auth.twitch.user.id,
-									this.title,
-									this.answers.filter(v=> v.trim().length > 0),
-									this.param_duration.value,
-									this.param_extraVotes.value? this.param_points.value : 0);
-		}catch(error:unknown) {
-			this.loading = false;
-			let message = (error as {message:string}).message;
-			if(message.toLowerCase().indexOf("pollalreadyactive") > -1) {
-				message = this.$t("error.poll_active");
-			}else
-			if(message.toLowerCase().indexOf("illegal_argument") > -1) {
-				message = this.$t("error.poll_automod");
+			const poll = storePoll.activePolls.filter((p) => p.platform == "twitch")[0];
+			if (poll) {
+				await TwitchUtils.endPoll(poll.id, storeAuth.twitch.user.id);
 			}
-			this.error = message;
-			return;
-		}
-		this.loading = false;
-		DataStore.set(DataStore.POLL_DEFAULT_DURATION, this.param_duration.value);
-		this.close();
-	}
-
-	/**
-	 * Called when any value is changed
-	 */
-	public onValueChange():void {
-		if(this.action) {
-			if(!this.param_extraVotes.value) {
-				this.param_points.value = 0;
+			await TwitchUtils.createPoll(
+				storeAuth.twitch.user.id,
+				title.value,
+				options,
+				param_duration.value.value,
+				param_extraVotes.value.value ? param_points.value.value : 0,
+			);
+			//Don't create it again if the form is submitted back after a YouTube failure
+			param_twitch.value.value = false;
+		} catch (e: unknown) {
+			let message = (e as { message: string }).message;
+			if (message.toLowerCase().indexOf("pollalreadyactive") > -1) {
+				message = t("error.poll_active");
+			} else if (message.toLowerCase().indexOf("illegal_argument") > -1) {
+				message = t("error.poll_automod");
 			}
-			this.action.pollData = {
-				title:this.title,
-				answers:this.answers.filter(v=> v.length > 0),
-				pointsPerVote:this.param_points.value,
-				voteDuration:this.param_duration.value,
-			};
-
+			errors.push(prefixErrors ? "Twitch: " + message : message);
 		}
 	}
 
-	/**
-	 * Selects a poll's preset
-	 * @param params
-	 */
-	public selectPreset(params:typeof this.pollHistory[number]):void {
-		this.param_title.value = params.title;
-		this.param_duration.value = params.duration;
-		this.param_extraVotes.value = params.channelPoints > 0;
-		this.param_points.value = params.channelPoints;
-		this.answers = params.options.concat();
-		while(this.answers.length < 5) {
-			this.answers.push("");
+	if (createOnYoutube) {
+		const polls = storePoll.activePolls.filter((p) => p.platform == "youtube");
+		if (polls) {
+			for (let i = 0; i < polls.length; i++) {
+				await YoutubeHelper.instance.endPoll(polls[i]!.id);
+			}
 		}
+		try {
+			await YoutubeHelper.instance.createPoll(
+				title.value,
+				options,
+				param_duration.value.value,
+			);
+			//Don't create it again if the form is submitted back after a Twitch failure
+			param_youtube.value.value = false;
+		} catch (e: unknown) {
+			const message = (e as Error).message;
+			errors.push(prefixErrors ? "YouTube: " + message : message);
+		}
+	}
+
+	loading.value = false;
+	if (errors.length > 0) {
+		error.value = errors.join("\n");
+		return;
+	}
+	DataStore.set(DataStore.POLL_DEFAULT_DURATION, param_duration.value.value);
+	close();
+}
+
+/**
+ * Called when any value is changed
+ */
+function onValueChange(): void {
+	if (props.action) {
+		if (!param_extraVotes.value.value) {
+			param_points.value.value = 0;
+		}
+		props.action.pollData = {
+			title: title.value,
+			answers: answers.value.filter((v) => v.length > 0),
+			pointsPerVote: param_points.value.value,
+			voteDuration: param_duration.value.value,
+		};
 	}
 }
-export default toNative(PollForm);
+
+/**
+ * Selects a poll's preset
+ * @param params
+ */
+function selectPreset(params: (typeof pollHistory.value)[number]): void {
+	param_title.value.value = params.title;
+	param_duration.value.value = params.duration;
+	param_extraVotes.value.value = params.channelPoints > 0;
+	param_points.value.value = params.channelPoints;
+	answers.value = params.options.concat();
+	while (answers.value.length < 5) {
+		answers.value.push("");
+	}
+}
 </script>
 
 <style scoped lang="less">
-.pollform{
-	.content{
+.pollform {
+	.content {
 		.presets {
-			row-gap: .5em;
-			column-gap: .2em;
+			row-gap: 0.5em;
+			column-gap: 0.2em;
 			display: flex;
 			flex-direction: row;
 			flex-wrap: wrap;
@@ -232,6 +441,17 @@ export default toNative(PollForm);
 			max-height: 5em;
 			overflow-y: auto;
 			min-height: 2em;
+		}
+		.errorCard {
+			white-space: pre-line;
+		}
+		.youtubeDuration {
+			font-size: 0.8em;
+			.icon {
+				height: 1em;
+				margin-right: 0.5em;
+				vertical-align: middle;
+			}
 		}
 		form > .card-item {
 			.field {
@@ -242,21 +462,32 @@ export default toNative(PollForm);
 					padding-right: 3em;
 				}
 				.len {
-					font-size: .7em;
+					font-size: 0.7em;
 					position: absolute;
-					right: .5em;
+					right: 0.5em;
 					top: 50%;
 					transform: translateY(-50%);
+					&.error {
+						color: var(--color-alert);
+						font-weight: bold;
+					}
 				}
 			}
-			&.answers{
-				gap:5px;
+			&.answers {
+				gap: 5px;
 				display: flex;
 				flex-direction: column;
 				label {
 					display: block;
-					margin-bottom: .5em;
+					margin-bottom: 0.5em;
 				}
+			}
+
+			.alreadyRunning {
+				margin-top: 0.25em;
+				font-size: 0.9em;
+				white-space: pre-line;
+				line-height: 1.1em;
 			}
 		}
 	}
