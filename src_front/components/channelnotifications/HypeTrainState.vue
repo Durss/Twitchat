@@ -19,7 +19,7 @@
 
 		<div class="fill" :style="{ width: 100 - roundProgressPercent + '%' }"></div>
 
-		<div class="head" v-stickyTopShadow>
+		<div class="head">
 			<h1 v-if="trainData.state == 'APPROACHING'">
 				<HypeTrainStateIcon />{{ $t(i18nPrefix + "_approaching") }}
 			</h1>
@@ -61,7 +61,7 @@
 				class="progressBar"
 				secondary
 				:duration="timerDuration"
-				:percent="timerPercent"
+				:startedAt="trainData.ends_at - timerDuration"
 			/>
 			<slot />
 		</div>
@@ -124,7 +124,7 @@ import { storeStream as useStoreStream } from "@/store/stream/storeStream";
 import { storeUsers as useStoreUsers } from "@/store/users/storeUsers";
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import { gsap } from "gsap/gsap-core";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import Icon from "../Icon.vue";
 import ProgressBar from "../ProgressBar.vue";
 import HypeTrainStateIcon from "./HypeTrainStateIcon.vue";
@@ -133,8 +133,6 @@ const storeAuth = useStoreAuth();
 const storeStream = useStoreStream();
 const storeUsers = useStoreUsers();
 
-const timerPercent = ref(0);
-const timerDuration = ref(0);
 const progressPercent = ref(0);
 const sharedUserList = ref<TwitchatDataTypes.TwitchatUser[]>([]);
 const conductor_subs = ref<TwitchatDataTypes.HypeTrainConductorData | null>(null);
@@ -142,10 +140,15 @@ const conductor_bits = ref<TwitchatDataTypes.HypeTrainConductorData | null>(null
 
 const conductor_subs_holder = useTemplateRef<HTMLDivElement>("conductor_subs_holder");
 
-let disposed = false;
-
 //This view can't exist if no hype train isn't started, it's safe to force "!"
 const trainData = computed(() => storeStream.hypeTrain!);
+
+//Approaching: counts down to the train start. Otherwise: 5min window before it expires
+const timerDuration = computed<number>(() =>
+	trainData.value.state == "APPROACHING"
+		? trainData.value.ends_at - trainData.value.approached_at
+		: 5 * 60 * 1000,
+);
 
 const completeLevel = computed(() => {
 	let level = trainData.value.level;
@@ -192,12 +195,7 @@ onMounted(() => {
 		conductor_bits.value = trainData.value.conductor_bits;
 	}
 
-	renderFrame();
 	dataChange();
-});
-
-onBeforeUnmount(() => {
-	disposed = true;
 });
 
 function dataChange(): void {
@@ -222,15 +220,6 @@ function dataChange(): void {
 
 function openUserCard(user: TwitchatDataTypes.TwitchatUser): void {
 	storeUsers.openUserCard(user, trainData.value.channel_id);
-}
-
-function renderFrame(): void {
-	if (disposed) return;
-	requestAnimationFrame(() => renderFrame());
-
-	const remaining = Math.max(0, trainData.value.ends_at - Date.now());
-	timerDuration.value = trainData.value.state == "APPROACHING" ? remaining : 5 * 60 * 1000;
-	timerPercent.value = 1 - remaining / timerDuration.value;
 }
 
 watch(

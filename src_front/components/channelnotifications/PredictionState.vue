@@ -1,12 +1,12 @@
 <template>
 	<div :class="classes">
-		<div class="head" v-stickyTopShadow>
+		<div class="head">
 			<h1 class="title"><Icon name="prediction" />{{ prediction.title }}</h1>
 
 			<ProgressBar
 				class="progress"
 				secondary
-				:percent="progressPercent"
+				:startedAt="prediction.started_at"
 				:duration="prediction.duration_s * 1000"
 				v-if="!prediction.pendingAnswer"
 			/>
@@ -79,7 +79,7 @@
 <script setup lang="ts">
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import TwitchUtils from "@/utils/twitch/TwitchUtils";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useConfirm } from "@/composables/useConfirm";
 import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth";
@@ -99,9 +99,6 @@ const storePrediction = useStorePrediction();
 const storeUsers = useStoreUsers();
 
 const loading = ref(false);
-const progressPercent = ref(0);
-
-let disposed = false;
 
 const me = computed<TwitchatDataTypes.TwitchatUser>(() => storeAuth.twitch.user);
 
@@ -182,28 +179,6 @@ function deletePrediction(): void {
 function openUserCard(): void {
 	storeUsers.openUserCard(prediction.value.creator!);
 }
-
-function renderFrame(): void {
-	if (disposed) return;
-	requestAnimationFrame(() => renderFrame());
-	const elapsed = Date.now() - prediction.value.started_at;
-	const duration = prediction.value.duration_s * 1000;
-	progressPercent.value = elapsed / duration;
-}
-
-onMounted(() => {
-	// const elapsed = Date.now() - prediction.value.started_at;
-	// const duration = prediction.value.duration_s*1000;
-	// const timeLeft = duration - elapsed
-	// progressPercent.value = elapsed/duration;
-	// gsap.to(progressPercent, {value:1, duration:timeLeft/1000, ease:"linear"});
-
-	renderFrame();
-});
-
-onBeforeUnmount(() => {
-	disposed = true;
-});
 </script>
 
 <style scoped lang="less">
@@ -306,10 +281,10 @@ onBeforeUnmount(() => {
 				padding: 0.25em 0.5em;
 				font-size: 1em;
 				color: var(--color-light);
-				@c: var(--color-secondary);
+				@c: var(--color-secondary-fade);
 				transition: background-size 0.2s;
-				background: linear-gradient(to right, @c 100%, @c 100%);
-				background-color: var(--color-secondary-fadest);
+				background-color: var(--color-dark-fadest);
+				background-image: linear-gradient(to right, @c 100%, @c 100%);
 				background-repeat: no-repeat;
 				justify-content: space-between;
 				align-items: center;

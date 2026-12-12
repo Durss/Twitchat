@@ -5,7 +5,7 @@
 			class="timer"
 			ref="timer"
 			:style="timerStyles"
-			v-if="props.percent < 1 && props.duration != undefined && !props.noLabel"
+			v-if="currentPercent < 1 && props.duration != undefined && !props.noLabel"
 		>
 			{{ timeLeft }}
 		</div>
@@ -15,12 +15,13 @@
 <script setup lang="ts">
 import Utils from "@/utils/Utils";
 import type { CSSProperties } from "vue";
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 const props = withDefaults(
 	defineProps<{
 		percent?: number;
 		duration?: number;
+		startedAt?: number;
 		secondary?: boolean;
 		premium?: boolean;
 		alert?: boolean;
@@ -41,12 +42,20 @@ const props = withDefaults(
 );
 
 const timer = ref<HTMLElement>();
+const now = ref(Date.now());
+let rafId = -1;
 
-const timeLeft = computed(() =>
-	Utils.formatDuration(props.duration * Math.max(0, Math.min(1, 1 - props.percent))),
+const currentPercent = computed(() =>
+	props.startedAt === undefined
+		? props.percent
+		: (now.value - props.startedAt) / Math.max(1, props.duration),
 );
 
-const elapsedPercent = computed(() => Math.max(0, Math.min(1, 1 - props.percent)));
+const timeLeft = computed(() =>
+	Utils.formatDuration(props.duration * Math.max(0, Math.min(1, 1 - currentPercent.value))),
+);
+
+const elapsedPercent = computed(() => Math.max(0, Math.min(1, 1 - currentPercent.value)));
 
 const classes = computed(() => {
 	const list = ["progressbar"];
@@ -79,9 +88,28 @@ const timerStyles = computed<CSSProperties>(() => {
 		};
 	} else {
 		return {
-			right: props.percent * 100 + "%",
+			right: currentPercent.value * 100 + "%",
 		};
 	}
+});
+
+function renderFrame(): void {
+	now.value = Date.now();
+	if (currentPercent.value >= 1) return;
+	rafId = requestAnimationFrame(renderFrame);
+}
+
+watch(
+	() => [props.startedAt, props.duration],
+	() => {
+		cancelAnimationFrame(rafId);
+		if (props.startedAt !== undefined) renderFrame();
+	},
+	{ immediate: true },
+);
+
+onBeforeUnmount(() => {
+	cancelAnimationFrame(rafId);
 });
 </script>
 

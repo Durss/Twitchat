@@ -1,8 +1,12 @@
 <template>
 	<div class="pollstate gameStateWindow">
-		<div class="head" v-stickyTopShadow>
+		<div class="head">
 			<h1 class="title"><Icon name="chatPoll" />{{ poll.title.substring(0, 50) }}</h1>
-			<ProgressBar secondary :percent="progressPercent" :duration="poll.duration_s * 1000" />
+			<ProgressBar
+				secondary
+				:startedAt="poll.started_at"
+				:duration="poll.duration_s * 1000"
+			/>
 			<slot />
 		</div>
 
@@ -33,7 +37,7 @@
 
 <script setup lang="ts">
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useConfirm } from "@/composables/useConfirm";
 import { storeChatPoll as useStoreChatPoll } from "@/store/chat_poll/storeChatPoll";
@@ -45,10 +49,6 @@ import OverlayPresenceChecker from "./OverlayPresenceChecker.vue";
 const { t } = useI18n();
 const { confirm } = useConfirm();
 const storeChatPoll = useStoreChatPoll();
-
-const progressPercent = ref(0);
-
-let disposed = false;
 
 const poll = computed<TwitchatDataTypes.ChatPollData>(() => storeChatPoll.data!);
 
@@ -88,22 +88,6 @@ function endPoll(): void {
 		})
 		.catch(() => {});
 }
-
-function renderFrame(): void {
-	if (disposed) return;
-	requestAnimationFrame(() => renderFrame());
-	const elapsed = Date.now() - poll.value.started_at;
-	const duration = poll.value.duration_s * 1000;
-	progressPercent.value = elapsed / duration;
-}
-
-onMounted(() => {
-	renderFrame();
-});
-
-onBeforeUnmount(() => {
-	disposed = true;
-});
 </script>
 
 <style scoped lang="less">
@@ -124,7 +108,7 @@ onBeforeUnmount(() => {
 			border-radius: var(--border-radius);
 			padding: 0.25em 0.5em;
 			font-size: em;
-			background-color: var(--color-secondary-fadest);
+			background-color: var(--color-dark-fadest);
 			transition: background-size 0.2s;
 			justify-content: space-between;
 			background-repeat: no-repeat;
@@ -143,13 +127,13 @@ onBeforeUnmount(() => {
 			}
 
 			&.win {
-				@c: var(--color-secondary);
+				@c: var(--color-secondary-fade);
 				background-image: linear-gradient(to right, @c 100%, @c 100%);
 				// border: 1px solid fade(#00cc00, 20%);
 			}
 
 			&.lose {
-				@c: var(--color-secondary);
+				@c: var(--color-secondary-fade);
 				background-image: linear-gradient(to right, @c 100%, @c 100%);
 				// border: 1px solid #cc0000;
 			}

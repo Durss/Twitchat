@@ -10,8 +10,8 @@
 
 		<ProgressBar
 			class="progress"
-			v-if="progressPercent < 1"
-			:percent="progressPercent"
+			v-if="!ended"
+			:startedAt="poll.startTime"
 			:duration="poll.duration * 1000 * 60"
 		/>
 
@@ -93,8 +93,9 @@ import type { ComponentPublicInstance } from "vue";
 })
 class ChatSuggestionState extends AbstractSidePanel {
 	public loading = false;
-	public disposed = false;
-	public progressPercent = 0;
+	public ended = false;
+
+	private endTimeout = -1;
 
 	public get poll(): TwitchatDataTypes.ChatSuggestionData {
 		return this.$store.chatSuggestion.data!;
@@ -115,13 +116,22 @@ class ChatSuggestionState extends AbstractSidePanel {
 		return list;
 	}
 
+	public beforeMount(): void {
+		//Single timeout rather than a per-frame check so the panel only
+		//re-renders once, when the countdown ends
+		const remaining = this.poll.startTime + this.poll.duration * 60 * 1000 - Date.now();
+		this.ended = !(remaining > 0);
+		if (!this.ended) {
+			this.endTimeout = window.setTimeout(() => (this.ended = true), remaining);
+		}
+	}
+
 	public mounted(): void {
-		this.renderFrame();
 		super.open();
 	}
 
 	public beforeUnmount(): void {
-		this.disposed = true;
+		clearTimeout(this.endTimeout);
 	}
 
 	public pickEntry(): void {
@@ -195,14 +205,6 @@ class ChatSuggestionState extends AbstractSidePanel {
 
 	public deleteEntery(entry: TwitchatDataTypes.ChatSuggestionDataChoice): void {
 		this.poll.choices = this.poll.choices.filter((v) => v.id != entry.id);
-	}
-
-	private renderFrame(): void {
-		if (this.disposed) return;
-		requestAnimationFrame(() => this.renderFrame());
-		const elapsed = Date.now() - this.poll.startTime;
-		const duration = this.poll.duration * 1000 * 60;
-		this.progressPercent = elapsed / duration;
 	}
 }
 export default toNative(ChatSuggestionState);

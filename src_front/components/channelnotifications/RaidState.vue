@@ -1,6 +1,6 @@
 <template>
 	<div class="raidstate gameStateWindow" v-if="user">
-		<div class="head" v-stickyTopShadow>
+		<div class="head">
 			<div class="subHolder">
 				<h1 class="title">
 					<icon name="raid" />
@@ -47,8 +47,8 @@
 
 			<ProgressBar
 				secondary
-				v-if="timerPercent < 1"
-				:percent="timerPercent"
+				v-if="!raidEnded"
+				:startedAt="raidInfo.startedAt"
 				:duration="raidInfo.timerDuration_s * 1000"
 			/>
 
@@ -167,14 +167,8 @@ import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import TwitchUtils from "@/utils/twitch/TwitchUtils";
 import Utils from "@/utils/Utils";
 import { gsap } from "gsap";
-import {
-	computed,
-	onBeforeUnmount,
-	onMounted,
-	ref,
-	useTemplateRef,
-	type ComponentPublicInstance,
-} from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
+import { useTimestampReached } from "@/composables/useTimestampReached";
 import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth";
 import { storeParams as useStoreParams } from "@/store/params/storeParams";
 import { storeStream as useStoreStream } from "@/store/stream/storeStream";
@@ -190,7 +184,6 @@ const storeParams = useStoreParams();
 const storeStream = useStoreStream();
 const storeUsers = useStoreUsers();
 
-const timeLeft = ref("");
 const loading = ref(false);
 const isOwnRaid = ref(false);
 const canceling = ref(false);
@@ -205,13 +198,21 @@ const remoteChan = ref<TwitchatDataTypes.TwitchatUser | null>(null);
 const bannedOnline = ref<TwitchatDataTypes.TwitchatUser[]>([]);
 const timedoutOnline = ref<TwitchatDataTypes.TwitchatUser[]>([]);
 const roomSettings = ref<TwitchatDataTypes.IRoomSettings | null>(null);
-const timerPercent = ref<number>(0);
 
 const copyBt = useTemplateRef<ComponentPublicInstance>("copyBt");
 
-let timerInterval: number = -1;
-
 const raidInfo = computed(() => storeStream.currentRaid!);
+
+const raidEnded = useTimestampReached(() => {
+	const raid = storeStream.currentRaid;
+	//NaN once the raid is gone (completed/cancelled), which counts as reached
+	return raid ? raid.startedAt + raid.timerDuration_s * 1000 : NaN;
+});
+
+watch(raidEnded, (ended) => {
+	//Make sure the raid still exists (not cancelled meanwhile)
+	if (ended && storeStream.currentRaid) storeStream.onRaidComplete();
+});
 
 const isModeratedChan = computed(() => {
 	if (!user.value) return false;
@@ -223,16 +224,6 @@ function getBanDuration(user: TwitchatDataTypes.TwitchatUser): string {
 	if (!chanInfo || !chanInfo.banEndDate) return "???";
 	const remaining = chanInfo.banEndDate! - Date.now();
 	return Utils.formatDuration(remaining) + "s";
-}
-
-function updateTimer(): void {
-	const seconds = raidInfo.value.timerDuration_s * 1000 - (Date.now() - raidInfo.value.startedAt);
-	if (seconds <= 0) {
-		storeStream.onRaidComplete();
-		return;
-	}
-	timeLeft.value = Utils.formatDuration(seconds);
-	timerPercent.value = 1 - seconds / (raidInfo.value.timerDuration_s * 1000);
 }
 
 async function cancelRaid(): Promise<void> {
@@ -284,10 +275,10 @@ async function remoteConnect(): Promise<void> {
 }
 
 onMounted(async () => {
-	updateTimer();
-	timerInterval = window.setInterval(() => {
-		updateTimer();
-	}, 250);
+	if (raidEnded.value) {
+		storeStream.onRaidComplete();
+		return;
+	}
 
 	censorCount.value = storeParams.appearance.showViewersCount.value !== true;
 
@@ -361,10 +352,6 @@ function openTwitchChat(): void {
 		//Ignore it
 	}
 }
-
-onBeforeUnmount(() => {
-	clearInterval(timerInterval);
-});
 </script>
 
 <style scoped lang="less">

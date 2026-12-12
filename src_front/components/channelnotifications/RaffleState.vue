@@ -1,6 +1,6 @@
 <template>
 	<div class="rafflestate gameStateWindow" v-if="raffleData">
-		<div class="head" v-stickyTopShadow>
+		<div class="head">
 			<h1 class="title">
 				<Icon name="ticket" />
 				<span>{{ $t("raffle.state_title") }}</span>
@@ -17,17 +17,10 @@
 
 			<ProgressBar
 				secondary
-				v-if="timerPercent < 1"
-				:percent="
-					raffleData.entries?.length == raffleData.maxEntries && raffleData.maxEntries > 0
-						? 1
-						: timerPercent
-				"
-				:duration="
-					raffleData.entries?.length == raffleData.maxEntries && raffleData.maxEntries > 0
-						? 0
-						: raffleData.duration_s * 1000
-				"
+				v-if="!timerEnded"
+				:percent="isFull ? 1 : 0"
+				:startedAt="isFull ? undefined : raffleStartedAt"
+				:duration="isFull ? 0 : raffleData.duration_s * 1000"
 			/>
 
 			<slot />
@@ -146,9 +139,10 @@
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import PublicAPI from "@/utils/PublicAPI";
 import { gsap } from "gsap/gsap-core";
-import { computed, onBeforeMount, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import { computed, onBeforeMount, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useConfirm } from "@/composables/useConfirm";
+import { useTimestampReached } from "@/composables/useTimestampReached";
 import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth";
 import { storeRaffle as useStoreRaffle } from "@/store/raffle/storeRaffle";
 import { storeRewards as useStoreRewards } from "@/store/rewards/storeRewards";
@@ -173,7 +167,6 @@ const emit = defineEmits<{
 }>();
 
 const picking = ref<boolean>(false);
-const timerPercent = ref<number>(0);
 const raffleData = ref<TwitchatDataTypes.RaffleData | null>(null);
 const winnerPlaceholders = ref<TwitchatDataTypes.PlaceholderEntry[]>([]);
 const param_autoClose = ref<TwitchatDataTypes.ParameterData<boolean>>({
@@ -186,8 +179,6 @@ const param_autoClose = ref<TwitchatDataTypes.ParameterData<boolean>>({
 const content = useTemplateRef<HTMLDivElement>("content");
 const methods = useTemplateRef<HTMLElement>("methods");
 
-let disposed = false;
-
 const validRaffleTypes: TwitchatDataTypes.RaffleData["mode"][] = ["chat", "tips", "sub"];
 
 const canPick = computed<boolean>(() => {
@@ -199,6 +190,22 @@ const canPick = computed<boolean>(() => {
 			raffleData.value.winners?.length < raffleData.value.entries.length)
 	);
 });
+
+const isFull = computed<boolean>(() => {
+	if (!raffleData.value) return false;
+	return (
+		raffleData.value.maxEntries > 0 &&
+		raffleData.value.entries?.length == raffleData.value.maxEntries
+	);
+});
+
+const raffleStartedAt = computed<number>(() =>
+	raffleData.value ? new Date(raffleData.value.created_at).getTime() : 0,
+);
+
+const timerEnded = useTimestampReached(
+	() => raffleStartedAt.value + (raffleData.value?.duration_s ?? 0) * 1000,
+);
 
 const cumulatedEntryCount = computed<number>(() => {
 	if (!raffleData.value) return 0;
@@ -296,7 +303,7 @@ function openUserCard(user: TwitchatDataTypes.TwitchatUser | null): void {
 }
 
 function expandDurationBy(duration_s: number): void {
-	if (timerPercent.value >= 1) {
+	if (timerEnded.value) {
 		raffleData.value!.duration_s = duration_s;
 		raffleData.value!.created_at = Date.now();
 	} else {
@@ -367,16 +374,6 @@ async function prevRaffle(): Promise<void> {
 	});
 }
 
-function renderFrame(): void {
-	if (disposed) return;
-	if (!raffleData.value) return;
-
-	requestAnimationFrame(() => renderFrame());
-	const elapsed = Date.now() - new Date(raffleData.value.created_at).getTime();
-	const duration = raffleData.value.duration_s * 1000;
-	timerPercent.value = 1 - (duration - elapsed) / duration;
-}
-
 onBeforeMount(() => {
 	winnerPlaceholders.value = [
 		{
@@ -388,14 +385,6 @@ onBeforeMount(() => {
 	raffleData.value = availableRaffleList.value.length > 0 ? availableRaffleList.value[0]! : null;
 	//Check if wheel's overlay exists
 	PublicAPI.instance.broadcast("GET_WHEEL_OVERLAY_PRESENCE");
-});
-
-onMounted(() => {
-	renderFrame();
-});
-
-onBeforeUnmount(() => {
-	disposed = true;
 });
 </script>
 

@@ -1,8 +1,8 @@
 <template>
 	<div class="quizstate gameStateWindow" v-if="currentQuiz">
-		<div class="head" v-stickyTopShadow>
+		<div class="head">
 			<div class="subHolder">
-				<h1 class="title" v-stickyTopShadow>
+				<h1 class="title">
 					<Icon name="quiz" />{{
 						currentQuiz.title ||
 						$t(isEphemeral ? "quiz.quick.badge" : "quiz.form.title")
@@ -22,7 +22,7 @@
 				v-if="showProgressbar"
 				class="progress"
 				secondary
-				:percent="progressPercent"
+				:startedAt="questionStartedAt"
 				:duration="questionDuration"
 			/>
 
@@ -160,6 +160,7 @@
 <script lang="ts" setup>
 import { storeQuiz } from "@/store/quiz/storeQuiz";
 import { storeAuth } from "@/store/auth/storeAuth";
+import { useTimestampReached } from "@/composables/useTimestampReached";
 import Utils from "@/utils/Utils";
 import TwitchUtils from "@/utils/twitch/TwitchUtils";
 import { computed, onBeforeUnmount, ref } from "vue";
@@ -170,7 +171,6 @@ import ExtensionInstaller from "../params/contents/overlays/ExtensionInstaller.v
 
 const store = storeQuiz();
 const auth = storeAuth();
-const progressPercent = ref(0);
 const fakeVotes = ref(false);
 const coolingdown = ref(false);
 const loadingLeaderboard = ref(false);
@@ -213,6 +213,10 @@ const questionDuration = computed(
 		(currentQuestion.value?.duration_s ?? currentQuiz.value?.durationPerQuestion_s ?? 30) *
 		1000,
 );
+const questionStartedAt = computed(() =>
+	new Date(currentQuiz.value?.questionStarted_at || "0").getTime(),
+);
+const questionEnded = useTimestampReached(() => questionStartedAt.value + questionDuration.value);
 const isLastQuestion = computed(
 	() => currentQuestionIndex.value === (currentQuiz.value?.questionList.length ?? 0) - 1,
 );
@@ -220,7 +224,7 @@ const showProgressbar = computed(
 	() =>
 		Boolean(currentQuiz.value?.questionStarted_at) &&
 		!currentQuiz.value?.forceCountdownStop &&
-		progressPercent.value < 1,
+		!questionEnded.value,
 );
 const liveStats = computed(() =>
 	store.computeQuestionStats(currentQuiz.value!.id, currentQuestion.value!.id),
@@ -229,15 +233,6 @@ const hasLeaderboard = computed(() => Object.keys(currentQuiz.value?.leaderboard
 
 // if(currentQuiz.value) currentQuiz.value.questionStarted_at = "";//TODO: remove
 // if(currentQuiz.value) currentQuiz.value.currentQuestionId = "";//TODO: remove
-
-let rafId: number;
-function renderFrame(): void {
-	rafId = requestAnimationFrame(renderFrame);
-	const elapsed =
-		Date.now() - (new Date(currentQuiz.value?.questionStarted_at || "0").getTime() ?? 0);
-	progressPercent.value = Math.min(1, elapsed / questionDuration.value);
-}
-renderFrame();
 
 async function fakeVote(): Promise<void> {
 	if (!fakeVotes.value || !currentQuestion.value || !showProgressbar.value) return;
@@ -300,7 +295,6 @@ if (auth.isAdmin) {
 }
 
 onBeforeUnmount(() => {
-	cancelAnimationFrame(rafId);
 	if (fakeVoteInterval) clearInterval(fakeVoteInterval);
 });
 </script>
