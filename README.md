@@ -242,13 +242,13 @@ New components must use the standard syntax/API.
 
 |                                    | Count   | %     |
 | ---------------------------------- | ------- | ----- |
-| Composition API (`<script setup>`) | **351** | 79.1% |
-| Class-style (vue-facing-decorator) | **93**  | 20.9% |
-| **Total**                          | **444** |       |
+| Composition API (`<script setup>`) | **365** | 80.6% |
+| Class-style (vue-facing-decorator) | **88**  | 19.4% |
+| **Total**                          | **453** |       |
 
-> Migration progress `[⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣀⣀⣀⣀⣀⣀]` _(79.1%)_
+> Migration progress `[⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣀⣀⣀⣀⣀⣀]` _(80.6%)_
 
-_Last updated: 2026-11-22_
+_Last updated: 2026-12-12_
 <!-- MIGRATION-STATS-END -->
 
 <br>

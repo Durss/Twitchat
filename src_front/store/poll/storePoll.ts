@@ -14,6 +14,13 @@ import StoreProxy, { type IPollActions, type IPollGetters, type IPollState } fro
 const endedPollIds = new Set<string>();
 let isFirstPopulate = true;
 
+/**
+ * Broadcast all the currently running overlays to public API
+ */
+function broadcastPolls(polls: TwitchatDataTypes.MessagePollData[]): void {
+	PublicAPI.instance.broadcast("ON_POLL_PROGRESS", polls.length > 0 ? { polls } : undefined);
+}
+
 export const storePoll = defineStore("poll", {
 	state: (): IPollState => ({
 		activePolls: [],
@@ -82,6 +89,7 @@ export const storePoll = defineStore("poll", {
 			if (index == -1) this.activePolls.push(data);
 			else this.activePolls.splice(index, 1, data);
 
+			broadcastPolls(this.activePolls);
 			PublicAPI.instance.broadcastGlobalStates();
 		},
 
@@ -90,11 +98,8 @@ export const storePoll = defineStore("poll", {
 			if (index == -1) return;
 			endedPollIds.add(pollId);
 			this.activePolls.splice(index, 1);
-			//The overlay displays the oldest poll, if it's that one, close it.
-			//Next poll will be displayed on its next update
-			if (index === 0) {
-				PublicAPI.instance.broadcast("ON_POLL_PROGRESS", undefined);
-			}
+			//The overlay shows the result of the polls missing from the list
+			broadcastPolls(this.activePolls);
 			PublicAPI.instance.broadcastGlobalStates();
 		},
 
@@ -131,9 +136,7 @@ export const storePoll = defineStore("poll", {
 		},
 
 		broadcastState(): void {
-			if (this.activePolls.length > 0) {
-				PublicAPI.instance.broadcast("ON_POLL_PROGRESS", { polls: this.activePolls });
-			}
+			if (this.activePolls.length > 0) broadcastPolls(this.activePolls);
 			PublicAPI.instance.broadcast("ON_POLL_OVERLAY_CONFIGS", {
 				parameters: this.overlayParams,
 			});
