@@ -317,7 +317,7 @@ async function onSubmit(): Promise<void> {
 		//If editing a reward
 		const res = await TwitchUtils.updateReward(props.reward.id, localValue.value);
 		if (res === false) {
-			error.value = t("error.rewards.create_unknown");
+			error.value = t("error.rewards.edit_unknown");
 		} else {
 			emit("complete");
 		}
@@ -327,7 +327,7 @@ async function onSubmit(): Promise<void> {
 		if (typeof res == "string") {
 			error.value = res;
 		} else if (res === false) {
-			error.value = t("error.rewards.edit_unknown");
+			error.value = t("error.rewards.create_unknown");
 		} else {
 			emit("complete");
 		}
