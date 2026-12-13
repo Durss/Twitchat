@@ -4268,6 +4268,7 @@ export default class TwitchUtils {
 							value: "BTTV: " + code,
 							emote: "https://cdn.betterttv.net/emote/" + bttvE.id + "/1x",
 							emoteHD: "https://cdn.betterttv.net/emote/" + bttvE.id + "/3x",
+							is3rdPartyEmote: true,
 						});
 					} else {
 						result.push({ type: "text", value: code });
@@ -4280,6 +4281,7 @@ export default class TwitchUtils {
 							value: "FFZ: " + code,
 							emote: ffzE.urls[1],
 							emoteHD: ffzE.urls[4],
+							is3rdPartyEmote: true,
 						});
 					} else {
 						result.push({ type: "text", value: code });
@@ -4294,6 +4296,7 @@ export default class TwitchUtils {
 							value: "7TV: " + code,
 							emote: rootURL + urls[0]!.name,
 							emoteHD: rootURL + urls[urls.length - 1]!.name,
+							is3rdPartyEmote: true,
 						});
 					} else {
 						result.push({ type: "text", value: code });
@@ -4482,7 +4485,8 @@ export default class TwitchUtils {
 			switch (f.type) {
 				default:
 				case "text": {
-					chunks.push({ type: "text", value: f.text });
+					// parse links, mentions and BTTV/FFZ/7TV emotes
+					chunks.push(...this.parseMessageToChunks(f.text));
 					break;
 				}
 				case "emote": {
@@ -4549,8 +4553,6 @@ export default class TwitchUtils {
 				}
 			}
 		}
-
-		//TODO parse links on text chunks
 
 		return chunks;
 	}

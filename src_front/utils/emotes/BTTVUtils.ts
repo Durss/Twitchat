@@ -129,9 +129,13 @@ export default class BTTVUtils {
 				for (let j = 0; j < matches.length; j++) {
 					const start = matches[j]!.index as number;
 					const end = start + e.code.length - 1;
+					//IRC emote tags use code points, not UTF-16 indexes. These differ
+					//as soon as there's an emoji before the emote
+					const tagStart = Array.from(message.slice(0, start)).length;
+					const tagEnd = tagStart + Array.from(e.code).length - 1;
 
-					if (protectedRanges[start] === true) continue;
-					if (protectedRanges[end] === true) continue;
+					if (protectedRanges[tagStart] === true) continue;
+					if (protectedRanges[tagEnd] === true) continue;
 
 					const prevOK = start == 0 || /\s/.test(message.charAt(start - 1));
 					const nextOK = end == message.length - 1 || /\s/.test(message.charAt(end + 1));
@@ -139,7 +143,7 @@ export default class BTTVUtils {
 					//ignore it.
 					if (!prevOK || !nextOK) continue;
 					emoteCount++;
-					tmpTag += start + "-" + end;
+					tmpTag += tagStart + "-" + tagEnd;
 
 					if (j < matches.length - 1) tmpTag += ",";
 				}

@@ -472,6 +472,10 @@ export namespace TwitchatDataTypes {
 		 */
 		emoteHD?: string;
 		/**
+		 * Set to true for BTTV/FFZ/7TV emotes
+		 */
+		is3rdPartyEmote?: true;
+		/**
 		 * Url of a "url" chunk
 		 */
 		href?: string;

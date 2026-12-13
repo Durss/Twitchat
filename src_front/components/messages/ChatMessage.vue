@@ -41,7 +41,6 @@
 			<ChatMessageChunksParser
 				:forceSpoiler="messageData.directlyAnswersTo.spoiler == true"
 				:containsSpoiler="messageData.directlyAnswersTo.containsSpoiler == true"
-				:largeEmote="false"
 				:chunks="messageData.directlyAnswersTo.message_chunks"
 				:channel="messageData.directlyAnswersTo.channel_id"
 				:platform="messageData.directlyAnswersTo.platform"
@@ -228,10 +227,10 @@
 						:containsSpoiler="
 							messageData.type == 'message' && messageData.containsSpoiler == true
 						"
-						:largeEmote="
+						:gigantifiedEmote="
 							messageData.type == 'message'
-								? messageData.twitch_gigantifiedEmote != undefined
-								: false
+								? messageData.twitch_gigantifiedEmote
+								: undefined
 						"
 						:chunks="localMessageChunks"
 						:channel="messageData.channel_id"
@@ -260,10 +259,10 @@
 								child.message.type == 'message' &&
 								child.message.containsSpoiler == true
 							"
-							:largeEmote="
+							:gigantifiedEmote="
 								child.message.type == 'message'
-									? child.message.twitch_gigantifiedEmote != undefined
-									: false
+									? child.message.twitch_gigantifiedEmote
+									: undefined
 							"
 							:chunks="child.message.message_chunks"
 							:channel="child.message.channel_id"
@@ -1139,7 +1138,7 @@ function updateBadges(): void {
 	}
 
 	&.gigantifiedEmote {
-		:deep(.chunk:last-child .emote) {
+		:deep(.chunk.gigantified .emote) {
 			height: 5em;
 			width: 5em;
 			max-height: 5em;

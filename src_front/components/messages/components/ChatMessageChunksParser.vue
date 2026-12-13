@@ -5,6 +5,7 @@
 			chunk: true,
 			spoilerFrag: chunk.spoiler === true,
 			spoilerTag: chunk.spoilerTag === true,
+			gigantified: chunk === gigantifiedChunk,
 		}"
 	>
 		<template v-if="chunk.type == 'text'">{{ chunk.value }}</template>
@@ -34,7 +35,7 @@
 			v-tooltip="getEmoteTooltip(chunk)"
 		>
 			<img
-				:src="largeEmote ? chunk.emoteHD : chunk.emote"
+				:src="chunk === gigantifiedChunk ? chunk.emoteHD : chunk.emote"
 				:alt="chunk.value"
 				loading="lazy"
 			/>
@@ -73,7 +74,7 @@ const props = defineProps<{
 	chunks: TwitchatDataTypes.ParseMessageChunk[];
 	channel?: string;
 	platform?: TwitchatDataTypes.ChatPlatform;
-	largeEmote?: boolean;
+	gigantifiedEmote?: string;
 	forceSpoiler?: boolean;
 	containsSpoiler?: boolean;
 }>();
@@ -123,6 +124,16 @@ const spoiledChunks = computed<TwitchatDataTypes.ParseMessageChunk[]>(() => {
 });
 
 /**
+ * Only the last occurrence of the gigantified emote is displayed in giant
+ */
+const gigantifiedChunk = computed(() => {
+	if (!props.gigantifiedEmote) return undefined;
+	return spoiledChunks.value.findLast(
+		(v) => v.type == "emote" && v.value == props.gigantifiedEmote,
+	);
+});
+
+/**
  * Tooltips are rendered as HTML (allowHTML is on globally), and the emote
  * name can come from message text, so every value is escaped
  */
@@ -132,7 +143,7 @@ function getEmoteTooltip(chunk: TwitchatDataTypes.ParseMessageChunk): string {
 		'<center><img src="' +
 		escapeHTML(chunk.emoteHD) +
 		'" width="' +
-		(props.largeEmote ? 150 : 112) +
+		(chunk === gigantifiedChunk.value ? 150 : 112) +
 		'" class="emote"><br>' +
 		escapeHTML(chunk.value) +
 		"</center>"

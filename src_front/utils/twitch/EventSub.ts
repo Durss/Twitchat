@@ -1147,7 +1147,7 @@ export default class EventSub {
 		if (StoreProxy.stream.shieldModeEnabled == enabled) return;
 
 		const message = StoreProxy.i18n.t(
-			"global.moderation_action.shield_" + (enabled ? "on" : "off"),
+			`global.moderation_action.shield_${enabled ? "on" : "off"}`,
 			{ MODERATOR: event.moderator_user_name },
 		);
 
@@ -2978,7 +2978,10 @@ export default class EventSub {
 					(f) => f.type == "emote" || (f.type == "text" && f.text.trim() == ""),
 				);
 			if (event.message_type == "power_ups_gigantified_emote") {
-				const emote = data.message_chunks.findLast((v) => v.type == "emote");
+				//Only Twitch emotes can be gigantified, ignore BTTV, FFZ and 7TV ones
+				const emote = data.message_chunks.findLast(
+					(v) => v.type == "emote" && v.is3rdPartyEmote !== true,
+				);
 				data.twitch_gigantifiedEmote = emote?.value;
 				data.twitch_gigantifiedEmote_url = emote?.emoteHD;
 			}

@@ -993,7 +993,9 @@ export const storeChat = defineStore("chat", {
 							m.twitch_gigantifiedEmote
 						) {
 							lastPuEmote = true;
-							const emote = m.message_chunks.findLast((v) => v.type == "emote");
+							const emote = m.message_chunks.findLast(
+								(v) => v.type == "emote" && v.value == m.twitch_gigantifiedEmote,
+							);
 							StoreProxy.labels.updateLabelValue("POWER_UP_GIANTIFIED_ID", m.user.id);
 							StoreProxy.labels.updateLabelValue(
 								"POWER_UP_GIANTIFIED_NAME",
@@ -1671,8 +1673,9 @@ export const storeChat = defineStore("chat", {
 							//Reset ad schedule if necessary
 							if (!isFromRemoteChan) {
 								if (message.twitch_gigantifiedEmote) {
+									const emoteCode = message.twitch_gigantifiedEmote;
 									const emote = message.message_chunks.findLast(
-										(v) => v.type == "emote",
+										(v) => v.type == "emote" && v.value == emoteCode,
 									);
 									StoreProxy.labels.updateLabelValue(
 										"POWER_UP_GIANTIFIED_ID",

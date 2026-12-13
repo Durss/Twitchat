@@ -976,7 +976,10 @@ export default class TwitchMessengerClient extends EventDispatcher {
 		data.twitch_isHighlighted = tags["msg-id"] === "highlighted-message";
 		data.is_short = tags["emote-only"]?.toString() === "true";
 		if (tags["msg-id"] === "gigantified-emote-message") {
-			const emote = data.message_chunks.findLast((v) => v.type == "emote");
+			//Only Twitch emotes can be gigantified, ignore BTTV, FFZ and 7TV ones
+			const emote = data.message_chunks.findLast(
+				(v) => v.type == "emote" && v.emote?.includes("static-cdn.jtvnw.net"),
+			);
 			data.twitch_gigantifiedEmote = emote?.value;
 			data.twitch_gigantifiedEmote_url = emote?.emoteHD;
 		}
