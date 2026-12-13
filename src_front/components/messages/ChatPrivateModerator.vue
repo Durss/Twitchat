@@ -277,6 +277,7 @@ async function answerQuestion(answer: boolean): Promise<void> {
 		background-color: var(--color-primary-fade);
 		color: var(--color-light);
 		flex-shrink: 0;
+		align-self: center;
 		.icon {
 			height: 1em;
 		}

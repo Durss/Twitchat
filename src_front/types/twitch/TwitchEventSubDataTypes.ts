@@ -151,7 +151,7 @@ export namespace TwitchEventSubDataTypes {
 			| UnbanEvent
 			| ModeratorAddEvent
 			| RewardCreateEvent
-			| RewardUpdateEvent
+			| RewardRedeemEvent
 			| RewardRedeemUpdateEvent
 			| PollStartEvent
 			| PollProgressEvent
@@ -314,7 +314,7 @@ export namespace TwitchEventSubDataTypes {
 			url_1x: string;
 			url_2x: string;
 			url_4x: string;
-		};
+		} | null;
 		default_image: {
 			url_1x: string;
 			url_2x: string;
@@ -322,9 +322,9 @@ export namespace TwitchEventSubDataTypes {
 		};
 	}
 
-	export type RewardUpdateEvent = RewardRedeemEvent;
+	export type RewardUpdateEvent = RewardCreateEvent;
 
-	export type RewardRemoveEvent = RewardRedeemEvent;
+	export type RewardRemoveEvent = RewardCreateEvent;
 
 	export interface RewardRedeemEvent {
 		id: string;
@@ -681,7 +681,7 @@ export namespace TwitchEventSubDataTypes {
 			text: string;
 			fragments: MessageFragments;
 		};
-		reason: "automod" | "blocked_term" | "blocked_link";
+		reason: "automod" | "blocked_term" | "blocked_link" | "unknown";
 		automod?: {
 			category: string;
 			level: number;
@@ -739,6 +739,9 @@ export namespace TwitchEventSubDataTypes {
 		broadcaster_user_id: string;
 		broadcaster_user_login: string;
 		broadcaster_user_name: string;
+		source_broadcaster_user_id: string | null;
+		source_broadcaster_user_login: string | null;
+		source_broadcaster_user_name: string | null;
 		moderator_user_id: string;
 		moderator_user_login: string;
 		moderator_user_name: string;
@@ -893,7 +896,7 @@ export namespace TwitchEventSubDataTypes {
 		user_id: string;
 		user_name: string;
 		user_login: string;
-		low_trust_status: "active_monitoring" | "restricted";
+		low_trust_status: "active_monitoring" | "restricted" | "no_treatment";
 	}
 
 	export interface SuspiciousUserMessage {
@@ -903,15 +906,15 @@ export namespace TwitchEventSubDataTypes {
 		user_id: string;
 		user_name: string;
 		user_login: string;
-		low_trust_status: "none" | "active_monitoring" | "restricted";
+		low_trust_status: "active_monitoring" | "restricted";
 		shared_ban_channel_ids?: string[];
 		types: (
 			| "manually_added"
-			| "ban_evader_detector"
-			| "shared_channel_ban"
+			| "ban_evader"
+			| "banned_in_shared_channel"
 			| AutocompletableString
 		)[];
-		ban_evasion_evaluation: "unknown”" | "possible" | "likely";
+		ban_evasion_evaluation: "unknown" | "possible" | "likely";
 		message: {
 			message_id: string;
 			text: string;
@@ -1239,7 +1242,10 @@ export namespace TwitchEventSubDataTypes {
 	export type ChatNotificationUnraid = Record<string, never>;
 
 	export interface ChatNotificationAnnouncement {
-		color: string;
+		/**
+		 * Empty if the announcement was sent without a color
+		 */
+		color: "PRIMARY" | "BLUE" | "GREEN" | "ORANGE" | "PURPLE" | "";
 	}
 
 	export interface ChatNotificationBitsBadgeTier {
@@ -1253,8 +1259,7 @@ export namespace TwitchEventSubDataTypes {
 			 * Amount in the currency's minor unit (550 for $5.50)
 			 */
 			value: number;
-			//Spelled "decimal_place" in the doc, "decimal_places" everywhere else in Twitch's API
-			decimal_place: number;
+			decimal_places: number;
 			currency: string;
 		};
 	}
@@ -1302,9 +1307,9 @@ export namespace TwitchEventSubDataTypes {
 
 	export interface CharityProgressEvent {
 		id: string;
-		broadcaster_id: string;
-		broadcaster_name: string;
-		broadcaster_login: string;
+		broadcaster_user_id: string;
+		broadcaster_user_name: string;
+		broadcaster_user_login: string;
 		charity_name: string;
 		charity_description: string;
 		charity_logo: string;

@@ -435,7 +435,7 @@ export default class EventSub {
 			}
 			//Granted by any of these scopes
 			if (TwitchUtils.canListPowerUps()) {
-				add(TwitchEventSubDataTypes.SubscriptionTypes.CUSTOM_POWER_UP_REDEEM, "beta");
+				add(TwitchEventSubDataTypes.SubscriptionTypes.CUSTOM_POWER_UP_REDEEM, "1");
 			}
 
 			//Don't need it
@@ -458,16 +458,17 @@ export default class EventSub {
 				add(TwitchEventSubDataTypes.SubscriptionTypes.FOLLOW, "2");
 			}
 
+			if (TwitchUtils.hasScopes([TwitchScopes.UNBAN_REQUESTS])) {
+				add(TwitchEventSubDataTypes.SubscriptionTypes.UNBAN_REQUEST_NEW, "1");
+				add(TwitchEventSubDataTypes.SubscriptionTypes.UNBAN_REQUEST_RESOLVED, "1");
+			}
+
 			if (TwitchUtils.hasScopes(TwitchChannelModerateV2Scopes)) {
 				add(TwitchEventSubDataTypes.SubscriptionTypes.CHANNEL_MODERATE, "2");
 			} else {
 				//This topic does not support moderator token
 				if (isBroadcaster && TwitchUtils.hasScopes([TwitchScopes.MODERATION_EVENTS])) {
 					add(TwitchEventSubDataTypes.SubscriptionTypes.UNBAN, "1");
-				}
-				if (TwitchUtils.hasScopes([TwitchScopes.UNBAN_REQUESTS])) {
-					add(TwitchEventSubDataTypes.SubscriptionTypes.UNBAN_REQUEST_NEW, "1");
-					add(TwitchEventSubDataTypes.SubscriptionTypes.UNBAN_REQUEST_RESOLVED, "1");
 				}
 				if (TwitchUtils.hasScopes([TwitchScopes.CHAT_WARNING])) {
 					add(TwitchEventSubDataTypes.SubscriptionTypes.CHAT_WARN_SENT, "1");
@@ -502,13 +503,7 @@ export default class EventSub {
 			if (TwitchUtils.hasScopes([TwitchScopes.AUTOMOD])) {
 				add(TwitchEventSubDataTypes.SubscriptionTypes.AUTOMOD_TERMS_UPDATE, "1");
 				add(TwitchEventSubDataTypes.SubscriptionTypes.AUTOMOD_MESSAGE_UPDATE, "2");
-
-				// if(!isBroadcaster) {
-				//Only subbing to this as a moderator.
-				//Broadcaster uses PubSub alternative that, to date, gives more details.
-				//Eventsub doesn't tell which part of the message triggered the automod.
 				add(TwitchEventSubDataTypes.SubscriptionTypes.AUTOMOD_MESSAGE_HELD, "2");
-				// }
 			}
 
 			if (TwitchUtils.hasScopes([TwitchScopes.SUSPICIOUS_USERS])) {
@@ -1011,7 +1006,12 @@ export default class EventSub {
 
 			case TwitchEventSubDataTypes.SubscriptionTypes.CHARITY_START: {
 				const charity = payload.event as TwitchEventSubDataTypes.CharityStartEvent;
-				StoreProxy.twitchCharity.onCharityStart(charity);
+				StoreProxy.twitchCharity.onCharityStart({
+					...charity,
+					broadcaster_id: charity.broadcaster_user_id,
+					broadcaster_name: charity.broadcaster_user_name,
+					broadcaster_login: charity.broadcaster_user_login,
+				});
 				break;
 			}
 
@@ -1273,7 +1273,9 @@ export default class EventSub {
 		this.lastChannelUpdateInfos.live = infos.live;
 
 		if (event.broadcaster_user_id == StoreProxy.auth.twitch.user.id) {
-			const categoryData = await TwitchUtils.getCategoryByID(event.category_id);
+			const categoryData = event.category_id
+				? await TwitchUtils.getCategoryByID(event.category_id)
+				: null;
 			StoreProxy.labels.updateLabelValue("STREAM_TITLE", title);
 			StoreProxy.labels.updateLabelValue("STREAM_CATEGORY_NAME", category);
 			if (categoryData) {
@@ -2092,22 +2094,16 @@ export default class EventSub {
 	): Promise<void> {
 		//Build usable emotes set
 		const chunks: TwitchatDataTypes.ParseMessageChunk[] = [];
-		const words: string[] = [];
-		let charCount = 0;
+		const boundaries =
+			event.automod?.boundaries ??
+			event.blocked_term?.terms_found.map((v) => v.boundary) ??
+			[];
+		const messageChars = Array.from(event.message.text);
+		const words = boundaries.map((v) =>
+			messageChars.slice(v.start_pos, v.end_pos + 1).join(""),
+		);
+		let charIndex = 0;
 		for (const el of event.message.fragments) {
-			let automodChunk = false;
-			if (event.automod) {
-				automodChunk =
-					event.automod.boundaries.findIndex(
-						(v) => v.start_pos <= charCount && v.end_pos >= charCount,
-					) > -1;
-			}
-			if (event.blocked_term) {
-				automodChunk =
-					event.blocked_term.terms_found
-						.map((v) => v.boundary)
-						.findIndex((v) => v.start_pos <= charCount && v.end_pos >= charCount) > -1;
-			}
 			if (el.type == "emote") {
 				chunks.push({
 					type: "emote",
@@ -2121,19 +2117,23 @@ export default class EventSub {
 						el.emote.id +
 						"/default/light/4.0",
 				});
-			} else if (automodChunk) {
-				chunks.push({
-					type: "highlight",
-					value: el.text,
-				});
-				words.push(el.text);
-			} else if (el.text) {
-				chunks.push({
-					type: "text",
-					value: el.text,
-				});
+				charIndex += Array.from(el.text).length;
+				continue;
 			}
-			charCount += el.text.length;
+
+			let chunk: TwitchatDataTypes.ParseMessageChunk | undefined;
+			for (const char of el.text) {
+				const flagged = boundaries.some(
+					(v) => v.start_pos <= charIndex && v.end_pos >= charIndex,
+				);
+				const type = flagged ? "highlight" : "text";
+				if (chunk?.type != type) {
+					chunk = { type, value: "" };
+					chunks.push(chunk);
+				}
+				chunk.value += char;
+				charIndex++;
+			}
 		}
 
 		const userData = StoreProxy.users.getUserFrom(
@@ -2519,6 +2519,7 @@ export default class EventSub {
 					false,
 				);
 				StoreProxy.chat.deleteMessageByID(event.delete.message_id, deleter, false);
+				break;
 			}
 
 			default: {
@@ -2735,37 +2736,18 @@ export default class EventSub {
 		const outcomes: TwitchatDataTypes.MessagePredictionDataOutcome[] =
 			currentPrediction?.outcomes || [];
 		//Merge outcomes with current data.
-		//Eventsub "end" doesn't send back the vote/user count with the outcome.
-		//because of this, we need to keep the local outcomes with their current
-		//votes instead of simply using what EventSub gives us.
-		if (topic == "channel.prediction.progress") {
-			const typedEvent = event as TwitchEventSubDataTypes.PredictionProgressEvent;
-			for (const c of typedEvent.outcomes) {
-				totalPoints += c.channel_points;
-				totalUsers += c.users;
-				let outcome = outcomes.find((v) => v.id === c.id);
-				if (outcome) {
-					outcome.votes = c.channel_points;
-					outcome.voters = c.users;
-				} else {
-					outcomes.push({
-						id: c.id,
-						label: c.title,
-						votes: c.channel_points,
-						voters: c.users,
-					});
-				}
+		for (const c of event.outcomes) {
+			let outcome = outcomes.find((v) => v.id === c.id);
+			if (!outcome) {
+				outcome = { id: c.id, label: c.title, votes: 0, voters: 0 };
+				outcomes.push(outcome);
 			}
-		} else {
-			for (const c of event.outcomes) {
-				if (outcomes.findIndex((v) => v.id === c.id) > -1) continue;
-				outcomes.push({
-					id: c.id,
-					label: c.title,
-					votes: 0,
-					voters: 0,
-				});
+			if ("channel_points" in c) {
+				outcome.votes = c.channel_points ?? outcome.votes;
+				outcome.voters = c.users ?? outcome.voters;
 			}
+			totalPoints += outcome.votes;
+			totalUsers += outcome.voters;
 		}
 		let duration = currentPrediction?.duration_s || 30;
 		if (topic === "channel.prediction.begin") {

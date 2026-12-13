@@ -215,9 +215,13 @@ export const storeStream = defineStore("stream", {
 					}
 
 					if (StoreProxy.auth.twitch.user.id == channelId) {
-						const categoryData = await TwitchUtils.getCategoryByID(categoryId);
+						//Category ID is empty if the channel has no category
+						const categoryData = categoryId
+							? await TwitchUtils.getCategoryByID(categoryId)
+							: null;
+						StoreProxy.labels.updateLabelValue("STREAM_TITLE", infos.title);
+						StoreProxy.labels.updateLabelValue("VIEWER_COUNT_TWITCH", infos.viewers);
 						if (categoryData) {
-							StoreProxy.labels.updateLabelValue("STREAM_TITLE", infos.title);
 							StoreProxy.labels.updateLabelValue(
 								"STREAM_CATEGORY_NAME",
 								categoryData.name,
@@ -227,10 +231,6 @@ export const storeStream = defineStore("stream", {
 								categoryData.box_art_url
 									.replace("{width}", "138")
 									.replace("{height}", "190"),
-							);
-							StoreProxy.labels.updateLabelValue(
-								"VIEWER_COUNT_TWITCH",
-								infos.viewers,
 							);
 						}
 						EventSub.instance.lastChannelUpdateInfos.title = infos.title;

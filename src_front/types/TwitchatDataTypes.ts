@@ -3252,7 +3252,8 @@ export namespace TwitchatDataTypes {
 				 */
 				login: string;
 				/**
-				 * Number of subs given
+				 * Train points earned from subs, not the number of subs.
+				 * A sub is worth 500, 1000 or 2500 points depending on its tier
 				 */
 				subs: number;
 			};

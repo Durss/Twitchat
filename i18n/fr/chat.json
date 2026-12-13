@@ -229,7 +229,8 @@
 				"sexwords": "propos sexuels",
 				"racism": "propos racistes",
 				"smartdetection": "détection intelligente",
-				"blocked_link": "lien bloqué"
+				"blocked_link": "lien bloqué",
+				"unknown": "raison inconnue"
 			},
 			"announcement": "Annonce",
 			"occurrences": "Nombre de fois que ce message a été envoyé",
@@ -601,7 +602,8 @@
 			"request": "{USER} a envoyé cette demande d'unban",
 			"accepted": "{MODERATOR} a accepté la demande d'unban de {USER}",
 			"refused": "{MODERATOR} a refusé la demande d'unban de {USER}",
-			"automod": "Le message contient des termes retenus par l'automod"
+			"automod": "Le message contient des termes retenus par l'automod",
+			"unban_requests_bt": "Requêtes"
 		},
 		"youtube": {
 			"platform_youtube": "Message reçu\nsur YouTube",

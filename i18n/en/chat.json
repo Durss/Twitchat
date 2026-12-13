@@ -229,7 +229,8 @@
 				"sexwords": "sex words",
 				"racism": "racism",
 				"smartdetection": "smart detection",
-				"blocked_link": "blocked link"
+				"blocked_link": "blocked link",
+				"unknown": "unknown reason"
 			},
 			"announcement": "Announcement",
 			"occurrences": "Number of times this message has been sent",
@@ -601,7 +602,8 @@
 			"request": "{USER} sent following unban request",
 			"accepted": "{MODERATOR} accepted {USER} unban request",
 			"refused": "{MODERATOR} refused {USER} unban request",
-			"automod": "Message contains terms that are flagged by automod"
+			"automod": "Message contains terms that are flagged by automod",
+			"unban_requests_bt": "Requests"
 		},
 		"youtube": {
 			"platform_youtube": "Message received\non YouTube",

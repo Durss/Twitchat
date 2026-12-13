@@ -168,6 +168,7 @@ export const storeDebug = defineStore("debug", {
 						is_resub: false,
 						is_primeUpgrade: false,
 						is_targetedSubgift: false,
+						is_trial: false,
 						gift_upgradeSender: Utils.pickRand(fakeUsers)!,
 					};
 					m.message_size = TwitchUtils.computeMessageSize(chunks);
