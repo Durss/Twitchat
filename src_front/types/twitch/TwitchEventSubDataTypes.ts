@@ -733,7 +733,9 @@ export namespace TwitchEventSubDataTypes {
 		| ModerationEvent_slowon
 		| ModerationEvent_slowoff
 		| ModerationEvent_warn
-		| ModerationEvent_clear;
+		| ModerationEvent_clear
+		| ModerationEvent_unbanrequest
+		| ModerationEvent_automodterms;
 
 	export interface ModerationEvent_base {
 		broadcaster_user_id: string;
@@ -816,7 +818,7 @@ export namespace TwitchEventSubDataTypes {
 
 	export interface ModerationEvent_followon extends ModerationEvent_base {
 		action: "followers";
-		followers: { follow_duration_minutes: 50 };
+		followers: { follow_duration_minutes: number };
 	}
 
 	export interface ModerationEvent_followoff extends ModerationEvent_base {
@@ -859,7 +861,32 @@ export namespace TwitchEventSubDataTypes {
 			user_login: string;
 			user_name: string;
 			reason: string | null;
-			chat_rules_cited: string[];
+			chat_rules_cited: string[] | null;
+		};
+	}
+
+	export interface ModerationEvent_unbanrequest extends ModerationEvent_base {
+		action: "approve_unban_request" | "deny_unban_request";
+		unban_request: {
+			is_approved: boolean;
+			user_id: string;
+			user_login: string;
+			user_name: string;
+			moderator_message: string;
+		};
+	}
+
+	export interface ModerationEvent_automodterms extends ModerationEvent_base {
+		action:
+			| "add_blocked_term"
+			| "add_permitted_term"
+			| "remove_blocked_term"
+			| "remove_permitted_term";
+		automod_terms: {
+			action: "add" | "remove";
+			list: "blocked" | "permitted";
+			terms: string[];
+			from_automod: boolean;
 		};
 	}
 
@@ -874,7 +901,7 @@ export namespace TwitchEventSubDataTypes {
 		moderator_user_login: string;
 		moderator_user_name: string;
 		reason: string | null;
-		chat_rules_cited: string[];
+		chat_rules_cited: string[] | null;
 	}
 
 	export interface WarningAcknowledgeEvent {
