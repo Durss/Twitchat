@@ -2197,18 +2197,6 @@ export default class EventSub {
 		topic: TwitchEventSubDataTypes.SubscriptionStringTypes,
 		event: TwitchEventSubDataTypes.ModerationEvent,
 	): Promise<void> {
-		const user = StoreProxy.users.getUserFrom(
-			"twitch",
-			event.broadcaster_user_id,
-			event.broadcaster_user_id,
-			event.broadcaster_user_login,
-			event.broadcaster_user_name,
-			undefined,
-			undefined,
-			false,
-			undefined,
-			false,
-		);
 		const moderator = StoreProxy.users.getUserFrom(
 			"twitch",
 			event.broadcaster_user_id,
@@ -2221,7 +2209,12 @@ export default class EventSub {
 			undefined,
 			false,
 		);
-		const isBroadcasterToken = user.id == moderator.id;
+		// Used to ignore ban and timeout events if it's a broadcaster event and
+		// "channel:moderate" scope has been granted which allows to subscribe to
+		// "channel.ban" topic that gives more accurate data to compute timeout duration
+		const hasBanTopic =
+			event.broadcaster_user_id == StoreProxy.auth.twitch.user.id &&
+			TwitchUtils.hasScopes([TwitchScopes.MODERATION_EVENTS]);
 		switch (event.action) {
 			case "raid": {
 				const raidedUser = StoreProxy.users.getUserFrom(
@@ -2257,11 +2250,6 @@ export default class EventSub {
 
 			case "unraid": {
 				StoreProxy.stream.setRaiding();
-				break;
-			}
-
-			case "clear": {
-				//Ignore, already listened from dedicated topic
 				break;
 			}
 
@@ -2420,14 +2408,7 @@ export default class EventSub {
 			}
 
 			case "ban": {
-				//Stop there if the "channel:moderate" scope has been granted
-				//and event is from a braodcaster token (event not available as mod)
-				//In this case we subscribed to channel.ban topic that gives a
-				//more accurate event data to compute timeout duration.
-				//No need to parse this event as it would be a sort of duplicate
-				//of the channel.ban event
-				if (isBroadcasterToken && TwitchUtils.hasScopes([TwitchScopes.MODERATION_EVENTS]))
-					return;
+				if (hasBanTopic) return;
 
 				void this.banEvent(topic, {
 					banned_at: new Date().toString(),
@@ -2463,14 +2444,7 @@ export default class EventSub {
 			}
 
 			case "timeout": {
-				//Stop there if the "channel:moderate" scope has been granted
-				//and event is from a braodcaster token (event not available as mod)
-				//In this case we subscribed to channel.ban topic that gives a
-				//more accurate event data to compute timeout duration.
-				//No need to parse this event as it would be a sort of duplicate
-				//of the channel.ban event
-				if (isBroadcasterToken && TwitchUtils.hasScopes([TwitchScopes.MODERATION_EVENTS]))
-					return;
+				if (hasBanTopic) return;
 
 				void this.banEvent(topic, {
 					banned_at: new Date().toString(),
@@ -2519,6 +2493,17 @@ export default class EventSub {
 					false,
 				);
 				StoreProxy.chat.deleteMessageByID(event.delete.message_id, deleter, false);
+				break;
+			}
+
+			case "clear":
+			case "approve_unban_request":
+			case "deny_unban_request":
+			case "add_blocked_term":
+			case "add_permitted_term":
+			case "remove_blocked_term":
+			case "remove_permitted_term": {
+				//Ignore, already listened from dedicated topics
 				break;
 			}
 
@@ -2576,6 +2561,7 @@ export default class EventSub {
 			event.moderator_user_login,
 			event.moderator_user_name,
 		);
+		const rules = event.chat_rules_cited ?? [];
 		const message: TwitchatDataTypes.MessageWarnUserData = {
 			id: Utils.getUUID(),
 			date: Date.now(),
@@ -2595,9 +2581,9 @@ export default class EventSub {
 				false,
 			),
 			moderator,
-			rules: event.chat_rules_cited,
+			rules,
 			customReason: event.reason ? event.reason : undefined,
-			abstractedReason: event.reason ? event.reason : event.chat_rules_cited.join(" - "),
+			abstractedReason: event.reason ? event.reason : rules.join(" - "),
 		};
 		void StoreProxy.chat.addMessage(message);
 	}
