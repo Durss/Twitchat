@@ -48,7 +48,10 @@
 				v-tooltip="t('global.copy')"
 				@click.stop="copyLink($event, chunk)"
 			/>
-			<a @click.stop="" :href="chunk.href" target="_blank">{{ chunk.value }}</a>
+			<a @click.stop="" :href="chunk.href" target="_blank"
+				><mark v-if="chunk.highlight">{{ chunk.value }}</mark
+				><template v-else>{{ chunk.value }}</template></a
+			>
 		</template>
 
 		<mark v-else-if="chunk.type == 'highlight'">{{ chunk.value }}</mark>

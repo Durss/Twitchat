@@ -4242,7 +4242,7 @@ export default class TwitchUtils {
 			}
 		}
 
-		const result: TwitchatDataTypes.ParseMessageChunk[] = [];
+		let result: TwitchatDataTypes.ParseMessageChunk[] = [];
 		if (emotesList && emotesList.length > 0) {
 			//Sort emotes by start position
 			emotesList.sort((a, b) => a.begin - b.begin);
@@ -4329,41 +4329,9 @@ export default class TwitchUtils {
 
 		//Parse URL chunks
 		if (parseLinks) {
-			for (let i = 0; i < result.length; i++) {
-				const chunk = result[i]!;
-				if (chunk.type == "text") {
-					result.splice(i, 1); //Remove source chunk
-					const res = (chunk.value || "").split(
-						/((?:(?:http|ftp|https):\/\/)?(?:[\w-]+\.)+(?:[a-z]{2,})(?![\w-])(?:[\w.,@?^=%&:/~+#-]*[\w@?^=%&/~+#-])?)/gi,
-					);
-					let subIndex = 0;
-					res.forEach((v) => {
-						if (v == "") return;
-						//Add sub chunks to original resulting chunks
-						let islink =
-							/((?:(?:http|ftp|https):\/\/)?(?:[\w-]+\.)+(?:[a-z]{2,})(?![\w-])(?:[\w.,@?^=%&:/~+#-]*[\w@?^=%&/~+#-])?)/gi.test(
-								v,
-							);
-						const node: TwitchatDataTypes.ParseMessageChunk = {
-							type: islink ? "url" : "text",
-							value: v,
-						};
-
-						// console.log(node);
-
-						if (islink) {
-							node.href = !/^https?/gi.test(v) ? "https://" + v : v;
-						}
-
-						result.splice(i + subIndex, 0, node);
-						subIndex++;
-					});
-				}
-				if (result.length > 1000) {
-					console.error("INFINITE LOOP DETECTED !", result);
-					break;
-				}
-			}
+			result = result.flatMap((chunk) =>
+				chunk.type == "text" ? this.parseLinksToChunks(chunk.value) : chunk,
+			);
 		}
 
 		//Parse username chunks
@@ -4394,6 +4362,28 @@ export default class TwitchUtils {
 		}
 
 		return result;
+	}
+
+	/**
+	 * Splits a raw text in chunks of type "text" and "url"
+	 */
+	public static parseLinksToChunks(text: string): TwitchatDataTypes.ParseMessageChunk[] {
+		const chunks: TwitchatDataTypes.ParseMessageChunk[] = [];
+		//As the regex has one capturing group, odd indexes are the links
+		(text || "")
+			.split(
+				/((?:(?:http|ftp|https):\/\/)?(?:[\w-]+\.)+(?:[a-z]{2,})(?![\w-])(?:[\w.,@?^=%&:/~+#-]*[\w@?^=%&/~+#-])?)/gi,
+			)
+			.forEach((value, index) => {
+				if (value == "") return;
+				if (index % 2 == 0) {
+					chunks.push({ type: "text", value });
+				} else {
+					const href = !/^https?/i.test(value) ? "https://" + value : value;
+					chunks.push({ type: "url", value, href });
+				}
+			});
+		return chunks;
 	}
 
 	/**
@@ -4466,7 +4456,11 @@ export default class TwitchUtils {
 			} else if (v.type == "url") {
 				const href = !/^https?/gi.test(label) ? "https://" + label : label;
 				message_html +=
-					"<a href='" + encodeURI(href).replace(/'/g, "%27") + "'>" + label + "</a>";
+					"<a href='" +
+					encodeURI(href).replace(/'/g, "%27") +
+					"'>" +
+					(v.highlight ? "<mark>" + label + "</mark>" : label) +
+					"</a>";
 			} else if (v.type == "emote" || v.type == "cheermote") {
 				message_html += "<img src='" + (v.emoteHD || v.emote) + "' class='emote'>";
 			} else if (v.type == "user") {

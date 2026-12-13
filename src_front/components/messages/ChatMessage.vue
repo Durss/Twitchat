@@ -652,7 +652,7 @@ onBeforeMount(() => {
 			automodReasons.value = chatMess.twitch_automod.reasons
 				.map((v) => categoryToReason[v] || v)
 				.join(", ");
-			if (!localMessageChunks.value.some((v) => v.type == "highlight")) {
+			if (!localMessageChunks.value.some((v) => v.type == "highlight" || v.highlight)) {
 				highlightedWords.push(...chatMess.twitch_automod.words);
 			}
 		}

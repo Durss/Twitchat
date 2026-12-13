@@ -2121,18 +2121,30 @@ export default class EventSub {
 				continue;
 			}
 
-			let chunk: TwitchatDataTypes.ParseMessageChunk | undefined;
-			for (const char of el.text) {
-				const flagged = boundaries.some(
-					(v) => v.start_pos <= charIndex && v.end_pos >= charIndex,
-				);
-				const type = flagged ? "highlight" : "text";
-				if (chunk?.type != type) {
-					chunk = { type, value: "" };
-					chunks.push(chunk);
+			for (const subChunk of TwitchUtils.parseLinksToChunks(el.text)) {
+				if (subChunk.type == "url") {
+					const start = charIndex;
+					charIndex += Array.from(subChunk.value).length;
+					if (boundaries.some((v) => v.start_pos < charIndex && v.end_pos >= start)) {
+						subChunk.highlight = true;
+					}
+					chunks.push(subChunk);
+					continue;
 				}
-				chunk.value += char;
-				charIndex++;
+
+				let chunk: TwitchatDataTypes.ParseMessageChunk | undefined;
+				for (const char of subChunk.value) {
+					const flagged = boundaries.some(
+						(v) => v.start_pos <= charIndex && v.end_pos >= charIndex,
+					);
+					const type = flagged ? "highlight" : "text";
+					if (chunk?.type != type) {
+						chunk = { type, value: "" };
+						chunks.push(chunk);
+					}
+					chunk.value += char;
+					charIndex++;
+				}
 			}
 		}
 

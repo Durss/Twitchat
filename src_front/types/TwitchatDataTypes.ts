@@ -476,6 +476,11 @@ export namespace TwitchatDataTypes {
 		 */
 		href?: string;
 		/**
+		 * Set on a "url" chunk that should be highlighted while remaining clickable.
+		 * ex: link containing something flagged by automod
+		 */
+		highlight?: boolean;
+		/**
 		 * User login with potential "@" striped out
 		 * if "@durss" is on the message, "value" will contain "@durss"
 		 * but "username" will only contain "durss"
