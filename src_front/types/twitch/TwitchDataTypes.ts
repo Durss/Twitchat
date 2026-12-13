@@ -368,6 +368,11 @@ export namespace TwitchDataTypes {
 
 	export interface CustomPowerUpEdition {
 		title?: string;
+		/**
+		 * Twitch actually expects a number.
+		 * Typed as string as a lazy solution to allow for placeholders on "custom power up"
+		 * trigger action data.
+		 */
 		bits?: string;
 		prompt?: string;
 		is_paused?: boolean;

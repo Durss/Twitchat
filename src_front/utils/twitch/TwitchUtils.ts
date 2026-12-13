@@ -4782,20 +4782,24 @@ export default class TwitchUtils {
 	 */
 	private static sanitizePowerUpData(
 		data: TwitchDataTypes.CustomPowerUpEdition,
-	): TwitchDataTypes.CustomPowerUpEdition {
-		const body = { ...data };
-		if (body.bits != undefined)
-			body.bits = Math.max(10, Math.min(10_000, parseInt(body.bits))).toString();
+	): Omit<TwitchDataTypes.CustomPowerUpEdition, "bits"> & { bits?: number } {
+		const { bits: rawBits, ...body } = data;
+		let bits: number | string | undefined = rawBits;
+		if (rawBits != undefined) {
+			const value = parseInt(rawBits);
+			if (!isNaN(value)) bits = Math.max(10, Math.min(10_000, value));
+		}
 		if (body.max_per_stream != undefined && body.max_per_stream < 1) {
 			delete body.max_per_stream;
 		}
 		if (body.max_per_user_per_stream != undefined && body.max_per_user_per_stream < 1) {
 			delete body.max_per_user_per_stream;
 		}
-		if (body.global_cooldown_seconds != undefined && body.global_cooldown_seconds < 1) {
-			delete body.global_cooldown_seconds;
+		if (body.global_cooldown_seconds != undefined) {
+			if (body.global_cooldown_seconds < 1) delete body.global_cooldown_seconds;
+			else body.global_cooldown_seconds = Math.min(604_800, body.global_cooldown_seconds);
 		}
-		return body;
+		return { ...body, bits: parseInt(bits?.toString() || "") };
 	}
 
 	/**
