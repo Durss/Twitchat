@@ -11,6 +11,8 @@ import type {
 } from "../StoreProxy";
 import StoreProxy from "../StoreProxy";
 
+let goalCheckTimeout = -1;
+
 export const storeTwitchCharity = defineStore("switchcharity", {
 	state: (): ITwitchCharityState => ({
 		currentCharity: null,
@@ -39,8 +41,21 @@ export const storeTwitchCharity = defineStore("switchcharity", {
 			goalAmount: TwitchDataTypes.CharityCampaign["target_amount"],
 		): void {
 			if (this.currentCharity && this.currentCharity.id == charityId) {
-				//There's a bug on eventsub where the goal value sent is "0".
-				//Keeping local value if remote isn't valid
+				// There's a bug on eventsub where the goal value sent is "0".
+				// Keeping local value if remote isn't valid
+				// twitch also sends "0" when goal is removed. In this case we
+				// trigger a full resync from API.
+				if (!goalAmount.value && this.currentCharity.target_amount.value) {
+					clearTimeout(goalCheckTimeout);
+					goalCheckTimeout = window.setTimeout(async () => {
+						const uid = StoreProxy.auth.twitch.user.id;
+						const [campaign] = await TwitchUtils.getCharityList(uid);
+						if (!campaign || this.currentCharity?.id != campaign.id) return;
+						this.currentCharity.target_amount = campaign.target_amount;
+						this.updateLabels();
+						StoreProxy.donationGoals.onSourceValueUpdate("twitch_charity", campaign.id);
+					}, 1000);
+				}
 				this.currentCharity.current_amount.value =
 					currentAmount.value || this.currentCharity.current_amount.value;
 				this.currentCharity.target_amount.value =
