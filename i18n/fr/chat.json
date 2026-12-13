@@ -229,7 +229,7 @@
 				"sexwords": "propos sexuels",
 				"racism": "propos racistes",
 				"smartdetection": "détection intelligente",
-				"blocked_link": "lien bloqué",
+				"hold_links": "lien bloqué",
 				"unknown": "raison inconnue"
 			},
 			"announcement": "Annonce",

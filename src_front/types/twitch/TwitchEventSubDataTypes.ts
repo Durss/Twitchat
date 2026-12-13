@@ -681,7 +681,7 @@ export namespace TwitchEventSubDataTypes {
 			text: string;
 			fragments: MessageFragments;
 		};
-		reason: "automod" | "blocked_term" | "blocked_link" | "unknown";
+		reason: "automod" | "blocked_term" | "hold_links" | "unknown";
 		automod?: {
 			category: string;
 			level: number;
