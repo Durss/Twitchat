@@ -818,7 +818,7 @@ export default class TwitchMessengerClient extends EventDispatcher {
 	): TwitchatDataTypes.MessageSubscriptionData {
 		const channel_id = this.getChannelID(channel);
 		let prepaidMonths = this.getNumValueFromTag(tags["msg-param-multimonth-duration"], 1);
-		let isNewMultimonth = tags["msg-param-multimonth-tenure"] === false;
+		let isNewMultimonth = tags["msg-param-multimonth-tenure"].toString() === "false";
 		if (!isNewMultimonth || (prepaidMonths != 3 && prepaidMonths != 6)) prepaidMonths = 1;
 		const res: TwitchatDataTypes.MessageSubscriptionData = {
 			platform: "twitch",
@@ -828,7 +828,8 @@ export default class TwitchMessengerClient extends EventDispatcher {
 			date: parseInt((tags["tmi-sent-ts"] as string) ?? Date.now().toString()),
 			user: this.getUserFromTags(tags, channel_id),
 			tier: 1,
-			is_trial: tags["msg-param-is-free-trial"] == true,
+			//tmi.js only parses "1" and "0" as booleans, this one is sent as "true"
+			is_trial: tags["msg-param-is-free-trial"].toString() == "true",
 			is_gift: false,
 			is_giftUpgrade: false,
 			is_resub: false,
@@ -969,11 +970,11 @@ export default class TwitchMessengerClient extends EventDispatcher {
 		}
 
 		data.twitch_isSlashMe = tags["message-type"] === "action";
-		data.twitch_isReturning = tags["returning-chatter"] === true;
+		data.twitch_isReturning = tags["returning-chatter"].toString() === "true";
 		data.twitch_isFirstMessage = tags["first-msg"] === true && tags["msg-id"] != "user-intro";
 		data.twitch_isPresentation = tags["msg-id"] == "user-intro";
 		data.twitch_isHighlighted = tags["msg-id"] === "highlighted-message";
-		data.is_short = tags["emote-only"] === true;
+		data.is_short = tags["emote-only"].toString() === "true";
 		if (tags["msg-id"] === "gigantified-emote-message") {
 			const emote = data.message_chunks.findLast((v) => v.type == "emote");
 			data.twitch_gigantifiedEmote = emote?.value;
