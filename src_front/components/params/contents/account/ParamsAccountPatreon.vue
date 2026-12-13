@@ -1,189 +1,350 @@
 <template>
 	<div class="paramsaccountpatreon">
-
 		<Icon name="loader" v-if="authenticating" />
 
-		<div class="earlyDonor" v-else-if="$store.auth.premiumType == 'earlyDonor'">
-			<div class="card-item premium large">
+		<!-- Premium: early supporter (lifetime granted as thank you) -->
+		<div class="statusBlock" v-else-if="storeAuth.premiumType == 'earlyDonor'">
+			<div class="card-item premium statusCard">
 				<Icon name="gift" theme="light" />
-				<div>{{ $t("premium.early_donor1") }}</div>
+				<div class="statusContent">
+					<div class="statusTitle">{{ t("premium.early_donor1") }}</div>
+					<i18n-t
+						class="supportCta"
+						scope="global"
+						tag="p"
+						keypath="premium.early_donor2"
+					>
+						<template #LINK>
+							<a href="https://www.patreon.com/join/durss" target="_blank">{{
+								t("premium.early_donor2_link")
+							}}</a>
+						</template>
+						<template #DONATE>
+							<a href="#" @click.prevent="openDonate(false)">{{
+								t("premium.early_donor2_donate")
+							}}</a>
+						</template>
+					</i18n-t>
+				</div>
 			</div>
-			<i18n-t class="info" scope="global" tag="div" keypath="premium.early_donor2">
-				<template #LINK>
-					<a href="https://www.patreon.com/join/durss" target="_blank">{{ $t("premium.early_donor2_link") }}</a>
-				</template>
-				<template #DONATE>
-					<a href="#" @click.prevent="openDonate(false)">{{ $t("premium.early_donor2_donate") }}</a>
-				</template>
-			</i18n-t>
 		</div>
 
-		<div class="earlyDonor" v-else-if="$store.auth.premiumType == 'gifted'">
-			<div class="card-item premium large">
+		<!-- Premium: gifted by someone -->
+		<div class="statusBlock" v-else-if="storeAuth.premiumType == 'gifted'">
+			<div class="card-item premium statusCard">
 				<Icon name="gift" theme="light" />
-				<div>{{ $t("premium.gifted") }}</div>
+				<div class="statusContent">
+					<div class="statusTitle">{{ t("premium.gifted") }}</div>
+					<i18n-t
+						class="supportCta"
+						scope="global"
+						tag="p"
+						keypath="premium.early_donor2"
+					>
+						<template #LINK>
+							<a href="https://www.patreon.com/join/durss" target="_blank">{{
+								t("premium.early_donor2_link")
+							}}</a>
+						</template>
+						<template #DONATE>
+							<a href="#" @click.prevent="openDonate(false)">{{
+								t("premium.early_donor2_donate")
+							}}</a>
+						</template>
+					</i18n-t>
+				</div>
 			</div>
-			<i18n-t class="info" scope="global" tag="div" keypath="premium.early_donor2">
-				<template #LINK>
-					<a href="https://www.patreon.com/join/durss" target="_blank">{{ $t("premium.early_donor2_link") }}</a>
-				</template>
-				<template #DONATE>
-					<a href="#" @click.prevent="openDonate(false)">{{ $t("premium.early_donor2_donate") }}</a>
-				</template>
-			</i18n-t>
 		</div>
 
-		<div class="premiumDonor" v-else-if="$store.auth.premiumType == 'lifetime'">
-			<div class="card-item premium large">
+		<!-- Premium: lifetime (donated enough) -->
+		<div class="statusBlock" v-else-if="storeAuth.premiumType == 'lifetime'">
+			<div class="card-item premium statusCard">
 				<Icon name="premium" theme="light" />
-				<div>{{ $t("premium.premium_donor1") }}</div>
+				<div class="statusContent">
+					<div class="statusTitle">{{ t("premium.premium_donor1") }}</div>
+				</div>
 			</div>
-			<i18n-t class="info" scope="global" tag="div" keypath="premium.early_donor2">
+			<i18n-t class="supportCta" scope="global" tag="p" keypath="premium.early_donor2">
 				<template #LINK>
-					<a href="https://www.patreon.com/join/durss" target="_blank">{{ $t("premium.early_donor2_link") }}</a>
+					<a href="https://www.patreon.com/join/durss" target="_blank">{{
+						t("premium.early_donor2_link")
+					}}</a>
 				</template>
 				<template #DONATE>
-					<a href="#" @click.prevent="openDonate(false)">{{ $t("premium.early_donor2_donate") }}</a>
+					<a href="#" @click.prevent="openDonate(false)">{{
+						t("premium.early_donor2_donate")
+					}}</a>
 				</template>
 			</i18n-t>
 		</div>
 
-		<template v-else-if="connected || $store.auth.premiumType == 'patreon'">
-			<span>{{ $t("patreon.connected") }}</span>
-			<template v-if="$store.auth.premiumType == 'patreon'">
-				<span class="card-item premium large">{{ $t("patreon.is_member") }}</span>
-				<span class="details on">{{ $t("patreon.is_member_details") }}</span>
+		<!-- Connected to Patreon -->
+		<template v-else-if="connected || storeAuth.premiumType == 'patreon'">
+			<!-- Active Patreon member = Premium -->
+			<template v-if="storeAuth.premiumType == 'patreon'">
+				<div class="card-item premium statusCard">
+					<Icon name="premium" theme="light" />
+					<div class="statusContent">
+						<div class="statusTitle">{{ t("patreon.is_member") }}</div>
+						<div class="statusDetails">{{ t("patreon.is_member_details") }}</div>
+					</div>
+				</div>
 			</template>
+
+			<!-- Linked but not a paying member -->
 			<template v-else-if="!authenticating">
-				<span class="card-item secondary">{{ $t("patreon.is_not_member") }}</span>
-				<span class="details off">{{ $t("patreon.is_not_member_details") }}</span>
-				<i18n-t scope="global" tag="div" keypath="patreon.info">
-					<template #LINK>
-						<a href="https://www.patreon.com/join/durss" target="_blank">{{ $t("patreon.info_link") }}</a>
-					</template>
-				</i18n-t>
+				<div class="card-item secondary statusCard left">
+					<Icon name="premium" theme="light" />
+					<div class="statusContent">
+						<div class="statusTitle">{{ t("patreon.is_not_member") }}</div>
+						<div class="statusDetails">{{ t("patreon.is_not_member_details") }}</div>
+						<i18n-t scope="global" tag="p" class="supportCta" keypath="patreon.info">
+							<template #LINK>
+								<a href="https://www.patreon.com/join/durss" target="_blank">{{
+									t("patreon.info_link")
+								}}</a>
+							</template>
+						</i18n-t>
+					</div>
+				</div>
 			</template>
-
-			<Button @click="disconnect()" alert icon="cross">{{ $t("global.disconnect") }}</Button>
 		</template>
 
-		<template v-else>
-			<i18n-t scope="global" tag="div" keypath="patreon.info">
-				<template #LINK>
-					<a href="https://www.patreon.com/join/durss" target="_blank">{{ $t("patreon.info_link") }}</a>
-				</template>
-			</i18n-t>
+		<!-- Not connected: the two ways to get Premium -->
+		<div class="offers" v-else>
+			<div class="card-item offer monthly premium">
+				<Icon name="patreon" theme="light" />
+				<div class="offerTitle">{{ t("patreon.offer_monthly_title") }}</div>
+				<div class="offerDetails">{{ t("patreon.offer_monthly_details") }}</div>
+				<TTButton
+					type="link"
+					href="https://www.patreon.com/join/durss"
+					target="_blank"
+					icon="newtab"
+					light
+					premium
+					>{{ t("patreon.offer_monthly_bt") }}</TTButton
+				>
+			</div>
 
-			<i18n-t scope="global" tag="div" keypath="patreon.alternative">
-				<template #LINK>
-					<a @click="openDonate()">{{ $t("patreon.alternative_link", {AMOUNT:$config.LIFETIME_DONOR_VALUE}) }}</a>
-				</template>
-			</i18n-t>
+			<div class="linkAccount">
+				<span>{{ t("patreon.offer_link_info") }}</span>
+				<TTButton icon="patreon" @click="authenticate()" :loading="redirecting" premium>{{
+					t("patreon.linkBt")
+				}}</TTButton>
+			</div>
 
-			<Button v-if="!connected" icon="patreon" @click="authenticate()" :loading="redirecting" premium>{{ $t("patreon.linkBt") }}</Button>
+			<div class="card-item offer lifetime secondary">
+				<Icon name="coin" theme="light" />
+				<div class="offerTitle">{{ t("patreon.offer_lifetime_title") }}</div>
+				<div class="offerPrice">{{ $config.LIFETIME_DONOR_VALUE }}€</div>
+				<div class="offerDetails">{{ t("patreon.offer_lifetime_details") }}</div>
+				<TTButton icon="coin" @click="openDonate()" light secondary>{{
+					t("patreon.offer_lifetime_bt")
+				}}</TTButton>
+			</div>
 
-			<div v-if="patreonDown" class="card-item alert apiDown"><Icon name="alert" theme="light"/>{{ $t("patreon.api_down") }}</div>
-		</template>
+			<div v-if="patreonDown" class="card-item alert apiDown">
+				<Icon name="alert" theme="light" />
+				{{ t("patreon.api_down") }}
+			</div>
+		</div>
 	</div>
 </template>
 
-<script lang="ts">
-import TTButton from '@/components/TTButton.vue';
-import { TwitchatDataTypes } from '@/types/TwitchatDataTypes';
-import ApiHelper from '@/utils/ApiHelper';
-import { Component, Vue, toNative } from 'vue-facing-decorator';
+<script setup lang="ts">
+import Icon from "@/components/Icon.vue";
+import TTButton from "@/components/TTButton.vue";
+import { storeAuth as useAuthStore } from "@/store/auth/storeAuth";
+import { storeParams as useParamsStore } from "@/store/params/storeParams";
+import { storePatreon as usePatreonStore } from "@/store/patreon/storePatreon";
+import { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
+import ApiHelper from "@/utils/ApiHelper";
+import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
-@Component({
-	components:{
-		Button: TTButton,
-	},
-	emits:[],
-})
-class ParamsAccountPatreon extends Vue {
+const { t } = useI18n();
+const storeAuth = useAuthStore();
+const storeParams = useParamsStore();
+const storePatreon = usePatreonStore();
 
-	public patreonDown:boolean = false;
-	public redirecting:boolean = false;
-	public authenticating:boolean = false;
+const patreonDown = ref(false);
+const redirecting = ref(false);
+const authenticating = ref(false);
 
-	public get connected():boolean { return this.$store.patreon.connected; }
+const connected = computed(() => storePatreon.connected);
 
-	public async mounted():Promise<void> {
-		const {json} = await ApiHelper.call("patreon/isApiDown", "GET");
-		this.patreonDown = json.data.isDown === true;
+onMounted(async () => {
+	const { json } = await ApiHelper.call("patreon/isApiDown", "GET");
+	patreonDown.value = json.data.isDown === true;
 
-		this.authenticating = true;
-		await this.$store.patreon.completeOAuthFlow(true);
-		this.authenticating = false;
-	}
+	authenticating.value = true;
+	await storePatreon.completeOAuthFlow(true);
+	authenticating.value = false;
+});
 
-	public async disconnect():Promise<void> {
-		this.$store.patreon.disconnect();
-	}
+async function authenticate(): Promise<void> {
+	redirecting.value = true;
+	document.location = await storePatreon.getOAuthURL(true);
+}
 
-	public async authenticate():Promise<void> {
-		this.redirecting = true;
-		document.location = await this.$store.patreon.getOAuthURL(true);
-	}
-
-	public openDonate(premiumMode:boolean = true):void {
-		if(premiumMode) {
-			this.$store.params.openParamsPage("donate", TwitchatDataTypes.ParamDeepSections.PREMIUM);
-		}else{
-			this.$store.params.openParamsPage("donate");
-		}
+function openDonate(premiumMode: boolean = true): void {
+	if (premiumMode) {
+		storeParams.openParamsPage("donate", TwitchatDataTypes.ParamDeepSections.PREMIUM);
+	} else {
+		storeParams.openParamsPage("donate");
 	}
 }
-export default toNative(ParamsAccountPatreon);
 </script>
 
 <style scoped lang="less">
-.paramsaccountpatreon{
+.paramsaccountpatreon {
 	width: 100%;
+	container: patreonOffers / inline-size;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: .5em;
+	gap: 0.75em;
 
-	.details{
-		white-space: pre-line;
-		text-align: center;
-		&.off {
-			color: var(--color-secondary);
-		}
+	.statusBlock {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75em;
+		width: 100%;
 	}
-	.large {
-		gap: .5em;
+
+	.statusCard {
 		display: flex;
 		flex-direction: row;
 		align-items: center;
-		font-size: 1.25em;
-		flex-shrink: 1;
-		text-align: center;
-		.icon {
-			width: 3em;
-			height: 3em;
-			min-width: 3em;
-			max-width: 3em;
+		gap: 0.75em;
+		width: 100%;
+		padding: 0.75em 1em;
+		&.left {
+			.statusContent {
+				text-align: left;
+			}
 		}
-		div {
+		.icon {
+			width: 2.5em;
+			height: 2.5em;
+			min-width: 2.5em;
+		}
+		.statusContent {
 			flex-grow: 1;
+			text-align: center;
+			.statusTitle {
+				font-weight: bold;
+				line-height: 1.3em;
+			}
+			.statusDetails {
+				font-size: 0.85em;
+				margin-top: 0.25em;
+				opacity: 0.9;
+				line-height: 1.3em;
+				white-space: pre-line;
+			}
 		}
 	}
 
-	.earlyDonor, .premiumDonor {
-		.info {
-			margin-top: .5em;
-			text-align: center;
-			font-size: 1.25em;
+	.supportCta {
+		text-align: center;
+		font-style: italic;
+		font-size: 0.9em;
+		opacity: 0.8;
+		white-space: pre-line;
+		margin-top: 0.25em;
+		a {
+			font-style: normal;
+			font-weight: bold;
+		}
+	}
+
+	.offers {
+		width: 100%;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.75em;
+
+		//Link button sits under the monthly card, both cards share row 1 so they get the same height
+		.monthly {
+			grid-area: 1 / 1;
+		}
+		.linkAccount {
+			grid-area: 2 / 1;
+		}
+		.lifetime {
+			grid-area: 1 / 2;
+		}
+		.apiDown {
+			grid-column: 1 / -1;
+		}
+	}
+
+	//Stack cards when too narrow, DOM order keeps the link button under the monthly card
+	@container patreonOffers (max-width: 28em) {
+		.offers {
+			grid-template-columns: 1fr;
+			.monthly,
+			.linkAccount,
+			.lifetime,
+			.apiDown {
+				grid-area: auto;
+			}
+		}
+	}
+
+	.offer {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5em;
+		padding: 1em;
+		text-align: center;
+		& > .icon {
+			height: 2.5em;
+		}
+		.offerTitle {
+			font-weight: bold;
+			font-size: 1.2em;
+			line-height: 1.3em;
+		}
+		.offerPrice {
+			font-weight: bold;
+			font-size: 2em;
+			line-height: 1em;
+			// color: var(--color-secondary);
+		}
+		.offerDetails {
+			line-height: 1.3em;
+			opacity: 0.9;
+		}
+		.button {
+			//Aligns buttons of both cards at the bottom
+			margin-top: auto;
+		}
+	}
+
+	.linkAccount {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.25em;
+		font-size: 0.9em;
+		span {
+			opacity: 0.8;
 		}
 	}
 
 	.apiDown {
 		white-space: pre-line;
 		line-height: 1.25em;
+		text-align: center;
+		margin-top: 1em;
 		.icon {
 			height: 1em;
-			margin-right: .5em;
+			margin-right: 0.5em;
 		}
 	}
 }

@@ -1,27 +1,27 @@
 {
 	"tips": {
 		"tryBt": "Try it now",
-		"title":"💡 Tips & tricks 💡",
+		"title": "💡 Tips & tricks 💡",
 		"alerts": {
 			"title": "Create your own alerts",
-			"info_1": "With Twitchat you can create your own sub/follow/reward/poll/... alerts by controling your OBS sources, their content and their filters."
+			"info_1": "Create your own sub, follow, rewards, bits,... alerts by controling your OBS sources, their content and their filters."
 		},
 		"streamdeck": {
 			"title": "Stream Deck™ plugin",
-			"info_1": "Twitchat can be controlled from your Stream Deck™.",
-			"info_2": "You can pause the chat, scroll it, mark messages as read, moderate, pin and highlight messages, open poll/prediction/bingo/raffle state and much more with the push of a button."
+			"info_1": "Control Twitchat from your Stream Deck™.",
+			"info_2": "You can pause the chat, scroll it, mark messages as read, moderate, pin and highlight messages, and much more with the push of a button."
 		},
 		"obs_stop": {
 			"title": "Stop your stream on raid",
-			"info_1": "Twitchat can automatically stop your OBS stream after you raided someone."
+			"info_1": "Twitchat can automatically stop your OBS or Meld stream after you raided someone."
 		},
 		"bingo": {
 			"title": "Create a bingo",
-			"info_1": "You can create a bingo in which your viewers will have to be the first to guess a number, a global emote, or any custom word."
+			"info_1": "Your viewers have to guess a number, a global emote, or any custom word."
 		},
 		"raffle": {
 			"title": "Create a raffle",
-			"info_1": "Create a raffle your viewers can enter using a chat command or a channel point reward.",
+			"info_1": "Your viewers can enter using a chat command or a channel point reward.",
 			"info_2": "A Twitchat overlay can show an animated wheel when picking a winner."
 		},
 		"obs": {
@@ -31,23 +31,23 @@
 		},
 		"api": {
 			"title": "Twitchat API",
-			"info_1": "Did you know Twitchat exposes an API?",
-			"info_2": "If you're a developer, you can control and get events from Twitchat.",
+			"info_1": "Control Twitchat from any app or tool with simple HTTP requests.",
+			"info_2": "Or receive lots of events through OBS-websocket.",
 			"readBt": "Read documentation"
 		},
 		"music": {
 			"title": "Control music",
-			"info_1": "Link Twitchat with Spotify to display the currently playing track on your stream as well as giving your viewers control over the playback from chat or channel point rewards.",
-			"info_2": "You can even create your own song request system!"
+			"info_1": "Display the currently playing track on your stream or let your viewers control the playback.",
+			"info_2": "Also create your own song request system from the Triggers!"
 		},
 		"overlays": {
 			"title": "Twitchat overlays",
-			"info_1": "Twitchat provides some <strong>overlays</strong> for your stream.",
-			"info_2": "It can display your <strong>currently playing music</strong>, an <strong>animated wheel</strong> to pick a raffle's winner, a <strong>timer</strong>, a <strong>countdown</strong> or <strong>highlight</strong> a message of your viewers ."
+			"info_1": "Twitchat provides <strong>overlays</strong> for your stream.",
+			"info_2": "They can display the <strong>currently playing music</strong>, an <strong>animated wheel</strong> to pick a raffle's winner, a <strong>timer</strong>, a <strong>countdown</strong>, <strong>highlighted</strong> chat messages, <strong>donation goals</strong>, <strong>animated texts</strong> or even <strong>polls</strong> and <strong>predictions</strong>."
 		},
 		"countdown": {
 			"title": "Timer and Countdown",
-			"info_1": "You can start a timer or a coutdown with dedicated commands {CMD1} and {CMD2}"
+			"info_1": "You can start a timer or a countdown with dedicated commands {CMD1} and {CMD2}"
 		},
 		"dock": {
 			"title": "Obs dock",
@@ -56,9 +56,56 @@
 		},
 		"highlight": {
 			"title": "Highlight chat message",
-			"info": "You can highlight a chat message or a clip on your stream thanks to the dedicated Twitchat overlay.",
-			"config_overlayBt": "Configure overlay",
-			"configure_triggerBt": "Create triggers"
+			"info": "Highlight a chat message or a clip on your stream thanks to the dedicated Twitchat overlay.",
+			"config_overlayBt": "Configure overlay"
+		},
+		"quiz": {
+			"title": "Quiz",
+			"info": "You can create quizzes your viewers can play from the <strong>Twitchat Companion</strong> extension or the chat.",
+			"createBt": "Create a quiz"
+		},
+		"bluesky": {
+			"title": "Bluesky",
+			"info": "Connect your Bluesky account to <strong>automatically appear as live</strong>, and get notified about new <strong>followers</strong>, new <strong>DMs</strong> or new <strong>mentions</strong>.",
+			"connectBt": "Connect Bluesky"
+		},
+		"jumpscare": {
+			"title": "Jump scare rewards",
+			"info_1": "Enable the \"{ICON}\" option on a reward or a Power Up to get notified with a 3s delay, giving you time to be surprised by its effect."
+		},
+		"title_affix": {
+			"title": "Stream title prefix & suffix",
+			"info": "Automatically add a text before or after your stream title, like \"[EN/FR]\" or \"!socials\"."
+		},
+		"chat_commands": {
+			"title": "Simple chat commands",
+			"info_1": "Create <strong>commands</strong> or <strong>regularly posted</strong> messages very easily!",
+			"info_2": "Your mods can manage them from chat with {CMD}"
+		},
+		"clickable_areas": {
+			"title": "Clickable stream",
+			"info_1": "Let viewers click on your stream via the <strong>Twitchat Companion</strong> extension.",
+			"info_2": "React to clicks from your Triggers."
+		},
+		"bingo_grid": {
+			"title": "Bingo grids",
+			"info_1": "Create grids of goals to tick live. Perfect for react streams!",
+			"info_2": "Your viewers can play along with you from the <strong>Twitchat Companion</strong> extension."
+		},
+		"bingo_grid_share": {
+			"title": "Play bingo with other streamers",
+			"info_1": "Share your active grid with other streamers to play it together."
+		},
+		"meld_studio": {
+			"title": "Meld Studio",
+			"info_1": "Control <strong>Meld Studio</strong> and react to what happens in it from your Triggers.",
+			"connectBt": "Connect Meld Studio"
+		},
+		"streamloots": {
+			"title": "Streamloots",
+			"info_1": "Get notified when <strong>Streamloots</strong> cards are played or bought.",
+			"info_2": "React to them from your Triggers.",
+			"connectBt": "Connect Streamloots"
 		}
 	}
 }

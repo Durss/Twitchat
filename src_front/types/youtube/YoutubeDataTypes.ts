@@ -7,8 +7,8 @@ export interface YoutubeAuthToken {
 	access_token: string;
 	refresh_token: string;
 	scope: string;
-	token_type: string;//Bearer
-	expiry_date: number;//In milliseconds
+	token_type: string; //Bearer
+	expiry_date: number; //In milliseconds
 }
 
 export interface YoutubeLiveBroadcast {
@@ -41,7 +41,15 @@ export interface YoutubeLiveBroadcast {
 			liveChatId: string;
 		};
 		status: {
-			lifeCycleStatus: "complete" | "created" | "live" | "liveStarting" | "ready" | "revoked" | "testStarting" | "testing";
+			lifeCycleStatus:
+				| "complete"
+				| "created"
+				| "live"
+				| "liveStarting"
+				| "ready"
+				| "revoked"
+				| "testStarting"
+				| "testing";
 			privacyStatus: string;
 			recordingStatus: "recording" | "recorded" | "notRecording";
 			madeForKids: boolean;
@@ -86,22 +94,22 @@ export interface YoutubeFollowerResult {
 		etag: string;
 		id: string;
 		subscriberSnippet: {
-			title: string,
-			description: string,
-			channelId: string,
+			title: string;
+			description: string;
+			channelId: string;
 			thumbnails: {
 				default: {
-					url: string,
-				},
+					url: string;
+				};
 				medium: {
-					url: string,
-				},
+					url: string;
+				};
 				high: {
-					url: string,
-				}
-			}
-		}
-	}[]
+					url: string;
+				};
+			};
+		};
+	}[];
 }
 
 /**
@@ -119,30 +127,50 @@ export interface YoutubeMessages {
 		kind: string;
 		etag: string;
 		id: string;
-		snippet: YoutubeTextMessage
-				| YoutubeDeletedMessage
-				| YoutubeBanUserMessage
-				| YoutubeResubMessage
-				| YoutubeSubMessage
-				| YoutubeSuperChatMessage
-				| YoutubeSuperStickerMessage
-				| YoutubeSubgiftMessage
-				| YoutubeSubgiftReceivedChatMessage
-				| YoutubeTombstoneMessage
-				| YoutubeSponsorOnlyModeOn
-				| YoutubeSponsorOnlyModeOff
-				| YoutubeChatEnded
-		authorDetails: {
-			channelId: string;
-			channelUrl: string;
-			displayName: string;
-			profileImageUrl: string;
-			isVerified: boolean;
-			isChatOwner: boolean;
-			isChatSponsor: boolean;
-			isChatModerator: boolean;
-		};
+		snippet:
+			| YoutubeTextMessage
+			| YoutubeDeletedMessage
+			| YoutubeBanUserMessage
+			| YoutubeResubMessage
+			| YoutubeSubMessage
+			| YoutubeSuperChatMessage
+			| YoutubeSuperStickerMessage
+			| YoutubeSubgiftMessage
+			| YoutubeSubgiftReceivedChatMessage
+			| YoutubeTombstoneMessage
+			| YoutubeSponsorOnlyModeOn
+			| YoutubeSponsorOnlyModeOff
+			| YoutubeChatEnded
+			| YoutubeGiftEventMessage
+			| YoutubePollMessage;
+		authorDetails: YoutubeAuthorDetails;
 	}[];
+	/**
+	 * Currently running poll.
+	 */
+	activePollItem?: YoutubePollItem;
+}
+
+export interface YoutubeAuthorDetails {
+	channelId: string;
+	channelUrl: string;
+	displayName: string;
+	profileImageUrl: string;
+	isVerified: boolean;
+	isChatOwner: boolean;
+	isChatSponsor: boolean;
+	isChatModerator: boolean;
+}
+
+/**
+ * Youtube Poll data
+ */
+export interface YoutubePollItem {
+	kind: string;
+	etag: string;
+	id: string;
+	snippet: YoutubePollMessage;
+	authorDetails?: YoutubeAuthorDetails;
 }
 
 interface AbstractYoutubeTextMessage {
@@ -203,7 +231,7 @@ interface YoutubeBanUserMessage extends AbstractYoutubeTextMessage {
 			displayName: string;
 			profileImageUrl: string;
 		};
-		banType: "permanent"|"temporary";
+		banType: "permanent" | "temporary";
 		banDurationSeconds?: number;
 	};
 }
@@ -264,7 +292,7 @@ interface YoutubeSuperChatMessage extends AbstractYoutubeTextMessage {
 }
 
 interface YoutubeSuperStickerMessage extends AbstractYoutubeTextMessage {
-	type: "superStickerDetails";
+	type: "superStickerEvent";
 	superStickerDetails: {
 		/**
 		 * 1$ = 1 000 000
@@ -287,8 +315,65 @@ interface YoutubeSuperStickerMessage extends AbstractYoutubeTextMessage {
 			 * https://youtube.googleapis.com/super_stickers/sticker_ids_to_urls.csv
 			 */
 			stickerId: string;
-		}
-	}
+		};
+	};
+}
+
+interface YoutubePollMessage extends AbstractYoutubeTextMessage {
+	type: "pollEvent";
+	pollDetails: {
+		metadata: {
+			questionText: string;
+			options: {
+				optionText: string;
+				/**
+				 * Vote count (int64 as string).
+				 */
+				tally?: string;
+			}[];
+		};
+		status: "active" | "closed";
+	};
+}
+
+interface YoutubeGiftEventMessage extends AbstractYoutubeTextMessage {
+	type: "giftEvent";
+	giftDetails: {
+		/**
+		 * Jewels amount
+		 */
+		jewelsAmount: number;
+		/**
+		 * Gift name
+		 */
+		giftName: string;
+		/**
+		 * Gift image URL
+		 */
+		giftUrl: string;
+		/**
+		 * Image Alt text
+		 */
+		altText: string;
+		/**
+		 * Language of the Alt text and gift name
+		 */
+		language: string;
+		/**
+		 * Number of times the gift was sent in a row.
+		 * Omitted if not part of a combo.
+		 * Each combo update reuses the same message ID.
+		 */
+		comboCount?: number;
+		/**
+		 * Whether the gift has a visual effect.
+		 */
+		hasVisualEffect: boolean;
+		/**
+		 * How long the gift should be displayed, e.g. "3.5s"
+		 */
+		giftDuration: string;
+	};
 }
 
 export interface YoutubeChannelInfo {
@@ -313,7 +398,7 @@ export interface YoutubeChannelInfo {
 				description: string;
 			};
 			country: string;
-			defaultLanguage?: string
+			defaultLanguage?: string;
 		};
 		status: {
 			privacyStatus: string;
@@ -323,7 +408,7 @@ export interface YoutubeChannelInfo {
 	}[];
 }
 
-interface ThumbnailInfo {
+export interface ThumbnailInfo {
 	url: string;
 	width: number;
 	height: number;

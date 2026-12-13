@@ -1,875 +1,1819 @@
 <template>
-	<div class="home">
+	<div class="home" ref="rootEl">
 		<div class="home-gradient-bg"></div>
 
-		<div class="aboveTheFold">
-			<div class="lang">
-				<select v-model="$i18n.locale">
-					<option :value="lang" v-for="lang in enabledLocales" :key="lang">{{ $t('global.lang_label', 1, {locale:lang})}}</option>
-				</select>
-			</div>
-
-			<div class="logo" ref="logo">
-				<img src="@/assets/logo.svg" alt="Twitchat">
-				<p class="small"><span>{{ $t("home.info") }}</span> <a href="https://www.durss.ninja" target="_blank">Durss</a></p>
-				<ThemeSelector class="themeSelector" />
-			</div>
-
-			<div class="middle">
-				<div class="description" ref="description">
-					<p>{{ $t("home.head") }}</p>
-				</div>
-
-				<Button class="loginBt"
-					light
-					big
-					ref="loginBt"
-					@click="showLogin = true"
-					icon="twitch"
-				>{{ $t('home.loginBt') }}</Button>
-
-				<div class="ctas" ref="ctas">
-					<Button icon="discord"
-						big
-						:href="discordURL"
-						target="_blank"
-						type="link"
-						class="discordBt"
-						ref="discordBt"
-						v-tooltip="{content:$t('home.discordBt'), placement:'bottom'}"
-					></Button>
-
-					<Button icon="elgato"
-						big
-						href="https://apps.elgato.com/plugins/fr.twitchat"
-						target="_blank"
-						type="link"
-						class="elgatoBt"
-						ref="streamDeckBt"
-						v-tooltip="{content:$t('home.streamdeckBt'), placement:'bottom'}"
-					></Button>
-
-					<Button icon="youtube"
-						big
-						:href="youtubeURL"
-						target="_blank"
-						type="link"
-						class="youtubeBt"
-						ref="youtubeBt"
-						v-tooltip="{content:$t('home.youtubeBt'), placement:'bottom'}"
-					></Button>
-
-					<!-- <Button
-						big light
-						:to="{name:'sponsor'}"
-						class="sponsorBt"
-						ref="sponsorBt"
-						v-tooltip="{content:$t('home.sponsorBt'), placement:'bottom'}"
-					>💝</Button> -->
-				</div>
-			</div>
-
-			<div class="splitter" ref="featuresTitle" @click="onSelectAnchor(anchors[0]!)">
-				<div>{{ $t("home.features.title") }}</div>
-				<Icon name="arrowDown" alt="scroll down" class="icon" />
-			</div>
+		<div class="floatingLetters" aria-hidden="true">
+			<span v-for="(l, i) in pageLetters" :key="i" class="letter" :style="l.style">
+				<img
+					class="drift"
+					alt=""
+					:src="$asset('img/homepage/letters/' + l.char + '.svg')"
+					:style="l.driftStyle"
+				/>
+			</span>
 		</div>
 
-		<div class="sectionsHolder">
-			<section :class="(s.image || s.video)? 'transition' : 'more transition'" v-for="s in sections" :key="s.icon">
+		<div class="page" :inert="showLogin">
+			<header
+				ref="topBarEl"
+				class="topBar"
+				:class="{ scrolled: scrolled || showBurgerMenu }"
+				@keydown.esc="showBurgerMenu = false"
+			>
+				<div class="wrapper">
+					<a
+						href="#top"
+						class="topLogo"
+						:aria-label="$t('home.nav.back_to_top')"
+						@click.prevent="scrollToSection('top')"
+					>
+						<img src="@/assets/logo.svg" alt="" />
+					</a>
 
-				<div class="content" v-if="s.image || s.video">
-					<div class="screen">
-						<video v-if="s.video" loading="lazy" :src="$asset('img/homepage/'+s.video)" alt="emergency"
-						autoplay loop
-						@click="toggleVideo($event as PointerEvent)"
-						@pause="onVideoStop($event)"
-						@play="onVideoStart($event)"></video>
-						<img v-if="s.image" loading="lazy" :src="$asset('img/homepage/'+s.image)" :alt="s.title">
+					<div id="homeMenu" class="topMenu" :class="{ open: showBurgerMenu }">
+						<nav class="navLinks" :aria-label="$t('home.nav.label')">
+							<a
+								v-for="item in navItems"
+								:key="item.id"
+								:href="'#' + item.id"
+								:class="{ active: activeSection == item.id }"
+								:aria-current="activeSection == item.id ? 'location' : undefined"
+								@click.prevent="scrollToSection(item.id)"
+								>{{ $t(item.label) }}</a
+							>
+						</nav>
+
+						<div class="topSettings">
+							<label class="lang">
+								<select
+									v-model="$i18n.locale"
+									:aria-label="$t('home.nav.language')"
+								>
+									<option
+										:value="lang"
+										v-for="lang in enabledLocales"
+										:key="lang"
+									>
+										{{ $t("global.lang_label", 1, { locale: lang }) }}
+									</option>
+								</select>
+								<Icon name="arrowDown" class="chevron" />
+							</label>
+
+							<ThemeSelector class="themeSelector" />
+						</div>
 					</div>
-					<Icon :name="s.icon" :alt="s.icon" class="icon" />
-					<div class="infos">
-						<h2>{{s.title}}</h2>
-						<div class="description" v-html="s.description"></div>
+
+					<button type="button" class="headerLoginBt bigButton" @click="openLogin()">
+						<Icon name="twitch" class="twitchIcon" />
+						<span>{{ $t("home.loginBt") }}</span>
+					</button>
+
+					<button
+						type="button"
+						class="burgerBt"
+						aria-controls="homeMenu"
+						:aria-expanded="showBurgerMenu"
+						:aria-label="$t('home.nav.menu')"
+						@click="showBurgerMenu = !showBurgerMenu"
+					>
+						<span class="bars"></span>
+					</button>
+				</div>
+			</header>
+
+			<section id="top" class="hero" data-nav="">
+				<div class="wrapper">
+					<img class="heroLogo" src="@/assets/logo.svg" alt="Twitchat" />
+
+					<i18n-t
+						scope="global"
+						keypath="home.hero.title"
+						tag="h1"
+						class="title sectionTitle"
+					>
+						<template #accent>
+							<span class="accent">{{ $t("home.hero.title_accent") }}</span>
+						</template>
+					</i18n-t>
+
+					<figure class="heroQuote">
+						<blockquote>
+							<span class="quoteText">{{ $t("home.hero.quote") }}</span>
+						</blockquote>
+						<figcaption>{{ $t("home.hero.quote_author") }}</figcaption>
+					</figure>
+
+					<button type="button" class="loginBt bigButton" @click="showLogin = true">
+						<Icon name="twitch" class="twitchIcon" />
+						<span>{{ $t("home.hero.loginBt") }}</span>
+					</button>
+
+					<div class="socials">
+						<a
+							class="social discord bigButton"
+							:href="Config.instance.DISCORD_URL"
+							target="_blank"
+						>
+							<Icon name="discord" />{{ $t("home.hero.discordBt")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span>
+						</a>
+						<a
+							class="social elgato bigButton"
+							href="https://apps.elgato.com/plugins/fr.twitchat"
+							target="_blank"
+						>
+							<Icon name="elgato" />{{ $t("home.hero.streamdeckBt")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span>
+						</a>
+						<a
+							class="social youtube bigButton"
+							:href="Config.instance.YOUTUBE_URL"
+							target="_blank"
+						>
+							<Icon name="youtube" />{{ $t("home.hero.youtubeBt")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span>
+						</a>
 					</div>
 				</div>
 
-				<div class="content" v-else>
-					<Icon :name="s.icon" :alt="s.icon" class="icon" />
-					<div class="infos">
-						<h2>{{s.title}}</h2>
-						<div class="description">
-							<ul>
-								<li v-for="item in s.items" :key="item">{{item}}</li>
+				<div class="preview" :class="{ twoColumns: previewTwoColumns }">
+					<HomeChatPreview v-model:twoColumns="previewTwoColumns" />
+					<img class="previewShadow" src="@/assets/img/homepage/shadow.png" alt="" />
+				</div>
+			</section>
+
+			<section id="features" class="features" data-nav="features">
+				<i18n-t scope="global" keypath="home.features.title" tag="h2" class="sectionTitle">
+					<template #accent>
+						<span class="accent">{{ $t("home.features.title_accent") }}</span>
+					</template>
+				</i18n-t>
+
+				<div class="wrapper">
+					<div
+						v-for="(h, index) in highlights"
+						:key="h.id"
+						class="row"
+						:class="{ flip: index % 2 == 1 }"
+					>
+						<div class="media">
+							<img
+								v-if="h.id == 'triggers'"
+								class="triggersShot"
+								loading="lazy"
+								:src="$asset('img/homepage/triggers.png')"
+								:width="h.width"
+								:height="h.height"
+								:alt="$t('home.features.highlights.triggers.alt')"
+							/>
+
+							<div v-else class="innerMedia tilt">
+								<template v-if="h.video">
+									<!-- Muted, otherwise browsers block the autoplay -->
+									<video
+										:src="$asset('img/homepage/' + h.video)"
+										:width="h.width"
+										:height="h.height"
+										:aria-label="
+											$t('home.features.highlights.' + h.id + '.alt')
+										"
+										:autoplay="!reduceMotion"
+										muted
+										loop
+										playsinline
+										@play="videoPlaying[h.id] = true"
+										@pause="videoPlaying[h.id] = false"
+									></video>
+									<button
+										type="button"
+										class="videoBt"
+										:aria-label="
+											$t(
+												videoPlaying[h.id]
+													? 'home.features.video_pause'
+													: 'home.features.video_play',
+											)
+										"
+										@click="toggleVideo($event)"
+									>
+										<Icon
+											:name="videoPlaying[h.id] ? 'pause' : 'play'"
+											theme="light"
+										/>
+									</button>
+								</template>
+								<img
+									v-else
+									loading="lazy"
+									:src="$asset('img/homepage/' + h.image)"
+									:width="h.width"
+									:height="h.height"
+									:alt="$t('home.features.highlights.' + h.id + '.alt')"
+								/>
+							</div>
+						</div>
+
+						<div class="dot">
+							<span class="dot grain"><Icon :name="h.icon" /></span>
+						</div>
+
+						<div class="text">
+							<h3 class="sectionTitle">
+								{{ $t("home.features.highlights." + h.id + ".title") }}
+							</h3>
+							<p v-html="$t('home.features.highlights.' + h.id + '.description')"></p>
+						</div>
+					</div>
+				</div>
+				<span class="featureListEnd grain"></span>
+			</section>
+
+			<section class="more" data-nav="features">
+				<div class="wrapper">
+					<i18n-t scope="global" keypath="home.more.title" tag="h2" class="sectionTitle">
+						<template #accent>
+							<span class="accent">{{ $t("home.more.title_accent") }}</span>
+						</template>
+					</i18n-t>
+					<div class="moreColumns">
+						<div v-for="cat in moreList" :key="cat.id" class="moreColumn">
+							<Icon :name="cat.icon" class="moreIcon" />
+							<h3 class="sectionTitle">{{ cat.title }}</h3>
+							<ul class="pills">
+								<li v-for="item in cat.items" :key="item" class="grain">
+									{{ item }}
+								</li>
 							</ul>
 						</div>
 					</div>
 				</div>
-				<div class="splitter"></div>
 			</section>
 
-		</div>
+			<section id="overlays" class="overlays" data-nav="overlays">
+				<div class="wrapper">
+					<i18n-t
+						scope="global"
+						keypath="home.overlays.title"
+						tag="h2"
+						class="sectionTitle"
+					>
+						<template #accent>
+							<span class="accent">{{ $t("home.overlays.title_accent") }}</span>
+						</template>
+					</i18n-t>
+					<p class="sectionSubtitle">{{ $t("home.overlays.subtitle") }}</p>
 
-		<div class="footer">
-			<p><span>{{ $t("home.footer.title") }}</span> <a href="https://github.com/Durss/Twitchat" target="_blank">Github</a></p>
-			<p><a :href="$router.resolve({name:'privacypolicy'}).href" target="_blank">{{ $t("global.privacy") }}</a></p>
-			<p><a :href="$router.resolve({name:'termsofuse'}).href" target="_blank">{{ $t("global.terms") }}</a></p>
-			<p class="note" v-html="$t('home.footer.disclaimer')"></p>
-		</div>
+					<HomeOverlaysPreview class="streamScreen" />
 
-		<div class="floatingLetters">
-			<img v-for="i of 20"
-			ref="letter"
-			:key="i"
-			:src="$asset('img/homepage/letters/'+getLetter()+'.svg')">
-		</div>
+					<ul class="pills overlayList">
+						<li v-for="item in overlayList" :key="item.icon" class="grain">
+							<Icon :name="item.icon" />{{ item.label }}
+						</li>
+					</ul>
+				</div>
+			</section>
 
-		<AnchorsMenu class="anchors" :items="anchors" @select="onSelectAnchor" openAnimaton :openDelay="1" />
+			<section id="integrations" class="integrations" data-nav="integrations">
+				<div class="wrapper">
+					<i18n-t
+						scope="global"
+						keypath="home.integrations.title"
+						tag="h2"
+						class="sectionTitle"
+					>
+						<template #accent>
+							<span class="accent">{{ $t("home.integrations.title_accent") }}</span>
+						</template>
+					</i18n-t>
+					<p class="sectionSubtitle">{{ $t("home.integrations.subtitle") }}</p>
+					<ul class="pills integrationList">
+						<li v-for="item in integrations" :key="item.icon" class="grain">
+							<Icon :name="item.icon" />{{ item.label }}
+						</li>
+						<li class="andMore">{{ $t("home.integrations.more") }}</li>
+					</ul>
+				</div>
+			</section>
+
+			<section id="premium" class="premium" data-nav="premium">
+				<div class="wrapper">
+					<i18n-t
+						scope="global"
+						keypath="home.premium.title"
+						tag="h2"
+						class="sectionTitle"
+					>
+						<template #accent>
+							<span class="accent">{{ $t("home.premium.title_accent") }}</span>
+						</template>
+					</i18n-t>
+					<p class="sectionSubtitle">{{ $t("home.premium.subtitle") }}</p>
+					<button
+						type="button"
+						class="premiumBt bigButton"
+						aria-controls="premiumTable"
+						:aria-expanded="showPremiumTable"
+						@click="showPremiumTable = !showPremiumTable"
+					>
+						<Icon name="premium" />
+						<span>{{
+							$t(showPremiumTable ? "home.premium.hideBt" : "home.premium.showBt")
+						}}</span>
+					</button>
+					<Transition name="unfold">
+						<div v-if="showPremiumTable" id="premiumTable" class="premiumTable">
+							<div class="clip">
+								<SponsorTable expand noLinks />
+							</div>
+						</div>
+					</Transition>
+				</div>
+			</section>
+
+			<section id="faq" class="faq" data-nav="faq">
+				<div class="wrapper faqInner">
+					<h2 class="sectionTitle">{{ t("home.faq.title") }}</h2>
+					<div class="faqList">
+						<ToggleBlock
+							v-for="item in faqItems"
+							:key="item.q"
+							:title="item.q"
+							:open="false"
+							:icons="item.i.split(',')"
+							medium
+						>
+							<p class="faqAnswer" v-html="item.a"></p>
+						</ToggleBlock>
+					</div>
+					<a class="faqDiscord" :href="Config.instance.DISCORD_URL" target="_blank">
+						<Icon name="discord" />{{ $t("home.faq.discord")
+						}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span>
+					</a>
+				</div>
+			</section>
+
+			<section class="cta" data-nav="">
+				<div class="wrapper">
+					<div class="ctaCard grain">
+						<div class="floatingLetters" aria-hidden="true">
+							<span
+								v-for="(l, i) in ctaLetters"
+								:key="i"
+								class="letter"
+								:style="l.style"
+							>
+								<img
+									class="drift"
+									alt=""
+									:src="$asset('img/homepage/letters/' + l.char + '.svg')"
+									:style="l.driftStyle"
+								/>
+							</span>
+						</div>
+						<div class="ctaContent">
+							<h2 class="sectionTitle">{{ $t("home.cta.title") }}</h2>
+							<p>{{ $t("home.cta.description") }}</p>
+							<button
+								type="button"
+								class="loginBt bigButton"
+								@click="showLogin = true"
+							>
+								<Icon name="twitch" class="twitchIcon" />
+								<span>{{ $t("home.hero.loginBt") }}</span>
+							</button>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<footer class="footer">
+				<div class="wrapper">
+					<p class="madeBy">
+						<span>{{ $t("home.info") + " " }}</span>
+						<a href="https://www.durss.ninja" target="_blank"
+							>Durss<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span></a
+						>
+					</p>
+					<nav class="footerLinks" :aria-label="$t('home.footer.nav_label')">
+						<a href="https://github.com/Durss/Twitchat" target="_blank"
+							>GitHub<span class="srOnly">
+								({{ $t("global.opens_new_tab") }})</span
+							></a
+						>
+						<a :href="Config.instance.DISCORD_URL" target="_blank"
+							>Discord<span class="srOnly">
+								({{ $t("global.opens_new_tab") }})</span
+							></a
+						>
+						<a :href="Config.instance.YOUTUBE_URL" target="_blank"
+							>YouTube<span class="srOnly">
+								({{ $t("global.opens_new_tab") }})</span
+							></a
+						>
+						<a href="https://apps.elgato.com/plugins/fr.twitchat" target="_blank"
+							>{{ $t("home.hero.streamdeckBt")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span></a
+						>
+						<a :href="$router.resolve({ name: 'privacypolicy' }).href" target="_blank"
+							>{{ $t("global.privacy")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span></a
+						>
+						<a :href="$router.resolve({ name: 'termsofuse' }).href" target="_blank"
+							>{{ $t("global.terms")
+							}}<span class="srOnly"> ({{ $t("global.opens_new_tab") }})</span></a
+						>
+					</nav>
+					<p class="note" v-html="$t('home.footer.disclaimer')"></p>
+				</div>
+			</footer>
+		</div>
 
 		<Login v-show="showLogin" :show="showLogin" @close="showLogin = false" />
 	</div>
 </template>
 
-<script lang="ts">
-import TTButton from '@/components/TTButton.vue';
-import ThemeSelector from '@/components/ThemeSelector.vue';
-import type { TwitchatDataTypes } from '@/types/TwitchatDataTypes';
-import Config from '@/utils/Config';
-import Utils from '@/utils/Utils';
-import { gsap } from 'gsap/gsap-core';
-import CountryFlag from 'vue-country-flag-next';
-import {toNative,  Component, Vue } from 'vue-facing-decorator';
-import AnchorsMenu from '../components/AnchorsMenu.vue';
-import Splitter from '../components/Splitter.vue';
-import Login from './Login.vue';
-import { watch, type ComponentPublicInstance } from 'vue';
-import StoreProxy from '@/store/StoreProxy';
+<script setup lang="ts">
+import HomeChatPreview from "@/components/home/HomeChatPreview.vue";
+import HomeOverlaysPreview from "@/components/home/HomeOverlaysPreview.vue";
+import SponsorTable from "@/components/premium/SponsorTable.vue";
+import ThemeSelector from "@/components/ThemeSelector.vue";
+import ToggleBlock from "@/components/ToggleBlock.vue";
+import StoreProxy from "@/store/StoreProxy";
+import Config from "@/utils/Config";
+import Utils from "@/utils/Utils";
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
+import { useRoute } from "vue-router";
+import Login from "./Login.vue";
 
-@Component({
-	components:{
-		Login,
-		Button: TTButton,
-		Splitter,
-		CountryFlag,
-		AnchorsMenu,
-		ThemeSelector,
+const { t, tm, availableLocales } = useI18n();
+const route = useRoute();
+
+const rootEl = useTemplateRef("rootEl");
+const topBarEl = useTemplateRef("topBarEl");
+
+const showLogin = ref(false);
+const showBurgerMenu = ref(false);
+const showPremiumTable = ref(false);
+const previewTwoColumns = ref(false);
+const scrolled = ref(false);
+const activeSection = ref("");
+//Videos don't start on their own when the user asks for reduced motion
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+//Playing state of each feature video, used by its play/pause button
+const videoPlaying = ref<Record<string, boolean>>({});
+
+const faqItems = computed(() => tm("home.faq.items") as { q: string; i: string; a: string }[]);
+const pageLetters = buildLetters(50, 0.03, 0.08, 2, 7.5);
+const ctaLetters = buildLetters(4, 0.12, 0.09, 4, 5.5);
+const visibleSections = new Map<Element, string>();
+let scrollHolder: HTMLElement | null = null;
+let navObserver: IntersectionObserver | null = null;
+
+const navItems = [
+	{ id: "features", label: "home.nav.features" },
+	{ id: "overlays", label: "home.nav.overlays" },
+	{ id: "integrations", label: "home.nav.integrations" },
+	{ id: "premium", label: "home.nav.premium" },
+	{ id: "faq", label: "home.nav.faq" },
+];
+
+const highlights = [
+	{ id: "antispam", icon: "merge", image: "merge_messages.gif", width: 800, height: 530 },
+	{ id: "youtube", icon: "youtube", image: "youtube_messages.png", width: 665, height: 683 },
+	{ id: "badges", icon: "badge", image: "custom_badges_name.gif", width: 506, height: 324 },
+	{ id: "many_replies", icon: "reply_many", video: "many_replies.webm", width: 910, height: 888 },
+	{ id: "goxlr", icon: "goxlr", image: "goxlr.png", width: 754, height: 586 },
+	{ id: "alert", icon: "alert", video: "alert.webm", width: 910, height: 888 },
+	{ id: "shoutout", icon: "shoutout", image: "shoutout_queue.png", width: 910, height: 888 },
+	{ id: "triggers", icon: "broadcast", image: "triggers.png", width: 755, height: 734 },
+];
+
+const moreCategories = [
+	{ id: "comfort", icon: "whispers" },
+	{ id: "moderation", icon: "shield" },
+	{ id: "engagement", icon: "ticket" },
+	{ id: "automation", icon: "broadcast" },
+];
+
+const overlayItems = [
+	{ icon: "dice", terms: "overlay.raffle.search_terms" },
+	{ icon: "bingo", terms: "overlay.bingo_grid.search_terms" },
+	{ icon: "poll", terms: "overlay.polls.search_terms" },
+	{ icon: "prediction", terms: "overlay.predictions.search_terms" },
+	{ icon: "chatPoll", terms: "overlay.chatPoll.search_terms" },
+	{ icon: "quiz", terms: "overlay.quiz.search_terms" },
+	{ icon: "count", terms: "overlay.counters.search_terms" },
+	{ icon: "timer", terms: "overlay.timer.search_terms" },
+	{ icon: "credits", terms: "overlay.credits.search_terms" },
+	{ icon: "highlight", terms: "overlay.highlight.search_terms" },
+	{ icon: "music", terms: "overlay.music_common.search_terms" },
+	{ icon: "goal", terms: "donation_goals.search_terms" },
+	{ icon: "train", terms: "overlay.customTrain.search_terms" },
+	{ icon: "bits", terms: "overlay.bitswall.search_terms" },
+	{ icon: "ad", terms: "overlay.adBreak.search_terms" },
+	{ icon: "font", terms: "overlay.animatedText.search_terms" },
+	{ icon: "label", terms: "overlay.labels.search_terms" },
+	{ icon: "distort", terms: "overlay.heatDistort.search_terms" },
+	{ icon: "click", terms: "overlay.clickableareas.search_terms" },
+];
+
+const integrations = [
+	{ icon: "obs", label: "OBS" },
+	{ icon: "meldStudio", label: "Meld Studio" },
+	{ icon: "streamerbot", label: "Streamer.bot" },
+	{ icon: "mixitup", label: "Mix It Up" },
+	{ icon: "sammi", label: "SAMMI" },
+	{ icon: "elgato", label: "Stream Deck™" },
+	{ icon: "bluesky", label: "Bluesky" },
+	{ icon: "goxlr", label: "GoXLR" },
+	{ icon: "voicemod", label: "Voicemod" },
+	{ icon: "spotify", label: "Spotify" },
+	{ icon: "youtube", label: "YouTube" },
+	{ icon: "tiktok", label: "TikTok" },
+	{ icon: "discord", label: "Discord" },
+	{ icon: "streamlabs", label: "Streamlabs" },
+	{ icon: "streamlabs", label: "Streamlabs Charity" },
+	{ icon: "streamelements", label: "StreamElements" },
+	{ icon: "kofi", label: "Ko-fi" },
+	{ icon: "patreon", label: "Patreon" },
+	{ icon: "tipeee", label: "Tipeee" },
+	{ icon: "tiltify", label: "Tiltify" },
+	{ icon: "lumia", label: "Lumia Stream" },
+	{ icon: "elevenlabs", label: "ElevenLabs" },
+	{ icon: "streamloots", label: "Streammloots" },
+];
+
+const enabledLocales = computed((): string[] => {
+	return availableLocales.filter((v) => {
+		let root: any = StoreProxy.i18n.getLocaleMessage(v);
+		if (!root.global) return false;
+		return root.global.lang_enabled;
+	});
+});
+
+const moreList = computed(() => {
+	const cats = tm("home.more.categories") as Record<string, { title: string; items: string[] }>;
+	return moreCategories.map((c) => ({
+		...c,
+		title: cats[c.id]?.title ?? "",
+		items: (cats[c.id]?.items ?? []).map((item, index) =>
+			t(`home.more.categories.${c.id}.items[${index}]`),
+		),
+	}));
+});
+
+const overlayList = computed(() =>
+	overlayItems.map((o) => {
+		const label = (tm(o.terms) as string[])[0] ?? "";
+		return { icon: o.icon, label };
+	}),
+);
+
+/**
+ * Builds letters randomly placed in the background
+ */
+function buildLetters(
+	count: number,
+	opacityMin: number,
+	opacityRange: number,
+	sizeMin: number,
+	sizeRange: number,
+) {
+	const chars = "twitchat".split("");
+	const res: {
+		char: string;
+		style: Record<string, string>;
+		driftStyle: Record<string, string>;
+	}[] = [];
+	for (let i = 0; i < count; i++) {
+		// Spread vertically
+		const top = ((i + Math.random()) / count) * 100;
+		res.push({
+			char: Utils.pickRand(chars)!,
+			style: {
+				top: top.toFixed(1) + "%",
+				left: (Math.random() * 95).toFixed(1) + "%",
+				transform: `rotate(${Math.round(Math.random() * 360)}deg)`,
+				opacity: (opacityMin + Math.random() * opacityRange).toFixed(3),
+			},
+			driftStyle: {
+				height: (sizeMin + Math.random() * sizeRange).toFixed(2) + "em",
+				animationDuration: Math.round(13 + Math.random() * 13) + "s",
+				animationDelay: -Math.round(Math.random() * 24) + "s",
+			},
+		});
 	}
-})
-class Home extends Vue {
-
-	public showLogin = false;
-	public anchors:TwitchatDataTypes.AnchorData[] = [];
-
-	private index = 0;
-	private prevTs = 0;
-	private disposed = false;
-	private letterParams:{x:number, y:number, s:number, r:number, o:number}[] = [];
-
-	public get nextIndex():number { return this.index ++; }
-	public get discordURL():string { return Config.instance.DISCORD_URL; }
-	public get youtubeURL():string { return Config.instance.YOUTUBE_URL; }
-
-	public get enabledLocales():string[] {
-		return this.$i18n.availableLocales.filter(v=> {
-			let root:any = StoreProxy.i18n.getLocaleMessage(v);
-			if(!root.global) return false;
-			return root.global.lang_enabled;
-		})
-	}
-	public getLetter():string { return Utils.pickRand("twitchat".split("")); }
-
-	public get sections():{
-		icon:string,
-		video?:string,
-		image?:string,
-		title:string,
-		description:string,
-		items?:string[],
-	}[] {
-		return this.$tm("home.features.list") as {
-			icon:string,
-			video?:string,
-			image?:string,
-			title:string,
-			description:string,
-			items?:string[],
-		}[];
-	}
-
-	public async mounted():Promise<void> {
-		if(this.$route.name == "login" || this.$route.name == "oauth") {
-			this.showLogin = true;
-		}
-
-		this.updateAnchors(true);
-
-		//Opening transition ATF elements
-		const refs = ["loginBt", "logo", "description", "discordBt", "streamDeckBt", "youtubeBt", "featuresTitle"];
-		await this.$nextTick();
-		for (let i = 0; i < refs.length; i++) {
-			let el = this.$refs[refs[i]!] as HTMLElement | ComponentPublicInstance;
-			if ((el as ComponentPublicInstance).$el) el = (el as ComponentPublicInstance).$el as HTMLElement;
-			const delay = i*.1+.5;
-			gsap.fromTo(el, {opacity:0, y:-20, scale:.85},
-							{duration:.5, scale:1, opacity:1, y:0, clearProps:"all", ease: "back.out", delay});
-		}
-
-		this.prevTs = Date.now() - 60/1000;
-		this.moveLetters(Date.now());
-		watch(()=>this.$i18n.locale, ()=>this.updateAnchors());
-	}
-
-	public beforeUnmount():void {
-		this.disposed = true;
-	}
-
-	private updateAnchors(isInit:boolean = false):void {
-		const divs = this.$el.getElementsByClassName("transition");
-		let anchors:TwitchatDataTypes.AnchorData[] = [];
-		let observer!:IntersectionObserver;
-		if(isInit) {
-			let options = {
-				root: document.body,
-				rootMargin: '0px',
-				threshold: .35
-			};
-			observer = new IntersectionObserver((entries, observer)=>this.showItem(entries), options);
-		}
-		for(let i = 0; i < divs.length; i++) {
-			const div = divs[i] as HTMLDivElement;
-			if(isInit) {
-				observer.observe(div);
-				const icon = div.querySelector(".content>.icon") as HTMLImageElement;
-				if(icon) {
-					gsap.set(icon, {scale:0});
-				}
-			}
-			anchors.push({div, label: this.sections[i]!.title, icon:this.sections[i]!.icon, selected:false});
-		}
-		this.anchors = anchors;
-	}
-
-	public toggleVideo(event:PointerEvent):void {
-		const video = event.target as HTMLVideoElement;
-		if(video.paused) video.play().catch(()=>{});
-		else video.pause();
-	}
-
-	public onVideoStart(event:Event):void {
-		const video = event.target as HTMLVideoElement;
-		video.classList.add("playing");
-		(video.parentElement as HTMLDivElement).classList.remove("clickToPlay");
-	}
-
-	public onVideoStop(event:Event):void {
-		const video = event.target as HTMLVideoElement;
-		video.classList.remove("playing");
-		(video.parentElement as HTMLDivElement).classList.add("clickToPlay");
-	}
-
-	public redirectToChat():void {
-		let url = document.location.origin;
-		url += this.$router.resolve({name:"chat"}).href;
-		window.location.href = url;
-	}
-
-	public onSelectAnchor(data:TwitchatDataTypes.AnchorData):void {
-		const offsetY = (window.innerHeight - data.div.getBoundingClientRect().height) / 2;
-		const scrollable = (this.$el as HTMLDivElement).parentElement;
-		gsap.to(scrollable, {duration: 1, scrollTo: {y:data.div, offsetY}, ease:"sine.inOut"});
-	}
-
-	private showItem(entries: IntersectionObserverEntry[]):void {
-		for (const e of entries) {
-			const target = e.target as HTMLElement;
-			if(e.isIntersecting) {
-				if(!target.dataset["done"]) {
-					target.dataset["done"] = "1";
-
-					gsap.to(target.getElementsByClassName("infos")[0]!, {duration:1, opacity:1, y:0, ease:"back.out(2)"});
-					gsap.to(target.getElementsByClassName("icon")[0]!, {duration:1, scale:1, ease:"back.out(3)"});
-					const screen = target.getElementsByClassName("screen")[0];
-
-					if(screen) {
-						gsap.to(screen, {duration:1.5, opacity:1, y:0, ease:"back.out(2)"});
-					}
-
-					const video = target.getElementsByTagName("video")[0];
-					if(video) {
-						video.play().catch(()=>{
-							(video.parentElement as HTMLDivElement).classList.add("clickToPlay");
-						});
-					}
-				}
-			}
-		}
-	}
-
-	private moveLetters(ts:number):void {
-		if(this.disposed) return
-		requestAnimationFrame((ts:number)=> this.moveLetters(ts));
-
-		const timeScale = (60/1000) * (ts - this.prevTs);
-		this.prevTs = ts;
-		if(timeScale <= 0) return;
-
-		//Select anchors at the left depending on the current scroll
-		const center = window.innerHeight / 2;
-		let closestPosToCenter = 99999999;
-		let closestToCenter:TwitchatDataTypes.AnchorData|null = null;
-		for (const a of this.anchors) {
-			const bounds = a.div.getBoundingClientRect();
-			const py = bounds.top + bounds.height * .5;
-			const dist = Math.abs(py - center);
-			if(dist < closestPosToCenter && dist < center) {
-				closestPosToCenter = dist;
-				closestToCenter = a;
-			}
-			a.selected = false;
-		}
-		if(closestToCenter) closestToCenter.selected = true;
-
-		//Make letters move up
-		const letters = this.$refs.letter as HTMLImageElement[];
-		let i = 0
-		for (const l of letters) {
-			const pageH = this.$el.offsetHeight;
-			if(this.letterParams.length <= i) {
-				this.letterParams.push({
-					y:-Math.random()*pageH,
-					x:Math.random()*document.body.offsetWidth,
-					s:Math.random()*3 + .5,
-					o:Math.random()*.1 + .025,
-					r:Math.random()*360,
-				})
-				l.style.left = (Math.random()*document.body.offsetWidth)+"px";
-			}
-			const param = this.letterParams[i]!;
-			if(param.y < - pageH - 200) param.y = 200;
-			param.y = param.y - i*.1;
-			if(i %2 == 0) param.r += .01 * i * timeScale;
-			else  param.r -= .01 * i * timeScale;
-			gsap.set(l, {y:param.y, x:param.x, rotate:param.r+"deg", scale:param.s, opacity:param.o})
-			i++;
-		}
-	}
+	return res;
 }
-export default toNative(Home);
+
+function scrollToSection(id: string): void {
+	showBurgerMenu.value = false;
+	const target = id == "top" ? rootEl.value : rootEl.value?.querySelector<HTMLElement>("#" + id);
+	if (!target) return;
+	target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+}
+
+/**
+ * Plays or pauses the video next to the clicked button
+ */
+function toggleVideo(event: MouseEvent): void {
+	const video = (event.currentTarget as HTMLElement).parentElement?.querySelector("video");
+	if (!video) return;
+	if (video.paused) video.play().catch(() => {});
+	else video.pause();
+}
+
+function onSectionIntersect(entries: IntersectionObserverEntry[]): void {
+	for (const e of entries) {
+		if (e.isIntersecting) {
+			visibleSections.set(e.target, (e.target as HTMLElement).dataset["nav"] ?? "");
+		} else {
+			visibleSections.delete(e.target);
+		}
+	}
+	const first = visibleSections.values().next();
+	activeSection.value = first.done ? "" : first.value;
+}
+
+function openLogin(): void {
+	showBurgerMenu.value = false;
+	showLogin.value = true;
+}
+
+/**
+ * Closes burger menu when clicking outside
+ */
+function onClickDocument(e: MouseEvent): void {
+	if (!e.composedPath().includes(topBarEl.value!)) showBurgerMenu.value = false;
+}
+
+/**
+ * Transforms header when page is scrolled
+ */
+function onScroll(): void {
+	scrolled.value = scrollHolder!.scrollTop > 10;
+}
+
+onMounted(() => {
+	if (route.name == "login" || route.name == "oauth") {
+		showLogin.value = true;
+	}
+
+	// Compact header with logo + login button as soon as the page is scrolled
+	scrollHolder = rootEl.value!.parentElement!;
+	scrollHolder.addEventListener("scroll", onScroll, { passive: true });
+	onScroll();
+
+	document.addEventListener("click", onClickDocument);
+
+	// Highlight the nav link of the section crossing the upper part of the screen
+	navObserver = new IntersectionObserver(onSectionIntersect, {
+		root: scrollHolder,
+		rootMargin: "-30% 0px -60% 0px",
+	});
+	rootEl.value
+		?.querySelectorAll<HTMLElement>("[data-nav]")
+		.forEach((el) => navObserver!.observe(el));
+});
+
+onBeforeUnmount(() => {
+	scrollHolder?.removeEventListener("scroll", onScroll);
+	document.removeEventListener("click", onClickDocument);
+	navObserver?.disconnect();
+	visibleSections.clear();
+});
 </script>
 
 <style lang="less">
-body.light {
-	.home {
-		@bg:#eee;
-		background-color: @bg;
+// Light theme overrides (not scoped so body.light can be matched)
+body.light .home {
+	--home-shadow: rgba(0, 0, 0, 0.25);
+	background-image: url("../assets/img/homepage/grain_dark.png");
+
+	.grain {
 		background-image: url("../assets/img/homepage/grain_dark.png");
-
-		.sectionsHolder {
-			.splitter {
-				border: .5em solid @bg;
-			}
-		}
-
-		section:not(.more) {
-			.content {
-				.icon {
-					background-color: @bg;
-				}
-			}
-		}
-
-		section.more {
-			background-color: @bg;
-		}
 	}
-}
-
-
-@media only screen and (max-width: 900px) {
-body.light {
-	.home {
-		.sectionsHolder {
-			section:not(.more), section:not(.more):nth-of-type(odd) {
-				.content {
-					background-color: #eee;
-				}
-			}
-		}
-	}
-}
 }
 </style>
+
 <style scoped lang="less">
-.home{
-	text-align: center;
-	min-height: 100%;
-	background-image: url("../assets/img/homepage/grain.png");
-	margin: auto;
-	padding-bottom: 2em;
+.home {
+	--home-text-dim: color-mix(in srgb, var(--color-text) 80%, var(--background-color-primary));
+	--home-shadow: rgba(0, 0, 0, 0.75);
+
 	position: relative;
-	overflow: hidden;
+	min-height: 100%;
+	// "clip" instead of "hidden" so the sticky header keeps working
+	overflow: clip;
 	color: var(--color-text);
-	@bg:#18181b;
-	background-color: @bg;
+	background-color: var(--background-color-primary);
+	background-image: url("../assets/img/homepage/grain.png");
+	font-size: 1rem;
+	line-height: 1.5;
 
-	.aboveTheFold {
-		height: max(640px, 100vh);
-		display: flex;
-		flex-direction: column;
-		// justify-content: space-between;
-		padding: 4em 0;
-		position: relative;
-		z-index: 1;
-
-		.themeSelector {
-			margin: .5em;
-			display: inline-block;
-		}
-
-		.lang {
-			position: absolute;
-			top: 10px;
-			right: 10px;
-			font-size: .8em;
-			select{
-				background: none;
-				border: none;
-			}
-		}
-
-		.logo {
-			width: 80vw;
-			max-width: 400px;
-			margin: 0 auto;
-			img {
-				filter: drop-shadow(0 10px 20px fade(#000000, 50%));
-			}
-			.small {
-				margin-top: 1em;
-				font-size: .8em;
-				opacity: .7;
-				font-style: italic;
-			}
-		}
-
-		.middle {
-			flex-grow: 1;
-			.description {
-				margin: 2em auto;
-				font-style: italic;
-				font-size: min(2em, 7vw);
-				width: 90%;
-				max-width: min(80vw, 800px);
-				line-height: 1.25em;
-			}
-
-			.loginBt {
-				margin-bottom: 1em;
-				border-radius: 100px;
-				font-weight: bold;
-			}
-
-			.ctas {
-				// background-color: var(--color-primary);
-				// padding: 2em 1em;
-				display: flex;
-				flex-direction: row;
-				gap: .5em;
-				justify-content: center;
-				align-items: center;
-
-				.elgatoBt {
-					:deep(.background) {
-						background-color: #1c40ff !important;
-					}
-					&:hover {
-						:deep(.background) {
-							background-color: lighten(#1c40ff, 10%) !important;
-						}
-					}
-				}
-				.discordBt {
-					:deep(.background) {
-						background-color: #5865f2 !important;
-					}
-					&:hover {
-						:deep(.background) {
-							background-color: lighten(#5865f2, 10%) !important;
-						}
-					}
-				}
-				.youtubeBt {
-					:deep(.icon) {
-						height: auto !important;
-					}
-					:deep(.background) {
-						background-color: #ff0000 !important;
-					}
-					&:hover {
-						:deep(.background) {
-							background-color: lighten(#ff0000, 10%) !important;
-						}
-					}
-				}
-
-				.button {
-					border-radius: 50%;
-					padding: 6px;
-					width: 2em;
-					height: 2em;
-					:deep(.icon) {
-						width: 100%;
-						height: 100%;
-						max-width: 100%;
-						max-height: 100%;
-					}
-					:deep(.label) {
-						font-size: 1.2em;
-					}
-					&:hover {
-						transition: transform .25s;
-						transform: scale(1.1);
-					}
-				}
-				.sponsorBt {
-					padding: 0;
-				}
-			}
-		}
-
-
-		.splitter {
-			font-size: 2em;
-			display: block;
-			margin: 0 auto;
-			font-weight: bold;
-			cursor: pointer;
-			position: relative;
-			padding-bottom: 1em;
-			.icon {
-				margin-top: .5em;
-				width: 1em;
-				transform: translate(-50%);
-				position: absolute;
-				transition: all .5s ease-in-out;
-			}
-			&:hover {
-				.icon {
-					margin-top: .75em;
-				}
-			}
-		}
-	}
-
-	.transition {
-		.content {
-			.screen, .infos {
-				opacity: 0;
-				transform: translateY(-100px);
-			}
-		}
-	}
-
-	.sectionsHolder {
-		//draw middle line
-		background: linear-gradient(90deg, var(--color-text) 2px, transparent 1px);
-		background-position: 100% 0;
-		background-repeat: no-repeat;
-		background-size: calc(50% + 1px) 100%;
-		.splitter {
-			width: 2em;
-			height: 2em;
-			margin: auto;
-			margin-top: 15vw;
-			background-color: var(--color-text);
-			border-radius: 50%;
-			border: .5em solid @bg;
-		}
-	}
-
-	section:not(.more) {
-		padding: 10vw 0 0 0;
-		min-width: 100%;
-		margin-bottom: 5vw;
-		&:not(:first-of-type) {
-			margin-top: 5vw;
-		}
-
-		&:nth-of-type(odd) {
-			.content {
-				flex-direction: row-reverse;
-
-				.screen {
-					img, video {
-						transform: rotateY(-5deg) translate(-50%, -50%) scale(.9);
-					}
-				}
-			}
-		}
-
-		&:hover {
-			.content {
-				.screen {
-
-					&.clickToPlay:before {
-						transform: rotateY(0) translate(-50%, -50%)
-					}
-
-					img, video{
-						transform: rotateY(0) translate(-50%, -50%) translateX(0);
-					}
-
-					&::after {
-						width: 100%;
-						margin-bottom: -1em;
-					}
-				}
-			}
-		}
-
-		.content {
-			display: flex;
-			flex-direction: row;
-			max-width: 70vw;
-			margin: auto;
-			align-items: center;
-			position: relative;
-
-			.screen {
-				width: 42%;
-				max-width: 42%;
-				perspective: 1000px;
-				position: relative;
-				z-index: 1;
-
-				&.clickToPlay:before {
-					content: "";
-					pointer-events: none;
-					z-index: 1;
-					background-image: url("../assets/img/homepage/clickToPlay.png");
-					background-size: 100% 100%;
-					width: 5em;
-					height: 5em;
-					min-width: 5em;
-					min-height: 5em;
-					position: absolute;
-					top: 50%;
-					left: 50%;
-					transition: all .5s;
-					transform: rotateY(0) translate(-50%, -50%)
-				}
-
-				&.clickToPlay {
-					video {
-						filter: brightness(30%);
-					}
-				}
-
-				img, video {
-					width: 100%;
-					max-width: 500px;
-					border-radius: .5em;
-					transform: rotateY(5deg) translate(-50%, -50%) scale(.9);
-					transform-origin: center center;
-					// max-width: 500px;
-					transition: all .5s;
-					position: absolute;
-				}
-			}
-
-			.infos {
-				width: 42%;
-				max-width: 42%;
-				flex-grow: 1;
-				text-align: center;
-				z-index: 1;
-				// padding-left: calc(30vw + 1em);
-				h2 {
-					margin-bottom: .5em;
-					font-size: 2em;
-				}
-
-				.description {
-					font-size: 1.25em;
-					line-height: 1.25em;
-
-					:deep(mark) {
-						background-color: var(--color-secondary);
-						border-radius: .5em;
-						padding: 2px 10px;
-					}
-				}
-			}
-
-			.icon {
-				width: 6%;
-				flex-grow: 1;
-				height: 7em;
-				padding: 1em 3%;
-				display: block;
-				background-image: url("../assets/img/homepage/grain.png");
-				background-color: @bg;
-			}
-		}
-
-		video {
-			cursor: pointer;
-			&.playing {
-				cursor: url("../assets/img/homepage/pause.png") 25 25, default;
-			}
-		}
-	}
-
-	.sectionsHolder {
-		//draw middle line
-		background: linear-gradient(90deg, var(--color-text) 2px, transparent 1px);
-		background-position: 100% 0;
-		background-repeat: no-repeat;
-		background-size: calc(50% + 1px) 100%;
-		.splitter {
-			width: 2em;
-			height: 2em;
-			margin: auto;
-			margin-top: 15vw;
-			background-color: var(--color-text);
-			border-radius: 50%;
-			border: .5em solid @bg;
-		}
-	}
-
-	section.more {
-		margin-top: 10vw;
+	.grain {
 		background-image: url("../assets/img/homepage/grain.png");
-		background-color: @bg;
-		.icon {
-			height: 6em;
-			padding-top: 1em;
-			margin-bottom: 1em;
-		}
-		.infos {
-			h2 {
-				font-size: 2em;
-				margin-bottom: .5em;
-			}
-
-			ul {
-				font-size: 1.25em;
-				text-align: left;
-				max-width: 500px;
-				margin: auto;
-				list-style-position: inside;
-				li {
-					margin-bottom: .5em;
-					line-height: 1.25em;
-				}
-			}
-		}
-		.splitter {
-			display: none;
-		}
+		background-repeat: repeat;
 	}
 
-	.footer {
-		margin-top: 5em;
-		text-align: center;
-		font-size: .8em;
-		padding-bottom: 2em;
-		line-height: 1.5em;
+	.wrapper {
+		width: 100%;
+		max-width: 75em;
+		margin: 0 auto;
+		padding-left: 2em;
+		padding-right: 2em;
+	}
 
-		.note {
-			font-style: italic;
-			font-size: .9em;
-			opacity: .8;
+	.accent {
+		color: var(--color-secondary);
+	}
+
+	a:focus-visible,
+	button:focus-visible,
+	select:focus-visible {
+		outline: 0.2em solid var(--color-secondary);
+		outline-offset: 0.2em;
+	}
+
+	.bigButton {
+		box-shadow: 0.25em 0.25em 0 var(--home-shadow);
+		transition:
+			transform 0.15s,
+			box-shadow 0.15s;
+		&:hover {
+			transform: translate(-0.1em, -0.1em);
+			box-shadow: 0.5em 0.5em 0 var(--home-shadow);
 		}
 	}
 
 	.floatingLetters {
-		z-index: 0;
 		position: absolute;
-		img {
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+		overflow-anchor: none;
+		.letter {
 			position: absolute;
+		}
+		.drift {
+			display: block;
+			width: auto;
+			animation: drift 16s ease-in-out infinite alternate;
+		}
+	}
+
+	.page {
+		position: relative;
+	}
+
+	section[data-nav] {
+		scroll-margin-top: 4.5em;
+	}
+
+	.sectionTitle {
+		margin: 0;
+		font-size: 2.875rem;
+		line-height: 1.1;
+		text-wrap: balance;
+		font-weight: 800;
+		letter-spacing: -0.025em;
+	}
+
+	.sectionSubtitle {
+		margin: 0.8em auto 0;
+		max-width: 32em;
+		color: var(--home-text-dim);
+		font-size: 1.125rem;
+	}
+
+	.pills {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		li {
+			display: flex;
+			align-items: center;
+			gap: 0.5em;
+			border-radius: 99em;
+			background-color: var(--background-color-secondary);
+			box-shadow: 0.1em 0.2em 0 var(--home-shadow);
+			white-space: pre-line;
+			text-wrap: nowrap;
+			.icon {
+				height: 1em;
+				width: 1em;
+				flex-shrink: 0;
+			}
+		}
+		li:nth-child(3n + 1) {
+			transform: rotate(-1.5deg);
+		}
+		li:nth-child(3n + 2) {
+			transform: rotate(1.2deg);
+		}
+	}
+
+	.loginBt {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5em;
+		height: 3em;
+		padding: 0 1.5em;
+		border: none;
+		border-radius: 99em;
+		background-color: #ffffff;
+		color: #18181b;
+		font: inherit;
+		font-weight: 900;
+		font-size: 1.25rem;
+		cursor: pointer;
+		.twitchIcon {
+			height: 1.2em;
+			color: var(--color-twitch);
+		}
+	}
+
+	.topBar {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		transition:
+			background-color 0.2s,
+			box-shadow 0.2s;
+
+		& > .wrapper {
+			display: flex;
+			align-items: center;
+			gap: 1.5em;
+			height: 5em;
+			transition: height 0.2s;
+		}
+
+		.topLogo {
+			display: flex;
+			flex-shrink: 0;
+			max-width: 0;
+			margin-right: -1.5em;
+			opacity: 0;
+			visibility: hidden;
+			filter: drop-shadow(0 0.2em 0.5em rgba(0, 0, 0, 0.4));
+			transition:
+				max-width 0.2s,
+				margin-right 0.2s,
+				opacity 0.2s,
+				visibility 0.2s;
+			img {
+				display: block;
+				width: 7.5em;
+				height: auto;
+			}
+		}
+
+		.navLinks {
+			display: flex;
+			align-items: center;
+			gap: 0.25em;
+			margin-left: -0.75em;
+			a {
+				display: flex;
+				align-items: center;
+				height: 2.5em;
+				padding: 0 0.8em;
+				border-radius: 0.75em;
+				color: var(--home-text-dim);
+				text-decoration: none;
+				font-weight: 600;
+				font-size: 0.9rem;
+				transition:
+					background-color 0.15s,
+					color 0.15s;
+				&:hover,
+				&.active {
+					background-color: var(--color-secondary);
+					color: #ffffff;
+				}
+			}
+		}
+
+		.topMenu {
+			display: flex;
+			flex: 1;
+			align-items: center;
+			gap: 1.5em;
+		}
+
+		.topSettings {
+			display: flex;
+			align-items: center;
+			gap: 0.5em;
+			margin-left: auto;
+		}
+
+		.burgerBt {
+			display: none;
+			flex-shrink: 0;
+			align-items: center;
+			justify-content: center;
+			width: 2.75em;
+			height: 2.75em;
+			padding: 0;
+			border: none;
+			border-radius: 0.75em;
+			background-color: transparent;
+			color: var(--color-text);
+			font: inherit;
+			cursor: pointer;
+			transition: background-color 0.15s;
+			&:hover {
+				background-color: var(--background-color-fader);
+			}
+			// 3 bars turning into a cross when the menu is open
+			.bars,
+			.bars::before,
+			.bars::after {
+				display: block;
+				width: 1.5em;
+				height: 0.2em;
+				border-radius: 0.1em;
+				background-color: currentColor;
+				transition:
+					transform 0.2s,
+					background-color 0.2s;
+			}
+			.bars {
+				position: relative;
+				&::before,
+				&::after {
+					content: "";
+					position: absolute;
+					left: 0;
+				}
+				&::before {
+					transform: translateY(-0.45em);
+				}
+				&::after {
+					transform: translateY(0.45em);
+				}
+			}
+			&[aria-expanded="true"] .bars {
+				background-color: transparent;
+				&::before,
+				&::after {
+					background-color: var(--color-text);
+				}
+				&::before {
+					transform: rotate(45deg);
+				}
+				&::after {
+					transform: rotate(-45deg);
+				}
+			}
+		}
+
+		.lang {
+			position: relative;
+			display: flex;
+			align-items: center;
+			select {
+				appearance: none;
+				height: 3em;
+				padding: 0 2.5em 0 0.9em;
+				border: none;
+				border-radius: 99em;
+				background-color: transparent;
+				color: var(--color-text);
+				font: inherit;
+				font-size: 0.9rem;
+				font-weight: 600;
+				cursor: pointer;
+				transition: background-color 0.15s;
+				&:hover {
+					background-color: var(--background-color-fader);
+				}
+				option {
+					color: initial;
+				}
+			}
+			.chevron {
+				position: absolute;
+				right: 0.9em;
+				height: 0.5em;
+				pointer-events: none;
+				color: var(--home-text-dim);
+			}
+		}
+
+		.themeSelector {
+			padding: 0;
+			background-color: transparent;
+			box-shadow: none;
+		}
+
+		.headerLoginBt {
+			display: none;
+			align-items: center;
+			gap: 0.5em;
+			height: 3em;
+			margin-left: -0.5em;
+			padding: 0 1.25em;
+			border: none;
+			border-radius: 99em;
+			background-color: #ffffff;
+			color: #18181b;
+			font: inherit;
+			font-weight: 800;
+			font-size: 0.9rem;
+			cursor: pointer;
+			.twitchIcon {
+				height: 1em;
+				color: var(--color-twitch);
+			}
+		}
+
+		&.scrolled {
+			background-color: var(--background-color-primary);
+			background-image: url("../assets/img/homepage/grain.png");
+			box-shadow: 0 0.25em 0 var(--home-shadow);
+			.topBar > .wrapper {
+				height: 4.5em;
+			}
+			.topLogo {
+				max-width: 7.5em;
+				margin-right: 0.25em;
+				opacity: 1;
+				visibility: visible;
+			}
+			.headerLoginBt {
+				display: flex;
+			}
+		}
+	}
+
+	.hero {
+		padding-top: 1em;
+		text-align: center;
+
+		.wrapper {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+		}
+
+		.heroLogo {
+			width: 29em;
+			max-width: 100%;
+			height: auto;
+			filter: drop-shadow(0 0.75em 1.25em rgba(0, 0, 0, 0.5));
+		}
+
+		.title {
+			margin: 0.75em 0 0;
+			max-width: 19.5em;
+			font-size: 3rem;
+			line-height: 1.1;
+			text-wrap: balance;
+		}
+
+		.heroQuote {
+			margin: 2em 0 0;
+			max-width: 50%;
+			position: relative;
+			color: var(--color-text);
+			border-radius: 0.75em;
+			font-size: 1.1875rem;
+			font-style: italic;
+			line-height: 1.4;
+			text-wrap: balance;
+
+			&::before {
+				content: "\201C";
+				position: absolute;
+				top: -0.25em;
+				left: -0.1em;
+				color: var(--color-secondary);
+				font-size: 4em;
+				font-style: normal;
+				font-weight: 800;
+				line-height: 1;
+			}
+
+			figcaption {
+				margin-top: 0.5em;
+				opacity: 0.65;
+				position: relative;
+				right: 0;
+				left: auto;
+				margin-left: auto;
+				text-align: right;
+				font-size: 0.9rem;
+				font-style: italic;
+			}
+
+			// Using this trick to make sure author and quote symbols are properly
+			// aligned with the actual text no matter its wrapping.
+			.quoteText {
+				anchor-name: --heroQuoteText;
+			}
+			@supports (anchor-name: --xxx) {
+				padding-bottom: 1.5em;
+				blockquote {
+					margin: 0 2em;
+				}
+				&::before {
+					position-anchor: --heroQuoteText;
+					top: calc(anchor(top) - 0.25em);
+					left: auto;
+					right: anchor(left);
+				}
+				figcaption {
+					position: absolute;
+					position-anchor: --heroQuoteText;
+					top: calc(anchor(bottom) + 0.25em);
+					right: anchor(right);
+					margin: 0;
+					white-space: nowrap;
+				}
+			}
+		}
+
+		.loginBt {
+			margin-top: 1.5em;
+		}
+
+		.socials {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.75em;
+			margin-top: 2em;
+			.social {
+				display: flex;
+				align-items: center;
+				gap: 0.5em;
+				height: 3em;
+				padding: 0 1.2em 0 0.9em;
+				border-radius: 99em;
+				color: #ffffff;
+				text-decoration: none;
+				font-weight: 700;
+				font-size: 0.9rem;
+				.icon {
+					height: 1.2em;
+				}
+				&.discord {
+					background-color: #5865f2;
+				}
+				&.elgato {
+					background-color: #1c40ff;
+				}
+				&.youtube {
+					background-color: #d40000;
+				}
+			}
+		}
+	}
+
+	.preview {
+		position: relative;
+		max-width: 34em;
+		margin: 4em auto 0;
+		padding: 0 1em;
+		transition: max-width 0.3s;
+
+		&.twoColumns {
+			max-width: max(34em, min(56em, 100vw - 28em));
+		}
+
+		.previewShadow {
+			display: block;
+			width: 120%;
+			height: 4.5em;
+			margin: -0.5em 0 0 -10%;
+			opacity: 0.9;
+		}
+	}
+
+	.features {
+		padding-top: 4em;
+		text-align: center;
+
+		.wrapper {
+			display: flex;
+			flex-direction: column;
+			gap: 4.5em;
+			max-width: 70em;
+			margin-top: 3.5em;
+			padding-top: 1.5em;
+			padding-bottom: 1.5em;
+			// Vertical line going through the icons
+			background: linear-gradient(var(--color-text), var(--color-text)) no-repeat center top /
+				0.1em 100%;
+		}
+
+		.featureListEnd {
+			display: block;
+			width: 2em;
 			height: 2em;
+			margin: 0 auto;
+			border-radius: 50%;
+			background-color: var(--color-text);
+			border: 0.5em solid var(--background-color-primary);
+		}
+
+		.row {
+			display: flex;
+			align-items: center;
+			&.flip {
+				flex-direction: row-reverse;
+				.text {
+					align-items: flex-end;
+					text-align: right;
+					text-wrap: balance;
+				}
+				.tilt {
+					transform: perspective(62.5em) rotateY(-12deg) scale(0.94);
+				}
+			}
+			&:hover .tilt {
+				transform: perspective(62.5em) rotateY(0deg) scale(1);
+			}
+		}
+
+		.media,
+		.text {
+			flex: 1 1 0;
+			min-width: 0;
+			display: flex;
+		}
+
+		.media {
+			justify-content: center;
+		}
+
+		.text {
+			flex-direction: column;
+			align-items: flex-start;
+			text-align: left;
+			h3 {
+				margin: 0 0 0.5em;
+				font-size: 2rem;
+				line-height: 1.15;
+			}
+			p {
+				margin: 0;
+				max-width: 22em;
+				color: var(--home-text-dim);
+				font-size: 1.125rem;
+				line-height: 1.55;
+				white-space: pre-line;
+				:deep(mark) {
+					padding: 0 0.2em;
+					border-radius: 0.25em;
+					background-color: var(--color-secondary);
+					color: #ffffff;
+					font-weight: inherit;
+					box-decoration-break: clone;
+					-webkit-box-decoration-break: clone;
+				}
+				:deep(a) {
+					color: var(--color-secondary);
+				}
+			}
+		}
+
+		.dot {
+			flex: 0 0 9.5em;
+			display: flex;
+			justify-content: center;
+			.dot {
+				display: flex;
+				padding: 1.2em;
+				border-radius: 50%;
+				background-color: var(--background-color-primary);
+				color: var(--color-text);
+				.icon {
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					width: 4em;
+					height: 4em;
+				}
+			}
+		}
+
+		.tilt {
+			transform: perspective(62.5em) rotateY(12deg) scale(0.94);
+			transition: transform 0.5s;
+		}
+
+		.innerMedia {
+			position: relative;
+			width: 100%;
+			max-width: 24em;
+			overflow: hidden;
+			border-radius: 0.9em;
+			background-color: #2b2b31;
+			box-shadow: 0.5em 0.5em 0 var(--home-shadow);
+			img,
+			video {
+				display: block;
+				width: 100%;
+				height: auto;
+			}
+		}
+
+		.videoBt {
+			position: absolute;
+			right: 0.6em;
+			bottom: 0.6em;
+			display: flex;
+			width: 2.5em;
+			height: 2.5em;
+			padding: 0.65em;
+			border: none;
+			border-radius: 50%;
+			background-color: rgba(0, 0, 0, 0.6);
+			cursor: pointer;
+			.icon {
+				width: 100%;
+				height: 100%;
+			}
+		}
+
+		.triggersShot {
+			display: block;
+			width: 100%;
+			max-width: 20.5em;
+			height: auto;
+		}
+	}
+
+	.more {
+		padding: 4.5em 0 2.5em;
+		text-align: center;
+
+		.sectionTitle {
+			margin-bottom: 1em;
+		}
+
+		.moreColumns {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 2.5em 2em;
+			text-align: left;
+		}
+
+		.moreColumn {
+			flex: 1 1 12em;
+			max-width: 15em;
+			.moreIcon {
+				display: flex;
+				height: 2.5em;
+				margin-bottom: 0.75em;
+			}
+			h3 {
+				margin: 0 0 0.75em;
+				font-size: 1.375rem;
+			}
+		}
+
+		.pills {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.5em;
+			font-size: 0.875rem;
+			li {
+				padding: 0.5em 1em;
+			}
+		}
+	}
+
+	.overlays {
+		padding: 4.5em 0 2.5em;
+		text-align: center;
+
+		.streamScreen {
+			max-width: 56.5em;
+			margin: 3em auto 0;
+		}
+
+		.overlayList {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.75em;
+			max-width: 70em;
+			margin: 3em auto 0;
+			font-size: 0.875rem;
+			li {
+				padding: 0.5em 1em;
+				text-transform: capitalize;
+			}
+		}
+	}
+
+	.integrations {
+		padding: 4.5em 0 2.5em;
+		text-align: center;
+
+		.integrationList {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.9em;
+			max-width: 66.5em;
+			margin: 2.5em auto 0;
+			font-size: 0.9rem;
+			font-weight: 600;
+			li {
+				gap: 0.75em;
+				height: 3.5em;
+				padding: 0 1.2em 0 0.9em;
+				box-shadow: 0.2em 0.25em 0 var(--home-shadow);
+				.icon {
+					height: 1.5em;
+					width: 1.5em;
+				}
+			}
+			.andMore {
+				padding: 0 1.2em;
+				border: 0.2em dashed var(--splitter-color);
+				background-color: transparent;
+				box-shadow: none;
+				color: var(--home-text-dim);
+			}
+		}
+	}
+
+	.premium {
+		padding: 4.5em 0 2.5em;
+		text-align: center;
+
+		.accent {
+			color: var(--color-premium);
+		}
+
+		.premiumBt {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.5em;
+			height: 3em;
+			margin-top: 1.5em;
+			padding: 0 1.5em;
+			border: none;
+			border-radius: 99em;
+			background-color: var(--color-premium);
+			color: #ffffff;
+			font: inherit;
+			font-weight: 800;
+			font-size: 1.125rem;
+			cursor: pointer;
+			.icon {
+				height: 1.2em;
+			}
+		}
+
+		.premiumTable {
+			display: grid;
+			grid-template-rows: 1fr;
+			max-width: 51.5em;
+			margin: 0 auto;
+			.clip {
+				min-height: 0;
+				min-width: 0;
+				overflow: hidden;
+			}
+			.sponsortable {
+				margin-top: 2em;
+			}
+		}
+
+		.unfold-enter-active,
+		.unfold-leave-active {
+			transition: grid-template-rows 0.35s ease-in-out;
+		}
+		.unfold-enter-from,
+		.unfold-leave-to {
+			grid-template-rows: 0fr;
+		}
+	}
+
+	.faq {
+		padding: 4.5em 0 2.5em;
+		text-align: center;
+
+		.faqInner {
+			max-width: 51.5em;
+		}
+
+		.faqList {
+			display: flex;
+			flex-direction: column;
+			gap: 0.75em;
+			margin-top: 2.5em;
+			text-align: left;
+			:deep(.toggleblock .header .titleText) {
+				font-size: 1.125rem;
+				padding: 0.25em 0;
+			}
+		}
+
+		.faqAnswer {
+			margin: 0;
+			padding: 0.25em 0.5em;
+			font-size: 1rem;
+			line-height: 1.55;
+			white-space: pre-line;
+			:deep(a) {
+				color: var(--color-secondary);
+			}
+		}
+
+		.faqDiscord {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.5em;
+			margin-top: 1.5em;
+			color: var(--home-text-dim);
+			font-weight: 600;
+			text-decoration: none;
+			.icon {
+				height: 1em;
+			}
+			&:hover {
+				color: var(--color-text);
+			}
+		}
+	}
+
+	.cta {
+		padding: 3.5em 0 4.5em;
+
+		.ctaCard {
+			position: relative;
+			overflow: hidden;
+			padding: 4em 2em;
+			border-radius: 2em;
+			background-color: var(--color-primary);
+			color: #ffffff;
+			text-align: center;
+			box-shadow: 0.5em 0.75em 0 var(--home-shadow);
+		}
+
+		.ctaContent {
+			position: relative;
+			h2 {
+				margin: 0;
+				font-size: 3.125rem;
+				line-height: 1.05;
+				text-wrap: balance;
+			}
+			p {
+				margin: 0.9em auto 0;
+				max-width: 29em;
+				font-size: 1.125rem;
+				color: #e6fff7;
+			}
+			.loginBt {
+				margin-top: 1.5em;
+			}
+		}
+	}
+
+	.footer {
+		padding: 0.5em 0 4em;
+		text-align: center;
+		font-size: 0.875rem;
+
+		.wrapper {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 1.2em;
+		}
+
+		p {
+			margin: 0;
+		}
+
+		a {
+			color: var(--home-text-dim);
+			text-decoration: none;
+			&:hover {
+				color: var(--color-text);
+			}
+		}
+
+		.madeBy {
+			color: var(--home-text-dim);
+			font-style: italic;
+			a {
+				font-weight: bold;
+			}
+		}
+
+		.footerLinks {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.5em 1.5em;
+		}
+
+		.note {
+			color: var(--home-text-dim);
+			font-size: 0.8125rem;
+			font-style: italic;
+			:deep(a) {
+				color: inherit;
+				text-decoration: underline;
+			}
 		}
 	}
 }
 
-@media only screen and (max-width: 900px) {
+@keyframes drift {
+	from {
+		transform: translateY(0) rotate(0deg);
+	}
+	to {
+		transform: translateY(-4.5em) rotate(30deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
 	.home {
-		padding-left: 2em;
+		.floatingLetters .drift {
+			animation: none;
+		}
+		.bigButton,
+		.preview,
+		.features .tilt,
+		.premium .premiumTable {
+			transition: none;
+		}
+	}
+}
 
-		.aboveTheFold {
-			.middle {
-				.description {
-					width: 80vw;
-					font-size: 1.3em;
-				}
-				.ctas {
-					margin: auto;
-					width: 80vw;
-				}
+@media only screen and (max-width: 1080px) {
+	.home .topBar {
+		.burgerBt {
+			display: flex;
+			margin-left: auto;
+		}
+
+		.headerLoginBt {
+			margin-left: auto;
+		}
+
+		&.scrolled .burgerBt {
+			margin-left: -0.75em;
+		}
+
+		.topMenu {
+			position: absolute;
+			top: 100%;
+			left: 0;
+			right: 0;
+			flex-direction: column;
+			align-items: stretch;
+			gap: 1em;
+			max-height: calc(100vh - 5em);
+			overflow-y: auto;
+			padding: 1em 2em 1.5em;
+			background-color: var(--background-color-primary);
+			background-image: url("../assets/img/homepage/grain.png");
+			box-shadow: 0 0.25em 0 var(--home-shadow);
+			visibility: hidden;
+			opacity: 0;
+			transform: translateY(-0.5em);
+			transition:
+				opacity 0.2s,
+				transform 0.2s,
+				visibility 0.2s;
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
+			&.open {
+				visibility: visible;
+				opacity: 1;
+				transform: none;
 			}
 		}
-		.sectionsHolder {
-			width: 80vw;
-			margin: auto;
-			section:not(.more), section:not(.more):nth-of-type(odd) {
-				font-size: .8em;
-				.content {
-					flex-direction: column-reverse;
-					background-color: var(--color-dark);
-					background-image: url("../assets/img/homepage/grain.png");
-					width: 80vw;
-					padding-bottom: 1em;
-				}
-				.infos {
-					width: 100% !important;
-					max-width: 100% !important;
-					margin-bottom: 1em;
-				}
-				.icon {
-					order: 3;
-					width: 6em !important;
-					height: 6em !important;
-					padding: 1em 0;
-				}
-				.screen {
-					width: 80% !important;
-					max-width: 80% !important;
-					img, video {
-						position: relative !important;
-						left: 0;
-						right: 0;
-						transform: unset !important;
-					}
-					&.clickToPlay:before {
-						transform: translate(-50%, -50%) !important;
-					}
-				}
+
+		.navLinks {
+			flex-direction: column;
+			align-items: stretch;
+			margin: 0;
+			a {
+				height: 3em;
+				font-size: 1.125rem;
 			}
 		}
-		.more {
-			max-width: 80vw !important;
-			margin-left:auto;
-			margin-right:auto;
-			font-size: .8em;
-			.icon {
-				order: 3;
+
+		.topSettings {
+			justify-content: space-between;
+			margin: 0;
+			padding-top: 1em;
+			border-top: 1px solid var(--splitter-color);
+		}
+	}
+}
+
+@media only screen and (max-width: 960px) {
+	.home {
+		.hero {
+			.title {
+				font-size: 2.5rem;
+			}
+			.heroLogo {
+				width: 21.5em;
+			}
+
+			.heroQuote {
+				max-width: 100%;
+			}
+		}
+
+		.features {
+			.wrapper {
+				background: none;
+			}
+			.row,
+			.row.flip {
+				flex-direction: column;
+				gap: 2em;
+				.text {
+					align-items: center;
+					text-align: center;
+				}
+				.tilt {
+					transform: none;
+				}
+			}
+			.dot {
+				order: -1;
+				flex-basis: auto;
+			}
+			.media {
+				order: 2;
+				width: 100%;
+			}
+		}
+	}
+}
+
+@media only screen and (max-width: 560px) {
+	.home {
+		.wrapper {
+			padding-left: 1em;
+			padding-right: 1em;
+		}
+
+		.topBar {
+			& > .wrapper {
+				gap: 0.5em;
+			}
+			.topMenu {
+				padding-left: 1em;
+				padding-right: 1em;
+			}
+			.topLogo img {
 				width: 6em;
-				height: 6em;
-				padding: 1em 0;
 			}
-			.infos {
-				max-width: 70vw !important;
-				margin: auto;
-				display: block;
-				ul {
-					width: fit-content;
-				}
+			.headerLoginBt {
+				padding: 0 1em;
+			}
+			&.scrolled .burgerBt {
+				margin-left: 0;
 			}
 		}
 
-		.anchors {
-			font-size: .8em;
+		.hero {
+			.title {
+				font-size: 2rem;
+			}
+			.heroLogo {
+				width: 16.5em;
+			}
+		}
+
+		.sectionTitle {
+			font-size: 2.25rem;
+		}
+
+		.cta .ctaContent h2 {
+			font-size: 2.25rem;
+		}
+
+		.cta {
+			.ctaCard {
+				padding: 2em 1em;
+				border-radius: 1em;
+			}
 		}
 	}
 }
