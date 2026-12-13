@@ -356,7 +356,7 @@ export namespace TwitchDataTypes {
 			url_1x: string;
 			url_2x: string;
 			url_4x: string;
-		};
+		} | null;
 		default_image: {
 			url_1x: string;
 			url_2x: string;

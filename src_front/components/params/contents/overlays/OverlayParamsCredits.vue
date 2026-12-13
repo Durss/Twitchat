@@ -1613,7 +1613,7 @@ async function addSlot(
 			puChildren.push({
 				type: "boolean",
 				value: entry.powerUpIds!.includes(p.id),
-				iconURL: p.default_image?.url_1x || p.image.url_1x,
+				iconURL: p.default_image?.url_1x || p.image?.url_1x,
 				label: p.title,
 				storage: p,
 				editCallback: (data) => {
