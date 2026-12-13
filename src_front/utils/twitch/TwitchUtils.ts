@@ -362,8 +362,13 @@ export default class TwitchUtils {
 
 	/**
 	 * Allow or reject an automoded message
+	 *
+	 * @returns "unavailable" if the message expired or has already been handled
 	 */
-	public static async automodAction(accept: boolean, messageId: string): Promise<boolean> {
+	public static async automodAction(
+		accept: boolean,
+		messageId: string,
+	): Promise<"success" | "unavailable" | "error"> {
 		const options = {
 			method: "POST",
 			body: JSON.stringify({
@@ -374,7 +379,8 @@ export default class TwitchUtils {
 		};
 		const url = new URL(Config.instance.TWITCH_API_PATH + "moderation/automod/message");
 		const res = await this.callApi(url, options);
-		return res.status <= 400;
+		if (res.status == 400) return "unavailable";
+		return res.ok ? "success" : "error";
 	}
 
 	/**

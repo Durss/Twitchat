@@ -14,6 +14,7 @@ import SSEHelper from "@/utils/SSEHelper";
 import SchedulerHelper from "@/utils/SchedulerHelper";
 import TTSUtils from "@/utils/TTSUtils";
 import Utils from "@/utils/Utils";
+import { toast } from "@/utils/toast/toast";
 import TriggerActionHandler from "@/utils/triggers/TriggerActionHandler";
 import { TwitchScopes } from "@/utils/twitch/TwitchScopes";
 import TwitchUtils from "@/utils/twitch/TwitchUtils";
@@ -3741,9 +3742,11 @@ export const storeChat = defineStore("chat", {
 			accept: boolean,
 			message: TwitchatDataTypes.MessageChatData,
 		): Promise<void> {
-			let success = await TwitchUtils.automodAction(accept, message.id);
-			if (!success) {
-				StoreProxy.common.alert(StoreProxy.i18n.t("error.mod_message"));
+			const result = await TwitchUtils.automodAction(accept, message.id);
+			if (result == "error") {
+				toast(StoreProxy.i18n.t("error.mod_message"), { type: "error" });
+			} else if (result == "unavailable" && accept) {
+				toast(StoreProxy.i18n.t("error.automod_unavailable"), { type: "error" });
 			}
 			//Delete the message.
 			//If the message was allowed, twitch will send it back, no need to keep it.
