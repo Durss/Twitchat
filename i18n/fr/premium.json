@@ -18,6 +18,12 @@
 		"code_wrong": "Code invalide",
 		"code_success": "Bravo !\nPour vous remercier de faire partie des rares à lire mes mises à jour en détail, vous avez gagné un abonnement Twitchat premium à vie 🥳",
 		"supportTable": {
+			"caption": "Comparaison des fonctionnalités gratuites, donateur et premium",
+			"included": "Inclus",
+			"not_included": "Non inclus",
+			"limited": "Limité",
+			"show_more": "Voir toutes les fonctionnalités",
+			"show_less": "Voir moins de fonctionnalités",
 			"headers": ["Fonctionnalité", "FREE", " Don ", "Premium"],
 			"features": [
 				["Désactiver le message automatique", 0, 1, 1],

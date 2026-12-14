@@ -18,6 +18,12 @@
 		"code_wrong": "Invalid code",
 		"code_success": "Congratulations!\nTo thank you for being one of the few to read my updates in detail, you now are a lifetime premium Twitchat user 🥳",
 		"supportTable": {
+			"caption": "Comparison of the free, donor and premium features",
+			"included": "Included",
+			"not_included": "Not included",
+			"limited": "Limited",
+			"show_more": "Show all features",
+			"show_less": "Show fewer features",
 			"headers": ["Feature", "  FREE  ", "Donate", "Premium"],
 			"features": [
 				["Disable automatic chat message", 0, 1, 1],
