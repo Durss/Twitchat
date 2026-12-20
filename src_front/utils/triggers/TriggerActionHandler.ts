@@ -133,6 +133,16 @@ interface TriggerQueueItem {
 }
 
 /**
+ * User a trigger's cooldowns are checked against
+ */
+interface CooldownSource {
+	userId: string;
+	login: string;
+	channelId: string;
+	platform: TwitchatDataTypes.ChatPlatform;
+}
+
+/**
  * Created : 22/04/2022
  */
 export default class TriggerActionHandler {
@@ -2293,6 +2303,114 @@ export default class TriggerActionHandler {
 	}
 
 	/**
+	 * Registers a message a trigger is about to send so its echo is
+	 * recognized by isTriggerMessageEcho().
+	 * Must be called before sending as the echo may be received before
+	 * the send request completes.
+	 *
+	 * @returns a function that unregisters the message if sending failed
+	 */
+	private registerSentMessage(text: string): () => void {
+		//Strip any "/command" as it's not part of the echo (ex: /me, /announce)
+		const now = Date.now();
+		const sentMessage = {
+			text: text.replace(/^\/\S+/, "").trim(),
+			expires: now + 30000,
+		};
+		// Cleanup expired entries
+		this.triggerSentMessages = this.triggerSentMessages.filter((v) => v.expires > now);
+		this.triggerSentMessages.push(sentMessage);
+		return () => {
+			const index = this.triggerSentMessages.indexOf(sentMessage);
+			if (index > -1) this.triggerSentMessages.splice(index, 1);
+		};
+	}
+
+	/**
+	 * Checks if given trigger is cooling down for given user.
+	 * Cooldown is started otherwise.
+	 *
+	 * @returns true if the trigger is cooling down and must not execute
+	 */
+	private isOnCooldown(
+		triggerId: string,
+		cooldown: TriggerActionDataTypes.TriggerCooldownData,
+		source: CooldownSource,
+		log: LogTrigger,
+	): boolean {
+		if (cooldown.global <= 0 && cooldown.user <= 0) return false;
+
+		const now = Date.now();
+		const userKey = triggerId + this.HASHMAP_KEY_SPLITTER + source.userId;
+		const userRemaining = cooldown.user > 0 ? (this.userCooldowns[userKey] ?? 0) - now : 0;
+		const globalRemaining =
+			cooldown.global > 0 ? (this.globalCooldowns[triggerId] ?? 0) - now : 0;
+		const formatRemaining = (ms: number) => Utils.formatDuration(ms + 1000) + "s";
+
+		log.entries.push({
+			date: Date.now(),
+			type: "message",
+			value: "Checking if " + source.login + " is on cooldown or not",
+		});
+
+		const reasons: string[] = [];
+		if (userRemaining > 0) {
+			reasons.push(
+				"User " + source.login + " is on cooldown for " + formatRemaining(userRemaining),
+			);
+		}
+		if (globalRemaining > 0) {
+			reasons.push("Trigger is on global cooldown for " + formatRemaining(globalRemaining));
+		}
+
+		// Is on cooldown and not the broadcaster ?
+		if (reasons.length > 0 && source.userId != source.channelId) {
+			for (const reason of reasons) {
+				log.entries.push({ date: Date.now(), type: "message", value: "❌ " + reason });
+			}
+			log.error = true;
+			if (cooldown.alert !== false) {
+				const text = StoreProxy.i18n.t("global.cooldown", {
+					USER: source.login,
+					DURATION: formatRemaining(Math.max(userRemaining, globalRemaining)),
+				});
+				//Sent from the streamer's account if there's no bot, its echo
+				//must not execute the "any message" triggers
+				const unregister = this.registerSentMessage(text);
+				void MessengerProxy.instance
+					.sendMessage(text, [source.platform])
+					.then((success) => {
+						if (success) return;
+						unregister();
+						log.entries.push({
+							date: Date.now(),
+							type: "message",
+							value: "❌ Following message was not sent: " + text,
+						});
+					});
+			}
+			return true;
+		}
+
+		for (const reason of reasons) {
+			log.entries.push({
+				date: Date.now(),
+				type: "message",
+				value: "ℹ️ " + reason + " but because you're the streamer, cooldown does not apply",
+			});
+		}
+
+		// start cooldown only if not already running
+		if (cooldown.user > 0 && userRemaining <= 0) {
+			this.userCooldowns[userKey] = now + cooldown.user * 1000;
+		}
+		if (cooldown.global > 0 && globalRemaining <= 0) {
+			this.globalCooldowns[triggerId] = now + cooldown.global * 1000;
+		}
+		return false;
+	}
+
+	/**
 	 * Executes triggers by their type
 	 *
 	 * @param triggerType	type of triggers to execute
@@ -2617,12 +2735,10 @@ export default class TriggerActionHandler {
 		// console.log("PARSE STEPS", eventType, trigger, message);
 		let canExecute = true;
 		let executingUser: TwitchatDataTypes.TwitchatUser | undefined = undefined;
+		let cooldownSource: CooldownSource | undefined = undefined;
 
 		//If it's a chat message check for permissions and cooldowns
 		if (!testMode) {
-			const triggerId = trigger.id;
-			const now = Date.now();
-
 			//If message contains a user and a channel_id properties, check for permissions and cooldowns
 			//Channel ID is necessary for follower check and chat message feedback is user is cooling down
 			if (
@@ -2680,107 +2796,15 @@ export default class TriggerActionHandler {
 						value: "❌ User " + message.user.login + " is not allowed",
 					});
 					canExecute = false;
-				} else if (trigger.cooldown) {
-					log.entries.push({
-						date: Date.now(),
-						type: "message",
-						value: "Checking if " + message.user.login + " is on cooldown or not",
-					});
-					//User cooldown
-					const key = triggerId + this.HASHMAP_KEY_SPLITTER + message.user.id;
-					const cooldown = this.userCooldowns[key];
-					if (cooldown && cooldown > 0 && cooldown > now) {
-						const remaining_s = Utils.formatDuration(cooldown - now + 1000) + "s";
-						if (message.user.id == message.channel_id) {
-							log.entries.push({
-								date: Date.now(),
-								type: "message",
-								value:
-									"ℹ️ You're on cooldown for " +
-									remaining_s +
-									" but because you're the streamer, cooldown does not apply",
-							});
-						} else {
-							canExecute = false;
-							if (trigger.cooldown.alert !== false) {
-								const text = StoreProxy.i18n.t("global.cooldown", {
-									USER: message.user.login,
-									DURATION: remaining_s,
-								});
-								if (
-									!(await MessengerProxy.instance.sendMessage(text, [
-										message.platform,
-									]))
-								) {
-									log.entries.push({
-										date: Date.now(),
-										type: "message",
-										value: "❌ Following message was not sent: " + text,
-									});
-								}
-							}
-							log.entries.push({
-								date: Date.now(),
-								type: "message",
-								value:
-									"❌ User " +
-									message.user.login +
-									" is on cooldown for " +
-									remaining_s,
-							});
-							log.error = true;
-						}
-					} else if (canExecute && trigger.cooldown.user > 0)
-						this.userCooldowns[key] = now + trigger.cooldown.user * 1000;
 				}
 
-				//Global cooldown
-				const globalCooldown = this.globalCooldowns[triggerId];
-				if (
-					canExecute &&
-					trigger.cooldown &&
-					globalCooldown &&
-					globalCooldown > 0 &&
-					globalCooldown > now
-				) {
-					const remaining_s = Utils.formatDuration(globalCooldown - now + 1000) + "s";
-					if (message.user.id == message.channel_id) {
-						log.entries.push({
-							date: Date.now(),
-							type: "message",
-							value:
-								"ℹ️ Trigger is on global cooldown for " +
-								remaining_s +
-								" but because you're the streamer, cooldown does not apply",
-						});
-					} else {
-						canExecute = false;
-						if (trigger.cooldown.alert !== false) {
-							const text = StoreProxy.i18n.t("global.cooldown", {
-								USER: message.user.login,
-								DURATION: remaining_s,
-							});
-							if (
-								!(await MessengerProxy.instance.sendMessage(text, [
-									message.platform,
-								]))
-							) {
-								log.entries.push({
-									date: Date.now(),
-									type: "message",
-									value: "❌ Following message was not sent: " + text,
-								});
-							}
-						}
-						log.entries.push({
-							date: Date.now(),
-							type: "message",
-							value: "❌ Trigger is on global cooldown for " + remaining_s,
-						});
-						log.error = true;
-					}
-				} else if (trigger.cooldown && trigger.cooldown.global > 0)
-					this.globalCooldowns[triggerId] = now + trigger.cooldown.global * 1000;
+				// flag cooldowns to check for
+				cooldownSource = {
+					userId: message.user.id,
+					login: message.user.login,
+					channelId: message.channel_id,
+					platform: message.platform,
+				};
 			}
 		}
 
@@ -2898,6 +2922,11 @@ export default class TriggerActionHandler {
 				value: "Trigger has no child actions",
 			});
 			if (!passesCondition) log.error = true;
+		}
+
+		// check for cooldowns
+		if (canExecute && cooldownSource && trigger.cooldown) {
+			canExecute = !this.isOnCooldown(trigger.id, trigger.cooldown, cooldownSource, log);
 		}
 
 		log.skipped = !canExecute;
@@ -4004,19 +4033,7 @@ export default class TriggerActionHandler {
 							'"' +
 							(replyTo ? " as reply to " + replyTo.id : ""),
 					});
-					//Registered before sending as the echo may be received before
-					//the send request completes.
-					//Strip any "/command" as it's not part of the echo (ex: /me, /announce)
-					const now = Date.now();
-					const sentMessage = {
-						text: text.replace(/^\/\S+/, "").trim(),
-						expires: now + 30000,
-					};
-					// Cleanup expired entries
-					this.triggerSentMessages = this.triggerSentMessages.filter(
-						(v) => v.expires > now,
-					);
-					this.triggerSentMessages.push(sentMessage);
+					const unregister = this.registerSentMessage(text);
 					const success = await MessengerProxy.instance.sendMessage(
 						text,
 						platforms,
@@ -4025,8 +4042,7 @@ export default class TriggerActionHandler {
 						true,
 					);
 					if (!success) {
-						const index = this.triggerSentMessages.indexOf(sentMessage);
-						if (index > -1) this.triggerSentMessages.splice(index, 1);
+						unregister();
 						logStep.messages.push({
 							date: Date.now(),
 							value: "❌ An error occured sending the given message. If message is a /command, the error might be due to command execution failing.",
