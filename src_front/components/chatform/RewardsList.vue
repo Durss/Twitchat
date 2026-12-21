@@ -475,18 +475,7 @@ function onClick(e: MouseEvent): void {
 			flex-direction: row;
 			justify-content: flex-start;
 			align-items: center;
-			width: 100%;
-			position: sticky;
-			top: 0;
-			z-index: 1;
 			line-height: 1.1em;
-			background: linear-gradient(
-				180deg,
-				var(--color-text-inverse) 30%,
-				var(--color-text-inverse-fadest) 90%,
-				transparent 90%
-			);
-			margin-bottom: -1em;
 
 			h1 {
 				gap: 0.5em;
@@ -495,8 +484,6 @@ function onClick(e: MouseEvent): void {
 				align-items: center;
 				justify-content: center;
 				flex-grow: 1;
-				padding: 0.5em;
-				padding-bottom: 1em;
 				line-height: 1em;
 
 				& > .icon {
@@ -512,6 +499,7 @@ function onClick(e: MouseEvent): void {
 		}
 		.subtitle {
 			padding: 0 0.5em;
+			margin-bottom: 0.5em;
 		}
 	}
 
