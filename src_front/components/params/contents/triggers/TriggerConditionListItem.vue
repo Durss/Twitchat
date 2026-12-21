@@ -715,6 +715,7 @@ interface ConditionListValues<T, U> extends TwitchatDataTypes.ParameterDataListV
 			font-style: italic;
 			padding: 0 0.4em;
 			padding-left: 0.25em;
+			color: var(--color-light);
 			border-radius: var(--border-radius);
 			background-color: var(--color-primary);
 		}
