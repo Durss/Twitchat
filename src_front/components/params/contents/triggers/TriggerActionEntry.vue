@@ -19,14 +19,15 @@
 			:action="action"
 			:triggerData="triggerData"
 			@delete="$emit('delete')"
+			@toggle="$emit('toggle', $event)"
 			@addCondition="addCondition"
 		/>
 
 		<TriggerActionDeleteMessageEntry
 			v-else-if="action.type == 'delete_message'"
 			:action="action"
-			:triggerData="triggerData"
 			@delete="$emit('delete')"
+			@toggle="$emit('toggle', $event)"
 			@addCondition="addCondition"
 		/>
 
@@ -41,8 +42,8 @@
 		<TriggerActionStopExecEntry
 			v-else-if="action.type == 'trigger_stop'"
 			:action="action"
-			:triggerData="triggerData"
 			@delete="$emit('delete')"
+			@toggle="$emit('toggle', $event)"
 			@addCondition="addCondition"
 		/>
 
@@ -71,6 +72,7 @@
 					v-model="action.enabled"
 					v-if="noHeaderOptions === false && !readonly"
 					@click.stop
+					@change="$emit('toggle', $event)"
 					small
 				/>
 			</template>
@@ -1074,6 +1076,7 @@ const props = withDefaults(
 const emit = defineEmits<{
 	delete: [];
 	duplicate: [];
+	toggle: [enabled: boolean];
 }>();
 
 const storeAuth = useStoreAuth();

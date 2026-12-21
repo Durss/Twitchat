@@ -1,54 +1,49 @@
 <template>
 	<div class="triggeractionstopexecentry triggerActionLight">
-		<Icon name="dragZone" class="orderBt" data-noselect v-tooltip="$t('triggers.reorder_tt')" />
+		<Icon name="dragZone" class="orderBt" data-noselect v-tooltip="t('triggers.reorder_tt')" />
 
-		<ToggleButton class="field" v-model="action.enabled" small />
+		<ToggleButton
+			class="field"
+			v-model="props.action.enabled"
+			small
+			@change="emit('toggle', $event)"
+		/>
 
 		<Icon name="stop" />
 
-		<span class="label">{{ $t("triggers.actions.trigger_stop.info") }}</span>
+		<span class="label">{{ t("triggers.actions.trigger_stop.info") }}</span>
 
 		<div class="actions">
 			<TTButton
-				v-if="!action.conditionList"
+				v-if="!props.action.conditionList"
 				transparent
 				icon="merge"
-				@click="$emit('addCondition')"
-				v-tooltip="$t('triggers.condition.add_tt')"
+				@click="emit('addCondition')"
+				v-tooltip="t('triggers.condition.add_tt')"
 			/>
-			<TTButton class="deleteBt" alert icon="trash" @click="$emit('delete')" />
+			<TTButton class="deleteBt" alert icon="trash" @click="emit('delete')" />
 		</div>
 	</div>
 </template>
 
-<script lang="ts">
-import DurationForm from "@/components/DurationForm.vue";
+<script setup lang="ts">
+import Icon from "@/components/Icon.vue";
 import TTButton from "@/components/TTButton.vue";
-import ParamItem from "@/components/params/ParamItem.vue";
-import PlaceholderSelector from "@/components/params/PlaceholderSelector.vue";
-import type { TriggerActionTypes, TriggerData } from "@/types/TriggerActionDataTypes";
-import { Component, Prop, toNative } from "vue-facing-decorator";
-import AbstractTriggerActionEntry from "./AbstractTriggerActionEntry";
 import ToggleButton from "@/components/ToggleButton.vue";
+import type { TriggerActionStopExecData } from "@/types/TriggerActionDataTypes";
+import { useI18n } from "vue-i18n";
 
-@Component({
-	components: {
-		TTButton,
-		ParamItem,
-		ToggleButton,
-		DurationForm,
-		PlaceholderSelector,
-	},
-	emits: ["delete", "addCondition"],
-})
-class TriggerActionStopExecEntry extends AbstractTriggerActionEntry {
-	@Prop
-	declare action: TriggerActionTypes;
+const props = defineProps<{
+	action: TriggerActionStopExecData;
+}>();
 
-	@Prop
-	declare triggerData: TriggerData;
-}
-export default toNative(TriggerActionStopExecEntry);
+const emit = defineEmits<{
+	delete: [];
+	addCondition: [];
+	toggle: [enabled: boolean];
+}>();
+
+const { t } = useI18n();
 </script>
 
 <style scoped lang="less">

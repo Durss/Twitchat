@@ -246,6 +246,7 @@
 							:triggerData="triggerData"
 							@delete="deleteAction(element.id)"
 							@duplicate="duplicateAction(element, index)"
+							@toggle="(enabled: boolean) => onToggleAction(element.id, enabled)"
 						/>
 						<div class="dash"></div>
 						<button
@@ -542,6 +543,18 @@ function duplicateAction(action: TriggerActionTypes, index: number): void {
 	props.triggerData.actions.splice(index + 1, 0, clone);
 
 	highlightItemById(action.id);
+}
+
+/**
+ * Called when enabling/disabling an action.
+ * if multiple actions are selected, sync their state
+ */
+function onToggleAction(actionId: string, enabled: boolean): void {
+	if (selectedActions.value.length < 2) return;
+	if (!selectedActions.value.includes(actionId)) return;
+	for (const action of props.triggerData.actions) {
+		if (selectedActions.value.includes(action.id)) action.enabled = enabled;
+	}
 }
 
 /**
