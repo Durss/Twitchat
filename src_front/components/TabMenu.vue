@@ -2,7 +2,7 @@
 	<div class="tabmenu">
 		<div
 			v-for="(item, index) in items"
-			:class="value == item.value ? 'tabItem tabSelected' : 'tabItem'"
+			:class="{ selected: value == item.value, tabItem: true, small: props.small }"
 		>
 			<TTButton
 				class="tabButton"
@@ -10,25 +10,24 @@
 				autoHideLabel
 				v-tooltip="item.tooltip"
 				:icon="item.icon"
-				:big="big"
-				:small="small"
+				:big="props.big"
+				:small="props.small"
 				:primary="
-					(themes && themes.length > index && themes[index] == 'primary') || primary
+					(themes && themes.length > index && themes[index] == 'primary') || props.primary
 				"
 				:secondary="
-					(themes && themes.length > index && themes[index] == 'secondary') || secondary
+					(themes && themes.length > index && themes[index] == 'secondary') ||
+					props.secondary
 				"
-				:alert="(themes && themes.length > index && themes[index] == 'alert') || alert"
+				:alert="
+					(themes && themes.length > index && themes[index] == 'alert') || props.alert
+				"
 				:premium="
-					(themes && themes.length > index && themes[index] == 'premium') || premium
+					(themes && themes.length > index && themes[index] == 'premium') || props.premium
 				"
 				:selected="value == item.value"
 				>{{ item.label }}</TTButton
 			>
-
-			<Transition name="slide">
-				<div class="selectionChip" v-if="value == item.value"></div>
-			</Transition>
 		</div>
 	</div>
 </template>
@@ -133,6 +132,9 @@ onMounted(() => {
 				border-top-right-radius: 0;
 				border-bottom-right-radius: 0;
 			}
+			&::before {
+				display: none;
+			}
 		}
 
 		&:not(:last-child) {
@@ -152,26 +154,57 @@ onMounted(() => {
 				border-top-left-radius: 0;
 				border-bottom-left-radius: 0;
 			}
-		}
-		.selectionChip {
-			position: absolute;
-			background-color: var(--color-secondary-light);
-			display: block;
-			height: 3px;
-			width: calc(100% - 1.5em);
-			align-self: center;
-			z-index: 0;
-			transition: height 0.25s;
-			border-bottom-right-radius: 20px;
-			border-bottom-left-radius: 20px;
-			max-width: calc(100% - 0.5em);
-			transform: translateY(100%);
-			bottom: 0;
+			&::after {
+				display: none;
+			}
 		}
 
-		.slide-enter-from,
-		.slide-leave-to {
-			height: 0;
+		--gradient-size: 0.75em;
+
+		&::before {
+			left: 0;
+			background-image: linear-gradient(
+				-90deg,
+				var(--color-dark-fader),
+				var(--color-dark-transparent)
+			);
+		}
+		&::after {
+			right: 0;
+			background-image: linear-gradient(
+				90deg,
+				var(--color-dark-fader),
+				var(--color-dark-transparent)
+			);
+		}
+
+		&::before,
+		&::after {
+			content: "";
+			position: absolute;
+			top: 5%;
+			width: var(--gradient-size);
+			height: 90%;
+			filter: blur(2px);
+			transition: all 0.25s;
+		}
+
+		&.selected {
+			z-index: 2;
+			position: relative;
+			&::before {
+				left: calc(-1 * var(--gradient-size));
+			}
+			&::after {
+				right: calc(-1 * var(--gradient-size));
+			}
+		}
+	}
+
+	.tabItem.small {
+		&::before,
+		&::after {
+			--gradient-size: 0.25em;
 		}
 	}
 }
