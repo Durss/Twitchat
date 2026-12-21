@@ -187,7 +187,7 @@
 							premiumLocked || disabled !== false || paramData.disabled === true
 						"
 						:readonly="readonly"
-						autocomplete="new-password"
+						autocomplete="off"
 						@focus="emit('focus')"
 						@blur="
 							clampValue();
@@ -211,7 +211,7 @@
 							premiumLocked || disabled !== false || paramData.disabled === true
 						"
 						:readonly="readonly"
-						:autocomplete="paramData.type == 'password' ? 'off' : 'new-password'"
+						autocomplete="off"
 						@focus="emit('focus')"
 						@blur="
 							clampValue();
