@@ -2,33 +2,40 @@
 	<div :class="classes" ref="rootEl">
 		<Icon class="icon" :name="props.messageData.type == 'connect' ? 'checkmark' : 'offline'" />
 
-		<i18n-t
-			scope="global"
-			class="label"
-			tag="span"
-			v-if="props.messageData.type == 'connect'"
-			keypath="chat.connect.on"
-		>
-			<template #PLATFORM><strong>{{ props.messageData.platform }}</strong></template>
-			<template #ROOM><strong>{{ channelName }}</strong></template>
-		</i18n-t>
-
-		<template v-else>
+		<div class="wrapper">
 			<i18n-t
 				scope="global"
 				class="label"
-				:class="{ messageWithTime: !showReconnectBt }"
 				tag="span"
-				keypath="chat.connect.off"
+				v-if="props.messageData.type == 'connect'"
+				keypath="chat.connect.on"
 			>
 				<template #PLATFORM><strong>{{ props.messageData.platform }}</strong></template>
 				<template #ROOM><strong>{{ channelName }}</strong></template>
 			</i18n-t>
 
-			<TTButton v-if="showReconnectBt" icon="online" primary small @click="reconnectChan()">{{
-				t("global.reconnect")
-			}}</TTButton>
-		</template>
+			<template v-else>
+				<i18n-t
+					scope="global"
+					class="label"
+					:class="{ messageWithTime: !showReconnectBt }"
+					tag="span"
+					keypath="chat.connect.off"
+				>
+					<template #PLATFORM><strong>{{ props.messageData.platform }}</strong></template>
+					<template #ROOM><strong>{{ channelName }}</strong></template>
+				</i18n-t>
+
+				<TTButton
+					v-if="showReconnectBt"
+					icon="online"
+					primary
+					small
+					@click="reconnectChan()"
+					>{{ t("global.reconnect") }}</TTButton
+				>
+			</template>
+		</div>
 	</div>
 </template>
 
@@ -119,10 +126,19 @@ async function reconnectChan(): Promise<void> {
 <style scoped lang="less">
 .chatconnect {
 	font-style: italic;
+	display: flex;
+	flex-direction: row;
 
-	.label {
-		flex-basis: 100px;
-		flex-grow: 1;
+	.wrapper {
+		gap: 1em;
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		.label {
+			flex-basis: 200px;
+			flex-grow: 1;
+		}
 	}
 }
 </style>
