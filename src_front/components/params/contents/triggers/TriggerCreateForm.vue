@@ -153,8 +153,10 @@
 			<template v-for="item in subtriggerList">
 				<component
 					:is="item.subValues ? 'div' : 'button'"
-					:class="item.icon ? 'subEventBt hasIcon' : 'subEventBt'"
+					:class="{ subEventBt: true, hasIcon: !!item.icon }"
+					:disabled="item.disabled === true"
 					@click="selectSubType(item)"
+					v-tooltip="item.tooltipKey ? t(item.tooltipKey) : undefined"
 				>
 					<img
 						class="icon"
@@ -172,12 +174,13 @@
 				<template v-if="item.subValues">
 					<button
 						v-for="subItem in item.subValues"
-						:class="
-							item.icon
-								? 'subEventBt subSubEventBt hasIcon'
-								: 'subEventBt subSubEventBt'
-						"
+						:class="{
+							subEventBt: true,
+							subSubEventBt: true,
+							hasIcon: !!item.icon,
+						}"
 						@click="selectSubType(subItem, item)"
+						v-tooltip="item.tooltipKey ? t(item.tooltipKey) : undefined"
 					>
 						<img
 							class="icon"
@@ -650,11 +653,15 @@ async function selectTriggerType(e: TriggerTypeDefinition): Promise<void> {
 		} else {
 			needObsConnect.value = false;
 			const list = props.obsScenes.map((v): TriggerEntry => {
+				const disabled =
+					OBSWebsocket.instance.supportsCanvases && v.canvas?.canvasFlags.MAIN !== true;
 				return {
 					label: v.sceneName,
 					searchTerms: [v.sceneName],
 					value: v.sceneName,
 					icon: "",
+					disabled,
+					tooltipKey: disabled ? "obs.scenes_canvas_not_supported" : undefined,
 				};
 			});
 			const defaultName = t("triggers.obs.anyScene");
@@ -1058,6 +1065,8 @@ interface TriggerEntry {
 	trigger?: TriggerTypeDefinition;
 	icon: string;
 	newDate?: number;
+	disabled?: boolean;
+	tooltipKey?: string;
 }
 
 interface TriggerCategory {
@@ -1222,6 +1231,23 @@ interface TriggerCategory {
 			&.subSubEventBt {
 				margin: 0 1em;
 				justify-content: stretch;
+			}
+			&:disabled {
+				cursor: default;
+				opacity: 0.75;
+				@c1: var(--background-color-fadest);
+				@c2: transparent;
+				background-color: @c1;
+				background-image: repeating-linear-gradient(
+					-45deg,
+					@c1,
+					@c1 7px,
+					@c2 7px,
+					@c2 15px
+				);
+				&:hover {
+					background-color: @c1;
+				}
 			}
 			.icon {
 				margin-right: 0.5em;

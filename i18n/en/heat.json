@@ -50,6 +50,7 @@
 			"description": "Define custom clickable areas and detect when they're clicked from the {TRIGGER_LINK}.",
 			"trigger_link": "triggers section",
 			"target": "Active only on OBS scene",
+			"target_mainCanvasOnly": "Clicks can only be detected on scenes from the main canvas",
 			"target_always": "Any",
 			"param_show_obs": "Show OBS scene preview",
 			"param_cooldown": "Cooldown ({VALUE}s)",

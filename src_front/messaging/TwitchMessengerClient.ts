@@ -226,6 +226,7 @@ export default class TwitchMessengerClient extends EventDispatcher {
 					info: "Failed leaving channel " + channel,
 					data: error,
 				});
+				if (!this._channelList.includes(channel)) this.onChannelLeft(channel);
 			});
 		}
 		const channelId = this._channelLoginToId[channel];
@@ -1082,28 +1083,37 @@ export default class TwitchMessengerClient extends EventDispatcher {
 			}),
 		);
 
-		if (this._connectedChans[channel_id] === true && username == me.login) {
-			this._connectedChans[channel_id] = false;
+		if (username == me.login) this.onChannelLeft(channelName);
+	}
 
-			const eventData: TwitchatDataTypes.MessageDisconnectData = {
+	/**
+	 * Called when we left a channel, whether Twitch confirmed it or not.
+	 * Does nothing if already flagged as disconnected
+	 */
+	private onChannelLeft(channelName: string): void {
+		const channel_id = this.getChannelID(channelName);
+		if (this._connectedChans[channel_id] !== true) return;
+		this._connectedChans[channel_id] = false;
+
+		const me = StoreProxy.auth.twitch.user;
+		const eventData: TwitchatDataTypes.MessageDisconnectData = {
+			channel_id,
+			platform: "twitch",
+			id: Utils.getUUID(),
+			type: TwitchatDataTypes.TwitchatMessageType.DISCONNECT,
+			date: Date.now(),
+			user: me,
+		};
+		Logger.instance.log("irc", {
+			info:
+				'Disconnected user "' +
+				me.login +
+				'" from channel ' +
+				channelName +
+				" #" +
 				channel_id,
-				platform: "twitch",
-				id: Utils.getUUID(),
-				type: TwitchatDataTypes.TwitchatMessageType.DISCONNECT,
-				date: Date.now(),
-				user: me,
-			};
-			Logger.instance.log("irc", {
-				info:
-					'Disconnected user "' +
-					username +
-					'" from channel ' +
-					channelName +
-					" #" +
-					channel_id,
-			});
-			this.dispatchEvent(new MessengerClientEvent("DISCONNECTED", eventData));
-		}
+		});
+		this.dispatchEvent(new MessengerClientEvent("DISCONNECTED", eventData));
 	}
 
 	private async onCheer(

@@ -50,6 +50,7 @@
 			"description": "Définissez des zones cliquables personnalisées puis détectez lorsqu'elles sont cliquées depuis {TRIGGER_LINK}.",
 			"trigger_link": "les triggers",
 			"target": "Zones actives pour la scène OBS",
+			"target_mainCanvasOnly": "Les clicks ne peuvent être détectés que sur les scènes du canvas principal",
 			"target_always": "N'importe laquelle",
 			"param_show_obs": "Afficher capture OBS",
 			"param_cooldown": "Cooldown ({VALUE}s)",

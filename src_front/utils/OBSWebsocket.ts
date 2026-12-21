@@ -22,6 +22,8 @@ export default class OBSWebsocket extends EventDispatcher {
 	//Removing this ref from here allows for a proper tree shaking of deps
 	public heatClickTriggerType: string = "82";
 	public versionInfo: Awaited<ReturnType<typeof this.obs.call<"GetVersion">>> | null = null;
+	public canvasList: OBSCanvas[] = [];
+	public supportsCanvases: boolean = false;
 
 	private obs!: ObsWS;
 	private reconnectTimeout!: number;
@@ -35,7 +37,10 @@ export default class OBSWebsocket extends EventDispatcher {
 	private sceneCacheKeySplitter: string = "_-___-___-_";
 	//Key : "sceneName" + sceneCacheKeySplitter + "sourceName"
 	private sceneSourceCache: {
-		[key: string]: { ts: number; value: { scene: string; source: OBSSourceItem }[] };
+		[key: string]: {
+			ts: number;
+			value: { scene: string; sceneUuid?: string; source: OBSSourceItem }[];
+		};
 	} = {};
 	private sceneDisplayRectsCache: {
 		[key: string]: {
@@ -132,11 +137,17 @@ export default class OBSWebsocket extends EventDispatcher {
 			}
 			const portValue = port && port?.length > 0 && port != "0" ? ":" + port : "";
 			await this.obs.connect(protocol + ip + portValue, pass, { rpcVersion: 1 });
+			try {
+				this.versionInfo = await this.obs.call("GetVersion");
+			} catch (error) {
+				console.log(error);
+			}
+			await this.loadCanvases();
 			let wasConnected = this.connected.value;
 			this.connected.value = true;
 			if (!wasConnected) {
 				this.dispatchEvent(new TwitchatEvent("ON_OBS_WEBSOCKET_CONNECTED", undefined));
-				void this.preloadData();
+				await this.preloadData();
 			}
 		} catch (error) {
 			console.log(error);
@@ -154,7 +165,6 @@ export default class OBSWebsocket extends EventDispatcher {
 
 	public async preloadData() {
 		StoreProxy.common.updateCurrentObsScene(await this.getCurrentScene());
-		this.versionInfo = await this.socket.call("GetVersion");
 
 		// LIST ALL INPUT KINDS
 		//console.log(await this.obs.call("GetInputKindList"));
@@ -165,8 +175,11 @@ export default class OBSWebsocket extends EventDispatcher {
 		//*/
 
 		/* GET ALL SOURCES OF A SCENE
-		const itemsCall = await this.obs.call("GetSceneItemList", {sceneName:"👦 Face (FS)"});
-		const items = (itemsCall.sceneItems as unknown) as OBSSourceItem[];
+		const itemsCall = await this.obs.call("GetSceneItemList", {
+			sceneName: "Vertical Scene",
+			canvasUuid: this.canvasList[1]!.canvasUuid,
+		});
+		const items = itemsCall.sceneItems as unknown as OBSSourceItem[];
 		for (let i = 0; i < items.length; i++) {
 			const item = items[i];
 			console.log(item);
@@ -255,23 +268,45 @@ export default class OBSWebsocket extends EventDispatcher {
 	 *
 	 * @returns
 	 */
-	public async getScenes(): Promise<{
-		currentProgramSceneName: string;
-		currentPreviewSceneName: string;
-		scenes: { sceneIndex: number; sceneName: string }[];
-	}> {
-		if (!this.connected.value)
-			return { currentProgramSceneName: "", currentPreviewSceneName: "", scenes: [] };
+	public async getScenes(): Promise<
+		{ sceneIndex: number; sceneName: string; sceneUuid?: string; canvas?: OBSCanvas }[]
+	> {
+		if (!this.connected.value) return [];
 
-		const res = (await this.obs.call("GetSceneList")) as {
-			currentProgramSceneName: string;
-			currentProgramSceneUuid: string;
-			currentPreviewSceneName: string;
-			currentPreviewSceneUuid: string;
-			scenes: { sceneIndex: number; sceneName: string }[];
-		};
-		res.scenes.sort((a, b) => b.sceneIndex - a.sceneIndex);
-		return res;
+		//Canvases may have changed since last call (scene collection switched, canvas deleted, ...)
+		const canvases = await this.loadCanvases();
+		let list: Awaited<ReturnType<typeof this.getScenes>> = [];
+		if (canvases.length > 0) {
+			for (let i = 0; i < canvases.length; i++) {
+				const canvas = canvases[i]!;
+
+				const res = (await this.obs.call("GetSceneList", {
+					canvasUuid: canvas.canvasUuid,
+				})) as {
+					currentProgramSceneName: string;
+					currentProgramSceneUuid: string;
+					currentPreviewSceneName: string;
+					currentPreviewSceneUuid: string;
+					scenes: { sceneIndex: number; sceneName: string; sceneUuid?: string }[];
+				};
+				res.scenes.forEach((s) => {
+					list.push({ ...s, canvas: { ...canvas } });
+				});
+			}
+		} else {
+			const res = (await this.obs.call("GetSceneList")) as {
+				currentProgramSceneName: string;
+				currentProgramSceneUuid: string;
+				currentPreviewSceneName: string;
+				currentPreviewSceneUuid: string;
+				scenes: { sceneIndex: number; sceneName: string }[];
+			};
+			res.scenes.forEach((s) => {
+				list.push({ ...s });
+			});
+		}
+		list.sort((a, b) => b.sceneIndex - a.sceneIndex);
+		return list;
 	}
 
 	/**
@@ -312,8 +347,7 @@ export default class OBSWebsocket extends EventDispatcher {
 	 */
 	public async getSources(currentSceneOnly: boolean = false): Promise<OBSSourceItem[]> {
 		if (!this.connected.value) return [];
-		const scenesResult = await this.getScenes();
-		let sceneList: OBSSceneItemParented[] = scenesResult.scenes;
+		let sceneList: OBSSceneItemParented[] = await this.getScenes();
 		if (currentSceneOnly) {
 			const currentScene = await this.getCurrentScene();
 			sceneList = sceneList.filter((v) => v.sceneName == currentScene);
@@ -327,7 +361,10 @@ export default class OBSWebsocket extends EventDispatcher {
 			if (scenesDone[scene.sceneName] == true) continue;
 			scenesDone[scene.sceneName] = true;
 
-			const list = await this.obs.call("GetSceneItemList", { sceneName: scene.sceneName });
+			const list = await this.obs.call("GetSceneItemList", {
+				sceneName: scene.sceneName,
+				canvasUuid: scene.canvas?.canvasUuid,
+			});
 			let items = list.sceneItems as unknown as OBSSourceItem[];
 
 			//Parse all scene sources
@@ -341,6 +378,7 @@ export default class OBSWebsocket extends EventDispatcher {
 				if (source.isGroup) {
 					const res = await this.obs.call("GetGroupSceneItemList", {
 						sceneName: source.sourceName,
+						sceneUuid: source.sourceUuid,
 					});
 					const groupItems = res.sceneItems as unknown as OBSSourceItem[];
 					items = items.concat(groupItems);
@@ -349,6 +387,7 @@ export default class OBSWebsocket extends EventDispatcher {
 					sceneList.push({
 						sceneIndex: -1,
 						sceneName: source.sourceName,
+						canvas: scene.canvas,
 						parentScene: scene,
 					});
 				}
@@ -650,11 +689,13 @@ export default class OBSWebsocket extends EventDispatcher {
 	 * @param sceneName
 	 * @param sceneItemId
 	 * @param transform
+	 * @param sceneUuid necessary if the scene is not on the main canvas
 	 */
 	public async setSourceTransform(
 		sceneName: string,
 		sceneItemId: number,
 		transform: Partial<SourceTransform>,
+		sceneUuid?: string,
 	): Promise<void> {
 		if (!this.connected.value) return;
 		//Rmove props not supported by obs-websocket. like width/height.
@@ -683,6 +724,7 @@ export default class OBSWebsocket extends EventDispatcher {
 		if (Object.keys(filtered).length == 0) return;
 		await this.obs.call("SetSceneItemTransform", {
 			sceneName,
+			sceneUuid,
 			sceneItemId,
 			sceneItemTransform: transform,
 		});
@@ -869,6 +911,7 @@ export default class OBSWebsocket extends EventDispatcher {
 			for (const item of items) {
 				await this.obs.call("SetSceneItemEnabled", {
 					sceneName: item.scene,
+					sceneUuid: item.sceneUuid,
 					sceneItemId: item.source.sceneItemId,
 					sceneItemEnabled: visible,
 				});
@@ -892,10 +935,12 @@ export default class OBSWebsocket extends EventDispatcher {
 			for (const item of items) {
 				const res = await this.obs.call("GetSceneItemEnabled", {
 					sceneName: item.scene,
+					sceneUuid: item.sceneUuid,
 					sceneItemId: item.source.sceneItemId,
 				});
 				await this.obs.call("SetSceneItemEnabled", {
 					sceneName: item.scene,
+					sceneUuid: item.sceneUuid,
 					sceneItemId: item.source.sceneItemId,
 					sceneItemEnabled: !res.sceneItemEnabled,
 				});
@@ -936,23 +981,26 @@ export default class OBSWebsocket extends EventDispatcher {
 
 	/**
 	 * Get a source by its name on the current scene.
-	 * Searches recursively on sub scenes
+	 * Searches recursively on sub scenes.
+	 * If the source is not on the main canvas' current scene, it is searched on
+	 * the live scenes of the other canvases. "sceneUuid" is only defined in this case.
 	 *
 	 * @param sourceName
-	 * @param sceneName
 	 * @returns
 	 */
 	public async getSourceOnCurrentScene(
 		sourceName: string,
-	): Promise<{ scene: string; source: OBSSourceItem }[]> {
+	): Promise<{ scene: string; sceneUuid?: string; source: OBSSourceItem }[]> {
 		const scene = await this.obs.call("GetCurrentProgramScene");
 		const sceneName = scene.currentProgramSceneName;
 
 		const getSourceListOn = async (
 			target: string,
 			isGroup: boolean,
-		): Promise<{ scene: string; source: OBSSourceItem }[]> => {
-			const cacheKey = target + this.sceneCacheKeySplitter + sourceName;
+			targetUuid?: string,
+		): Promise<{ scene: string; sceneUuid?: string; source: OBSSourceItem }[]> => {
+			//Different canvases can have scenes with the same name
+			const cacheKey = (targetUuid || target) + this.sceneCacheKeySplitter + sourceName;
 			//Searching for a source in the scene tree may take quite much time depending on the number
 			//of sources and nested scenes. If the resource has already been queried, send back cached data
 			if (
@@ -962,32 +1010,40 @@ export default class OBSWebsocket extends EventDispatcher {
 				return this.sceneSourceCache[cacheKey].value;
 			}
 
-			let result: { scene: string; source: OBSSourceItem }[] = [];
+			let result: { scene: string; sceneUuid?: string; source: OBSSourceItem }[] = [];
 			let items: OBSSourceItem[] = [];
 			if (isGroup) {
 				//Search in grouped items
-				const res = await this.obs.call("GetGroupSceneItemList", { sceneName: target });
+				const res = await this.obs.call("GetGroupSceneItemList", {
+					sceneName: target,
+					sceneUuid: targetUuid,
+				});
 				items = res.sceneItems as unknown as OBSSourceItem[];
 			} else {
 				//Search in scene items
-				const res = await this.obs.call("GetSceneItemList", { sceneName: target });
+				const res = await this.obs.call("GetSceneItemList", {
+					sceneName: target,
+					sceneUuid: targetUuid,
+				});
 				items = res.sceneItems as unknown as OBSSourceItem[];
 			}
 
 			for (const item of items) {
 				if (item.sourceName == sourceName) {
-					result.push({ scene: target, source: item });
+					result.push({ scene: target, sceneUuid: targetUuid, source: item });
 				}
 			}
 
 			for (const item of items) {
+				//UUID is only necessary for things that are not on the main canvas
+				const itemUuid = targetUuid ? item.sourceUuid : undefined;
 				if (item.isGroup) {
 					//Search on sub group
-					const list = await getSourceListOn(item.sourceName, true);
+					const list = await getSourceListOn(item.sourceName, true, itemUuid);
 					if (list.length > 0) result = result.concat(list);
 				} else //Search on sub scene
 				if (item.sourceType == "OBS_SOURCE_TYPE_SCENE") {
-					const list = await getSourceListOn(item.sourceName, false);
+					const list = await getSourceListOn(item.sourceName, false, itemUuid);
 					if (list.length > 0) result = result.concat(list);
 				}
 			}
@@ -995,7 +1051,33 @@ export default class OBSWebsocket extends EventDispatcher {
 			return result;
 		};
 
-		return getSourceListOn(sceneName, false);
+		const mainItems = await getSourceListOn(sceneName, false);
+		// item found, return it
+		if (mainItems.length > 0) return mainItems;
+
+		const scenes = await this.getScenes();
+
+		// Search on live scenes of the other canvases
+		// At some point i'll have to drop all this for "scene+source" selection instead of
+		// only "source" and "magic search everywhere" as it would be much better for perfs
+		const result: Awaited<ReturnType<typeof getSourceListOn>> = [];
+		for (const s of scenes.filter((v) => v.canvas?.canvasFlags.MAIN === false)) {
+			// get if source is active
+			const state = await this.obs.call("GetSourceActive", { sourceUuid: s.sceneUuid });
+			const isLive = s.canvas!.canvasFlags.ACTIVATE ? state.videoActive : state.videoShowing;
+			if (!isLive) continue;
+			const items = await getSourceListOn(s.sceneName, false, s.sceneUuid);
+			for (const item of items) {
+				//A nested scene is live as well, avoid returning its items twice
+				const exists = result.some(
+					(v) =>
+						v.sceneUuid === item.sceneUuid &&
+						v.source.sceneItemId === item.source.sceneItemId,
+				);
+				if (!exists) result.push(item);
+			}
+		}
+		return result;
 	}
 
 	/**
@@ -1073,11 +1155,14 @@ export default class OBSWebsocket extends EventDispatcher {
 	/**
 	 * Gets the transforms of a source
 	 *
-	 * @param sourceName
+	 * @param sceneName
+	 * @param sceneItemId
+	 * @param sceneUuid necessary if the scene is not on the main canvas
 	 */
 	public async getSceneItemTransform(
 		sceneName: string,
 		sceneItemId: number,
+		sceneUuid?: string,
 	): Promise<SourceTransform> {
 		if (!this.connected.value)
 			return {
@@ -1101,7 +1186,11 @@ export default class OBSWebsocket extends EventDispatcher {
 				width: 0,
 			};
 
-		const settings = await this.obs.call("GetSceneItemTransform", { sceneName, sceneItemId });
+		const settings = await this.obs.call("GetSceneItemTransform", {
+			sceneName,
+			sceneUuid,
+			sceneItemId,
+		});
 		return settings.sceneItemTransform as unknown as SourceTransform;
 	}
 
@@ -1407,6 +1496,27 @@ export default class OBSWebsocket extends EventDispatcher {
 	/*******************
 	 * PRIVATE METHODS *
 	 *******************/
+	/**
+	 * Loads the current canvases.
+	 * OBS < 32.1 rejects the request, in which case the list is empty.
+	 *
+	 * @returns
+	 */
+	private async loadCanvases(): Promise<OBSCanvas[]> {
+		let canvases: OBSCanvas[] = [];
+		try {
+			const res = (await this.obs.call("GetCanvasList")) as unknown as {
+				canvases: OBSCanvas[];
+			};
+			canvases = res.canvases;
+		} catch (_error) {
+			//Not supported
+		}
+		this.canvasList = canvases;
+		this.supportsCanvases = canvases.length > 0;
+		return canvases;
+	}
+
 	private initialize(): void {
 		this.obs = new ObsWS();
 
@@ -1783,16 +1893,25 @@ export interface OBSSourceItem {
 	sourceType: OBSSourceType;
 	sceneItemTransform: SourceTransform;
 	sceneName?: string;
+	// From OBS 30.1 (March 2024)
+	sourceUuid?: string;
+	// From OBS 32.1 (March 2026)
+	canvas?: OBSCanvas;
 }
 
 export interface OBSSceneItem {
 	sceneIndex: number;
 	sceneName: string;
+	sceneUuid?: string;
+	// From OBS 32.1 (March 2026)
+	canvas?: OBSCanvas;
 }
 
 export interface OBSSceneItemParented {
 	sceneIndex: number;
 	sceneName: string;
+	// From OBS 32.1 (March 2026)
+	canvas?: OBSCanvas;
 	parentScene?: OBSSceneItem;
 }
 
@@ -1885,6 +2004,10 @@ export interface OBSItemPath {
 	 */
 	sceneName: string;
 	/**
+	 * ID of scene
+	 */
+	sceneUuid?: string;
+	/**
 	 * Name of the group containing the item (if any)
 	 */
 	groupName: string;
@@ -1900,6 +2023,31 @@ export interface OBSItemPath {
 		 * Source name
 		 */
 		name: string;
+	};
+}
+
+export interface OBSCanvas {
+	canvasFlags: {
+		// is main canvas?
+		MAIN: boolean;
+		// is canvas active?
+		ACTIVATE: boolean;
+		// is temp canvas not saved by OBS? (not sure what this is for)
+		EPHEMERAL: boolean;
+		// is audio mixed on output?
+		MIX_AUDIO: boolean;
+		// does canvas keep ref to it sscenes? (internal stuff to keep scenes alive)
+		SCENE_REF: boolean;
+	};
+	canvasName: string;
+	canvasUuid: string;
+	canvasVideoSettings: {
+		baseHeight: number;
+		baseWidth: number;
+		fpsDenominator: number;
+		fpsNumerator: number;
+		outputHeight: number;
+		outputWidth: number;
 	};
 }
 

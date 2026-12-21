@@ -383,7 +383,7 @@
 				"media_source": "Si vous utilisez un tag dans l'URL d'une source média, les caractères de navigation {CMD1} et {CMD2} seront supprimés pour des raisons de sécurité.",
 				"media_source_example": " : si vous configurez l'URL {PATH1}, vos viewers ne pourront pas envoyer {PATH2}",
 				"param_obsAction": "Action",
-				"param_sourceAction": "Action de source",
+				"param_sourceAction": "Action sur l'élément",
 				"param_show_filter": "Visibilité du filtre",
 				"param_obs_action_sources": "Contrôler sources & scènes",
 				"param_obs_action_startstream": "Démarrer le stream",

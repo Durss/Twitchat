@@ -126,9 +126,25 @@
 							:placeholder="t('emergency.actions.obs_scene_select')"
 							v-model="selectedOBSScene"
 							:options="param_obsScene.listValues"
+							:selectable="
+								(v: TwitchatDataTypes.ParameterDataListValue<string>) =>
+									v.disabled !== true
+							"
 							:calculate-position="$placeDropdown"
 							appendToBody
-						></vue-select>
+						>
+							<template
+								#option="option: TwitchatDataTypes.ParameterDataListValue<string>"
+							>
+								<div
+									v-tooltip="
+										option.disabled ? t('obs.scenes_canvas_not_supported') : ''
+									"
+								>
+									{{ option.label }}
+								</div>
+							</template>
+						</vue-select>
 					</div>
 
 					<div class="card-item labeled">
@@ -346,7 +362,7 @@ const param_noTrigger = ref<TwitchatDataTypes.ParameterData<boolean>>({
 	labelKey: "emergency.params.noTrigger",
 });
 const obsSources = ref<OBSSourceItem[]>([]);
-const selectedOBSSources = ref<OBSSourceItem[]>([]);
+const selectedOBSSources = ref<Pick<OBSSourceItem, "sourceName">[]>([]);
 const selectedOBSScene = ref<TwitchatDataTypes.ParameterDataListValue<string> | null>(null);
 const selectedMeldStudioScene = ref<MeldStudioSceneOption | null>(null);
 const selectedMeldStudioLayers = ref<MeldStudioLayerOption[]>([]);
@@ -501,10 +517,17 @@ async function listOBSScenes(): Promise<void> {
 	if (!OBSWebsocket.instance.connected.value) return;
 
 	const list: TwitchatDataTypes.ParameterDataListValue<string>[] = [];
-	const res = await OBSWebsocket.instance.getScenes();
-	for (let i = 0; i < res.scenes.length; i++) {
-		const scene = res.scenes[i] as { sceneIndex: number; sceneName: string };
-		list.push({ label: scene.sceneName, value: scene.sceneName });
+	let res: Awaited<ReturnType<typeof OBSWebsocket.instance.getScenes>> = [];
+	try {
+		res = await OBSWebsocket.instance.getScenes();
+	} catch (error) {
+		//
+	}
+	for (let i = 0; i < res.length; i++) {
+		const scene = res[i]!;
+		const disabled =
+			OBSWebsocket.instance.supportsCanvases && scene.canvas?.canvasFlags.MAIN === false;
+		list.push({ label: scene.sceneName, value: scene.sceneName, disabled });
 	}
 	list.sort((a, b) => {
 		if (a.label!.toLowerCase() < b.label!.toLowerCase()) return -1;
@@ -513,8 +536,10 @@ async function listOBSScenes(): Promise<void> {
 	});
 
 	param_obsScene.value.listValues = list;
-	//Prefill form from storage
-	selectedOBSScene.value = list.find((v) => v.value == storeEmergency.params.obsScene) ?? null;
+	// keep current value in case OBS failed returning available scenes
+	const selected = selectedOBSScene.value;
+	selectedOBSScene.value =
+		list.find((v) => v.value == selected?.value && !v.disabled) ?? selected;
 }
 
 /**
@@ -531,18 +556,6 @@ async function listOBSSources(): Promise<void> {
 		if (a.sourceName.toLowerCase() > b.sourceName.toLowerCase()) return 1;
 		return 0;
 	});
-
-	//Prefill form from storage
-	const list = [];
-	for (const el of obsSources.value) {
-		if (
-			(storeEmergency.params.obsSources as string[]).findIndex((v) => v === el.sourceName) >
-			-1
-		) {
-			list.push(el);
-		}
-	}
-	selectedOBSSources.value = list;
 }
 
 /**
@@ -550,16 +563,25 @@ async function listOBSSources(): Promise<void> {
  */
 function refreshMeldStudioSelection(): void {
 	const storedScene = storeEmergency.params.meldStudioScene;
+	const storedLayers = storeEmergency.params.meldStudioLayers || [];
+
+	// meld failed returning scenes, keep current params to avoid losing them
+	if (!storeMeldStudio.connected && storeMeldStudio.sceneList.length == 0) {
+		selectedMeldStudioScene.value = storedScene
+			? { value: storedScene, label: storedScene }
+			: null;
+		selectedMeldStudioLayers.value = storedLayers.map((v) => ({ id: v, label: v, parent: "" }));
+		return;
+	}
+
 	selectedMeldStudioScene.value =
 		meldStudioScenes.value.find((v) => v.value == storedScene) ?? null;
-
-	const storedLayers = storeEmergency.params.meldStudioLayers || [];
 	selectedMeldStudioLayers.value = meldStudioLayerOptions.value.filter(
 		(v) => storedLayers.indexOf(v.id) > -1,
 	);
 }
 
-onBeforeMount(async () => {
+onBeforeMount(() => {
 	const storeParams = storeEmergency.params;
 	param_enable.value.value = storeParams.enabled;
 	param_noTrigger.value.value = storeParams.noTriggers;
@@ -597,24 +619,28 @@ onBeforeMount(async () => {
 		param_autoEnableOnShieldmode.value.value = storeParams.autoEnableOnShieldmode;
 	}
 
-	await listOBSScenes();
-	await listOBSSources();
+	// prefill OBS inputs from storage
+	if (storeParams.obsScene) {
+		selectedOBSScene.value = { label: storeParams.obsScene, value: storeParams.obsScene };
+	}
+	selectedOBSSources.value = (storeParams.obsSources || []).map((v) => ({ sourceName: v }));
 	refreshMeldStudioSelection();
 
+	//Watch serialized data to only save on actual changes, not when OBS lists are loaded
 	watch(
-		() => finalData.value,
+		() => JSON.stringify(finalData.value),
 		() => {
 			storeEmergency.setEmergencyParams(finalData.value);
 		},
-		{ deep: true },
 	);
 
 	watch(
 		() => OBSWebsocket.instance.connected.value,
 		() => {
-			listOBSScenes();
-			listOBSSources();
+			void listOBSScenes();
+			void listOBSSources();
 		},
+		{ immediate: true },
 	);
 
 	watch(

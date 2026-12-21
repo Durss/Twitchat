@@ -34,6 +34,8 @@
 		"scenes_title": "Control scenes",
 		"scenes_empty": "You have no scene on OBS",
 		"scenes_col_name": "OBS Scene",
-		"scenes_col_cmd": "Chat command"
+		"scenes_col_cmd": "Chat command",
+		"scenes_canvas_not_supported": "OBS-websocket doesn't yet allow to control scenes from a canvas other than the main one.",
+		"scenes_missing": "OBS has no scene matching these commands. They may belong to another scene collection or deleted scenes."
 	}
 }

@@ -4,8 +4,9 @@
 			<div class="head">{{ t("obs.scenes") }}</div>
 			<button
 				v-for="scene in sceneList"
-				@click="listSceneItems(scene.sceneName)"
-				:class="sceneItemClasses(scene.sceneName)"
+				@click="listSceneItems(scene)"
+				:class="sceneItemClasses(scene)"
+				:disabled="isSelectableSceneItem(scene)"
 			>
 				{{ scene.sceneName }}
 			</button>
@@ -51,6 +52,8 @@ import OBSWebsocket, { type OBSItemPath, type OBSSourceItem } from "@/utils/OBSW
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+type OBSSceneItem = Awaited<ReturnType<typeof OBSWebsocket.instance.getScenes>>[number];
+
 const props = withDefaults(
 	defineProps<{
 		modelValue?: OBSItemPath;
@@ -69,7 +72,7 @@ const { t } = useI18n();
 
 const loading = ref(true);
 const sceneItems = ref<{ item: OBSSourceItem; children: OBSSourceItem[] }[]>([]);
-const sceneList = ref<{ sceneIndex: number; sceneName: string }[]>([]);
+const sceneList = ref<OBSSceneItem[]>([]);
 
 let obsEventHandler!: () => void;
 
@@ -96,21 +99,30 @@ onBeforeUnmount(() => {
 	OBSWebsocket.instance.socket.off("SceneItemListReindexed", obsEventHandler);
 });
 
-function sceneItemClasses(name: string): string[] {
+function sceneItemClasses(scene: OBSSceneItem): string[] {
 	const res: string[] = [];
-	if (props.modelValue.sceneName == name) res.push("selected");
+	if (
+		(scene.sceneUuid && props.modelValue.sceneUuid == scene.sceneUuid) ||
+		(!scene.sceneUuid && props.modelValue.sceneName == scene.sceneName)
+	)
+		res.push("selected");
 	return res;
+}
+
+function isSelectableSceneItem(scene: OBSSceneItem): boolean {
+	return OBSWebsocket.instance.supportsCanvases && scene.canvas?.canvasFlags.MAIN !== true;
 }
 
 function sourceItemClasses(item: OBSSourceItem): string[] {
 	const res: string[] = [];
-	if (item.sourceName == props.modelValue.groupName) res.push("selected");
 	if (item.sceneItemId == props.modelValue.source.id) res.push("selected");
+	else if (item.sourceName == props.modelValue.groupName) res.push("selected");
 	return res;
 }
 
-async function listSceneItems(sceneName: string, resetPath: boolean = true): Promise<void> {
-	props.modelValue.sceneName = sceneName;
+async function listSceneItems(scene: OBSSceneItem, resetPath: boolean = true): Promise<void> {
+	props.modelValue.sceneName = scene.sceneName;
+	props.modelValue.sceneUuid = scene.sceneUuid;
 	if (resetPath) {
 		props.modelValue.groupName = "";
 		props.modelValue.source.id = 0;
@@ -132,10 +144,15 @@ async function selectItem(item: OBSSourceItem): Promise<void> {
 
 function listScenes(): void {
 	OBSWebsocket.instance.getScenes().then((result) => {
-		sceneList.value = result.scenes;
+		sceneList.value = result;
 		loading.value = true;
-		if (props.modelValue.sceneName) {
-			listSceneItems(props.modelValue.sceneName, false);
+		const scene = result.find(
+			(v) =>
+				(v.sceneUuid && v.sceneUuid === props.modelValue.sceneUuid) ||
+				(!v.sceneUuid && v.sceneName === props.modelValue.sceneName),
+		);
+		if (scene) {
+			listSceneItems(scene, false);
 		}
 	});
 
@@ -185,7 +202,7 @@ function listScenes(): void {
 			transition:
 				background-color 0.2s,
 				color 0.2s;
-			&:hover {
+			&:hover:not(:disabled) {
 				background-color: var(--color-light);
 				color: var(--color-dark);
 			}
@@ -195,6 +212,19 @@ function listScenes(): void {
 				&:hover {
 					background-color: var(--color-primary-light);
 				}
+			}
+			&:disabled {
+				color: var(--color-text-fade);
+				@c1: var(--background-color-fadest);
+				@c2: transparent;
+				background-color: @c1;
+				background-image: repeating-linear-gradient(
+					-45deg,
+					@c1,
+					@c1 7px,
+					@c2 7px,
+					@c2 15px
+				);
 			}
 		}
 

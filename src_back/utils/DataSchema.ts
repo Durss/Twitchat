@@ -429,6 +429,7 @@ const UserDataSchema = {
 							sceneIndex: { type: "integer" },
 							sceneName: { type: "string", maxLength: 100 },
 							sceneUuid: { type: "string", maxLength: 100 },
+							canvasUuid: { type: "string", maxLength: 100 },
 						},
 					},
 					command: { type: "string", maxLength: 100 },
@@ -2590,6 +2591,7 @@ const UserDataSchema = {
 						properties: {
 							groupName: { type: "string", maxLength: 500 },
 							sceneName: { type: "string", maxLength: 500 },
+							sceneUuid: { type: "string", maxLength: 100 },
 							source: {
 								type: "object",
 								additionalProperties: false,

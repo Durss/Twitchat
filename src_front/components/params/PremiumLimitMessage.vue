@@ -5,10 +5,10 @@
 		:class="{ premium: !isPremium, secondary: isPremium }"
 	>
 		<template v-if="isPremium">
-			<span>{{ t(premiumLabel, { MAX: max, MAX_PREMIUM: maxPremium }) }}</span>
+			<span class="label">{{ t(premiumLabel, { MAX: max, MAX_PREMIUM: maxPremium }) }}</span>
 		</template>
 		<template v-else>
-			<span>{{ t(label, { MAX: max, MAX_PREMIUM: maxPremium }) }}</span>
+			<span class="label">{{ t(label, { MAX: max, MAX_PREMIUM: maxPremium }) }}</span>
 			<TTButton icon="premium" premium light @click="openPremium()">{{
 				t("premium.become_premiumBt")
 			}}</TTButton>
@@ -65,6 +65,9 @@ watch(
 		display: flex;
 		margin: auto;
 		margin-top: 0.5em;
+	}
+	.label {
+		white-space: pre-line;
 	}
 }
 </style>

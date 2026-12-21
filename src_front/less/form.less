@@ -59,8 +59,8 @@ select,
 	}
 
 	optgroup {
-		color: var(--color-text);
-		background-color: #008667;
+		color: var(--color-light);
+		background-color: var(--color-primary);
 	}
 
 	&:disabled {
@@ -207,6 +207,9 @@ button {
 		background-color: var(--background-color-secondary);
 		.vs__dropdown-option {
 			color: var(--color-light);
+			&.vs__dropdown-option--disabled {
+				color: var(--color-text-fade);
+			}
 		}
 	}
 
@@ -215,6 +218,20 @@ button {
 
 		&.vs__dropdown-option--disabled {
 			background-color: transparent;
+			color: var(--color-text-fade);
+
+			&:not(:has(> .category)) {
+				@c1: var(--background-color-fadest);
+				@c2: transparent;
+				background-color: @c1;
+				background-image: repeating-linear-gradient(
+					-45deg,
+					@c1,
+					@c1 7px,
+					@c2 7px,
+					@c2 15px
+				);
+			}
 		}
 		&.vs__dropdown-option--selected {
 			background-color: var(--color-secondary-fade);
@@ -234,6 +251,7 @@ button {
 		//Group header (see SearchableSelect)
 		&:has(> .category) {
 			cursor: default;
+			color: var(--color-light);
 			background-color: var(--color-primary);
 		}
 		& > .category {

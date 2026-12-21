@@ -641,6 +641,8 @@ export namespace TwitchatDataTypes {
 		scene: {
 			sceneIndex: number;
 			sceneName: string;
+			sceneUuid?: string;
+			canvasUuid?: string;
 		};
 		/**
 		 * Command to use to switch to that OBS scene
@@ -970,6 +972,10 @@ export namespace TwitchatDataTypes {
 		 * Secondary text displayed small and faded after the label.
 		 */
 		secondaryLabel?: string;
+		/**
+		 * Optional tooltip shown on hover (only works with vue-select)
+		 */
+		tooltip?: string;
 	}
 
 	/**

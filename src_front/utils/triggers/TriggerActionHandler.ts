@@ -3470,6 +3470,7 @@ export default class TriggerActionHandler {
 														await OBSWebSocket.instance.getSceneItemTransform(
 															item.scene,
 															item.source.sceneItemId,
+															item.sceneUuid,
 														);
 													type ReducedType = Partial<
 														Pick<
@@ -3706,6 +3707,7 @@ export default class TriggerActionHandler {
 																		"SetSceneItemTransform",
 																	requestData: {
 																		sceneName: item.scene,
+																		sceneUuid: item.sceneUuid,
 																		sceneItemId:
 																			item.source.sceneItemId,
 																		sceneItemTransform:
@@ -3735,6 +3737,7 @@ export default class TriggerActionHandler {
 															item.scene,
 															item.source.sceneItemId,
 															result,
+															item.sceneUuid,
 														);
 													}
 												}

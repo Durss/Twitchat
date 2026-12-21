@@ -628,7 +628,7 @@ onUnmounted(() => {
 
 			.editIcon {
 				height: 0.7em;
-				margin-left: -1em;
+				margin-left: -0.75em;
 				pointer-events: none;
 				flex-shrink: 0;
 			}

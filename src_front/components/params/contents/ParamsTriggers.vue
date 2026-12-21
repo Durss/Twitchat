@@ -189,7 +189,6 @@
 import TTButton from "@/components/TTButton.vue";
 import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth";
 import { storeChat as useStoreChat } from "@/store/chat/storeChat";
-import { storeCommon as useStoreCommon } from "@/store/common/storeCommon";
 import { storeCounters as useStoreCounters } from "@/store/counters/storeCounters";
 import { storeDebug as useStoreDebug } from "@/store/debug/storeDebug";
 import { storeExtension as useStoreExtension } from "@/store/extension/storeExtension";
@@ -206,12 +205,15 @@ import {
 	type TriggerData,
 	type TriggerTypeDefinition,
 } from "@/types/TriggerActionDataTypes";
+import { TriggerTypes, type TriggerTypesValue } from "@/types/TriggerTypes.js";
 import { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import type { TwitchDataTypes } from "@/types/twitch/TwitchDataTypes";
+import Config from "@/utils/Config";
 import type { OBSInputItem, OBSSceneItem, OBSSourceItem } from "@/utils/OBSWebsocket";
 import OBSWebsocket from "@/utils/OBSWebsocket";
 import SchedulerHelper from "@/utils/SchedulerHelper";
 import Utils from "@/utils/Utils";
+import { toast } from "@/utils/toast/toast.js";
 import TriggerActionHandler from "@/utils/triggers/TriggerActionHandler";
 import { TwitchScopes } from "@/utils/twitch/TwitchScopes";
 import TwitchUtils from "@/utils/twitch/TwitchUtils";
@@ -220,13 +222,10 @@ import { useI18n } from "vue-i18n";
 import TriggerActionList from "./triggers/TriggerActionList.vue";
 import TriggerCreateForm from "./triggers/TriggerCreateForm.vue";
 import TriggerList from "./triggers/TriggerList.vue";
-import Config from "@/utils/Config";
-import { TriggerTypes, type TriggerTypesValue } from "@/types/TriggerTypes.js";
 
 const { t } = useI18n();
 const storeAuth = useStoreAuth();
 const storeChat = useStoreChat();
-const storeCommon = useStoreCommon();
 const storeCounters = useStoreCounters();
 const storeDebug = useStoreDebug();
 const storeMain = useStoreMain();
@@ -522,7 +521,7 @@ async function listOBSSources(): Promise<void> {
 		inputs = await OBSWebsocket.instance.getInputs();
 	} catch (error) {
 		obsSources.value = [];
-		storeCommon.alert(t("error.obs_sources_loading"));
+		toast(t("error.obs_sources_loading"), { type: "error" });
 		loadingOBSElements.value = false;
 		return;
 	}
@@ -550,10 +549,10 @@ async function listOBSSources(): Promise<void> {
 async function listOBSScenes(): Promise<void> {
 	let scenes: OBSSceneItem[] = [];
 	try {
-		scenes = (await OBSWebsocket.instance.getScenes()).scenes;
+		scenes = await OBSWebsocket.instance.getScenes();
 	} catch (error) {
 		obsScenes.value = [];
-		storeCommon.alert(t("error.obs_scenes_loading"));
+		toast(t("error.obs_scenes_loading"), { type: "error" });
 		return;
 	}
 
@@ -748,10 +747,9 @@ function testTrigger(trigger: TriggerData): void {
 						if (typeToState[trigger.type]) {
 							m.state = typeToState[trigger.type]!;
 						} else {
-							storeCommon.alert(
-								'Trigger type "' +
-									trigger.type +
-									'" is missing associated state on ParamsTriggers.vue',
+							toast(
+								`Trigger type "${trigger.type}" is missing associated state on ParamsTriggers.vue`,
+								{ type: "error" },
 							);
 						}
 					} else //Counter update simulation

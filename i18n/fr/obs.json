@@ -34,6 +34,8 @@
 		"scenes_title": "Contrôle des scènes",
 		"scenes_empty": "Aucune scène trouvée",
 		"scenes_col_name": "Scène OBS",
-		"scenes_col_cmd": "Commande de tchat"
+		"scenes_col_cmd": "Commande de tchat",
+		"scenes_canvas_not_supported": "OBS-websocket ne permet pas encore de contrôler une scène d'un canvas autre que le principal.",
+		"scenes_missing": "Aucune scène OBS ne correspond à ces commandes. Elles viennent peut-être d'une autre collection de scènes ou de scènes supprimées."
 	}
 }

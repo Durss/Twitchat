@@ -383,7 +383,7 @@
 				"media_source": "If using a placeholder on the Media file path, folder navigation chars like {CMD1} and {CMD2} will be removed for security reasons.",
 				"media_source_example": ": if setting this as the path {PATH1}, users won't be able to send {PATH2}",
 				"param_obsAction": "Action",
-				"param_sourceAction": "Action on source",
+				"param_sourceAction": "Action on element",
 				"param_show_filter": "Filter visibility",
 				"param_obs_action_sources": "Control sources & scenes",
 				"param_obs_action_startstream": "Start stream",

@@ -17,7 +17,11 @@
 	>
 		<template #option="option: ListOption">
 			<div v-if="option.isGroup" class="category">{{ option.label }}</div>
-			<div v-else :class="{ subItem: option.parentGroup != undefined }">
+			<div
+				v-else
+				:class="{ subItem: option.parentGroup != undefined }"
+				v-tooltip="option.tooltip"
+			>
 				<span class="text">{{ option.label }}</span>
 				<span class="labelSmall" v-if="option.secondaryLabel">{{
 					option.secondaryLabel
@@ -68,12 +72,10 @@ const flatOptions = computed((): ListOption[] => {
 		v: TwitchatDataTypes.ParameterDataListValue<unknown>,
 		parentGroup?: ListOption,
 	): ListOption => ({
+		...v,
 		//Options can't be keyed by value, a value can be anything
 		key: String(res.length),
 		label: v.label ?? (v.labelKey ? t(v.labelKey) : String(v.value)),
-		value: v.value,
-		secondaryLabel: v.secondaryLabel,
-		disabled: v.disabled,
 		parentGroup,
 	});
 
@@ -93,7 +95,7 @@ const flatOptions = computed((): ListOption[] => {
  * Currently selected option
  */
 const selectedOption = computed((): ListOption | null => {
-	if (model.value === undefined || model.value === null || model.value === "") return null;
+	if (model.value === undefined || model.value === null) return null;
 	const option = flatOptions.value.find((v) => v.isGroup !== true && v.value === model.value);
 	if (option) return option;
 	//Value not in the list anymore, display it as is

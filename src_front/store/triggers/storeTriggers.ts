@@ -564,7 +564,13 @@ export const storeTriggers = defineStore("triggers", {
 			//Search for any trigger linked to the renamed scene and any
 			//trigger action controling that scene and rename it
 			for (const t of this.triggerList) {
-				if (t.obsScene === oldName) t.obsInput = newName;
+				if (t.obsScene === oldName) t.obsScene = newName;
+				if (t.obsSource === oldName) t.obsSource = newName;
+				for (const a of t.actions) {
+					if (a.type == "obs") {
+						if (a.sourceName == oldName) a.sourceName = newName;
+					}
+				}
 			}
 			this.saveTriggers();
 		},

@@ -68,26 +68,13 @@
 				>{{ $t("overlay.heatDistort.add_overlay") }}</TTButton
 			>
 
-			<TTButton
-				class="item center"
-				icon="add"
-				premium
-				@click="expandPremiumInfo = true"
-				v-else-if="!expandPremiumInfo && !isPremium"
-				>{{ $t("overlay.heatDistort.add_overlay") }}</TTButton
-			>
-
-			<div class="card-item maximumReached" v-else>
-				<p class="label">
-					<Icon name="alert" />
-					<i18n-t scope="global" keypath="overlay.heatDistort.max_reached">
-						<template #COUNT>{{ premiumCount }}</template>
-					</i18n-t>
-				</p>
-				<TTButton icon="premium" premium v-if="!isPremium" @click="becomePremium()">{{
-					$t("premium.become_premiumBt")
-				}}</TTButton>
-			</div>
+			<PremiumLimitMessage
+				v-else
+				label="overlay.heatDistort.max_reached"
+				premiumLabel="overlay.heatDistort.max_reached_premium"
+				:max="Config.instance.MAX_DISTORTION_OVERLAYS"
+				:maxPremium="Config.instance.MAX_DISTORTION_OVERLAYS_PREMIUM"
+			/>
 
 			<div class="card-item item footer">
 				<Icon name="alert" />
@@ -120,22 +107,14 @@ import Config from "@/utils/Config";
 import OBSWebsocket from "@/utils/OBSWebsocket";
 import Utils from "@/utils/Utils";
 import { gsap } from "gsap/gsap-core";
-import {
-	computed,
-	nextTick,
-	onBeforeMount,
-	ref,
-	useTemplateRef,
-	watch,
-	type ComponentPublicInstance,
-} from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
+import PremiumLimitMessage from "../../PremiumLimitMessage.vue";
 import HeatDistortParams from "./heat/HeatDistortParams.vue";
 
 const storeAuth = useStoreAuth();
 const storeHeat = useStoreHeat();
 const storeParams = useStoreParams();
 
-const expandPremiumInfo = ref<boolean>(false);
 const shaderstasticError = ref<boolean>(false);
 const error = useTemplateRef<HTMLDivElement>("error");
 const distortionRefs: Record<string, ComponentPublicInstance> = {};
@@ -147,16 +126,7 @@ const maxEntries = computed(() =>
 		? Config.instance.MAX_DISTORTION_OVERLAYS_PREMIUM
 		: Config.instance.MAX_DISTORTION_OVERLAYS,
 );
-const premiumCount = computed(() => Config.instance.MAX_DISTORTION_OVERLAYS_PREMIUM);
 const distortionList = computed(() => storeHeat.distortionList);
-
-onBeforeMount(() => {
-	watch(
-		() => distortionList.value,
-		() => storeHeat.saveDistorsions(),
-		{ deep: true },
-	);
-});
 
 function openTwitchatCompanion(): void {
 	storeParams.openParamsPage(
@@ -206,10 +176,6 @@ function addDistortion(): void {
 			clearProps: "all",
 		});
 	});
-}
-
-function becomePremium(): void {
-	storeParams.openParamsPage(TwitchatDataTypes.ParameterPages.PREMIUM);
 }
 
 /**
@@ -276,27 +242,16 @@ async function distortionCreated(
 function deleteDistorsion(data: TwitchatDataTypes.HeatDistortionData): void {
 	storeHeat.deleteDistorsion(data);
 }
+
+watch(
+	() => distortionList.value,
+	() => storeHeat.saveDistorsions(),
+	{ deep: true },
+);
 </script>
 
 <style scoped lang="less">
 .overlayparamsheatdistort {
-	.maximumReached {
-		gap: 0.5em;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		background-color: var(--color-premium-fader);
-		.icon {
-			height: 1em;
-			margin-right: 0.5em;
-		}
-		.label {
-			text-align: center;
-			white-space: pre-line;
-			line-height: 1.25em;
-		}
-	}
-
 	&.alert {
 		align-items: center;
 	}

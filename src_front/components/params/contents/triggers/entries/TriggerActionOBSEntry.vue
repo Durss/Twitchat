@@ -415,6 +415,7 @@ const param_source_conf = ref<
 	icon: "list",
 	children: [],
 	labelKey: "triggers.actions.obs.param_source",
+	searchable: true,
 });
 const param_audio_source_conf = ref<
 	TwitchatDataTypes.ParameterData<string, string, string, any, unknown, SourceItem>
@@ -953,6 +954,11 @@ async function prefillForm(cleanData: boolean = true): Promise<void> {
 			value: "scene_" + v.sceneName,
 			type: "scene",
 			name: v.sceneName,
+			disabled: OBSWebSocket.instance.supportsCanvases && v.canvas?.canvasFlags.MAIN !== true,
+			tooltip:
+				OBSWebSocket.instance.supportsCanvases && v.canvas?.canvasFlags.MAIN !== true
+					? t("obs.scenes_canvas_not_supported")
+					: undefined,
 		})),
 	];
 	list.push({

@@ -100,11 +100,12 @@ const params_showOBS = ref<TwitchatDataTypes.ParameterData<boolean>>({
 	value: true,
 	labelKey: "heat.areas.param_show_obs",
 });
-const params_target = ref<TwitchatDataTypes.ParameterData<string>>({
+const params_target = ref<TwitchatDataTypes.ParameterData<string, string>>({
 	type: "list",
 	icon: "obs",
 	value: "",
 	labelKey: "heat.areas.target",
+	searchable: true,
 });
 
 async function populateOBSScenes(): Promise<void> {
@@ -112,8 +113,19 @@ async function populateOBSScenes(): Promise<void> {
 
 	if (OBSWebsocket.instance.connected.value) {
 		const scenes = await OBSWebsocket.instance.getScenes();
-		scenes.scenes.forEach((v) => {
-			params_target.value.listValues!.push({ value: v.sceneName, label: v.sceneName });
+		scenes.forEach((v) => {
+			const disabled =
+				OBSWebsocket.instance.supportsCanvases && v.canvas?.canvasFlags.MAIN !== true;
+			params_target.value.listValues!.push({
+				value: v.sceneName,
+				label: v.sceneName,
+				secondaryLabel:
+					OBSWebsocket.instance.canvasList.length > 1 && v.canvas?.canvasName
+						? `(${v.canvas?.canvasName})`
+						: undefined,
+				disabled,
+				tooltip: disabled ? t("heat.areas.target_mainCanvasOnly") : undefined,
+			});
 		});
 	} else {
 		params_target.value.listValues!.push({
@@ -121,7 +133,11 @@ async function populateOBSScenes(): Promise<void> {
 			labelKey: "heat.areas.connect_obs",
 		});
 	}
-	params_target.value.value = props.data.activeOBSScene;
+	if (props.data.activeOBSScene) {
+		params_target.value.value = props.data.activeOBSScene;
+	} else {
+		params_target.value.value = params_target.value.listValues[0]!.value;
+	}
 }
 
 function onSelectOBSScene(): void {

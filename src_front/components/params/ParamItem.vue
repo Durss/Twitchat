@@ -7,6 +7,7 @@
 		@mouseleave="emit('mouseleave', $event, paramData)"
 		@focusin="onChatPreviewFocusIn()"
 		@click="clickItem($event)"
+		v-tooltip="tooltip"
 	>
 		<div class="content" :inert="premiumLocked">
 			<slot name="start"></slot>
@@ -14,12 +15,7 @@
 			<img :src="paramData.iconURL" v-if="paramData.iconURL" class="paramIcon" />
 
 			<div v-if="paramData.type == 'custom'" class="holder custom">
-				<label
-					:for="'custom' + key"
-					v-if="label"
-					v-html="label"
-					v-tooltip="{ content: tooltip }"
-				></label>
+				<label :for="'custom' + key" v-if="label" v-html="label"></label>
 				<div><slot name="custom" :id="'custom' + key"></slot></div>
 			</div>
 
@@ -36,12 +32,7 @@
 					}"
 				/>
 
-				<label
-					:for="'toggle' + key"
-					v-if="label"
-					v-html="label"
-					v-tooltip="{ content: tooltip }"
-				></label>
+				<label :for="'toggle' + key" v-if="label" v-html="label"></label>
 
 				<Icon class="loader" name="loader" v-if="loading" />
 
@@ -75,12 +66,7 @@
 					}"
 				/>
 
-				<label
-					:for="paramData.type + key"
-					v-if="label"
-					v-html="label"
-					v-tooltip="tooltip"
-				></label>
+				<label :for="paramData.type + key" v-if="label" v-html="label"></label>
 
 				<Icon class="loader" name="loader" v-if="loading" />
 
@@ -139,7 +125,7 @@
 					}"
 				/>
 
-				<label :for="'text' + key" v-if="label" v-html="label" v-tooltip="tooltip"></label>
+				<label :for="'text' + key" v-if="label" v-html="label" />
 				<div class="inputHolder" :class="{ privateField: paramData.isPrivate }">
 					<Icon
 						v-if="paramData.isPrivate"
@@ -246,7 +232,7 @@
 					}"
 				/>
 
-				<label :id="'label' + key" v-if="label" v-html="label" v-tooltip="tooltip"></label>
+				<label :id="'label' + key" v-if="label" v-html="label" />
 
 				<Icon class="loader" name="loader" v-if="loading" />
 
@@ -293,7 +279,7 @@
 					}"
 				/>
 
-				<label :for="'text' + key" v-if="label" v-html="label" v-tooltip="tooltip"></label>
+				<label :for="'text' + key" v-if="label" v-html="label" />
 				<Icon class="loader" name="loader" v-if="loading" />
 				<div
 					v-else
@@ -333,7 +319,7 @@
 					}"
 				/>
 
-				<label :for="'slider' + key" v-html="label" v-tooltip="tooltip"></label>
+				<label :for="'slider' + key" v-html="label" />
 
 				<Icon class="loader" name="loader" v-if="loading" />
 				<Slider
@@ -377,7 +363,7 @@
 					}"
 				/>
 
-				<label :for="'list' + key" v-html="label" v-tooltip="tooltip"></label>
+				<label :for="'list' + key" v-html="label" />
 
 				<Icon class="loader" name="loader" v-if="loading" />
 				<select
@@ -429,7 +415,7 @@
 					}"
 				/>
 
-				<label :for="'searchablelist' + key" v-html="label" v-tooltip="tooltip"></label>
+				<label :for="'searchablelist' + key" v-html="label" />
 
 				<Icon class="loader" name="loader" v-if="loading" />
 				<SearchableSelect
@@ -458,7 +444,7 @@
 					}"
 				/>
 
-				<label :for="'editablelist' + key" v-html="label" v-tooltip="tooltip"></label>
+				<label :for="'editablelist' + key" v-html="label" />
 
 				<Icon class="loader" name="loader" v-if="loading" />
 				<vue-select
@@ -517,7 +503,7 @@
 					}"
 				/>
 
-				<label :for="'imagelist' + key" v-html="label" v-tooltip="tooltip"></label>
+				<label :for="'imagelist' + key" v-html="label" />
 
 				<Icon class="loader" name="loader" v-if="loading" />
 				<vue-select
@@ -576,7 +562,7 @@
 					}"
 				/>
 
-				<label :for="'editablelist' + key" v-html="label" v-tooltip="tooltip"></label>
+				<label :for="'editablelist' + key" v-html="label" />
 
 				<div class="listField">
 					<Icon class="loader" name="loader" v-if="loading" />
@@ -625,12 +611,7 @@
 					}"
 				/>
 
-				<label
-					:for="'browse' + key"
-					v-if="label"
-					v-tooltip="tooltip"
-					v-html="label"
-				></label>
+				<label :for="'browse' + key" v-if="label" v-html="label" />
 
 				<Icon class="loader" name="loader" v-if="loading" />
 				<input
@@ -659,7 +640,7 @@
 			</div>
 
 			<div v-if="paramData.type == 'placeholder'" class="holder placeholder">
-				<label :for="'text' + key" v-if="label" v-html="label" v-tooltip="tooltip"></label>
+				<label :for="'text' + key" v-if="label" v-html="label" />
 				<div class="inputHolder input-field">
 					<Icon class="loader" name="loader" v-if="loading" />
 					<PlaceholderField
@@ -1994,6 +1975,7 @@ watch(
 		:deep(.smallText) {
 			font-size: 0.75em;
 			font-style: italic;
+			opacity: 0.5;
 		}
 		.slider {
 			flex-grow: 1;
