@@ -1,4 +1,5 @@
 import { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
+import { toast } from "@/utils/toast/toast";
 import * as Sentry from "@sentry/vue";
 import { toRaw } from "vue";
 import StoreProxy from "./StoreProxy";
@@ -31,6 +32,8 @@ export default class Database {
 	private _updateMaxDelay: number = 5000;
 	private _pendingUpdates: Map<string, PendingMessageUpdate> = new Map();
 	private _unloadHandlerSet: boolean = false;
+	private _reconnectAttempts: number = 0;
+	private _maxReconnectAttempts: number = 5;
 
 	constructor() {}
 
@@ -48,7 +51,7 @@ export default class Database {
 	 * PUBLIC METHODS *
 	 ******************/
 	public async connect(): Promise<void> {
-		if (this._db) return Promise.resolve();
+		if (this._db && this._ready) return Promise.resolve();
 
 		// Force save on page unload
 		if (!this._unloadHandlerSet) {
@@ -74,18 +77,8 @@ export default class Database {
 					return;
 				}
 				this._db = (event.target as any)?.result;
-				this._db.onclose = (e) => {
-					this._ready = false;
-					console.log("[DB] close event", e);
-				};
-				this._db.onabort = (e) => {
-					this._ready = false;
-					console.log("[DB] abort event", e);
-				};
-				this._db.onerror = (e) => {
-					this._ready = false;
-					console.log("[DB] error event", e);
-				};
+				this.bindConnectionHandlers(this._db);
+				this._ready = true;
 				if (this._versionUpgraded) {
 					// await this.clearMessages();
 					// await this.clearGroqHistory();
@@ -124,18 +117,7 @@ export default class Database {
 			this._dbConnection.onupgradeneeded = (event) => {
 				this._ready = false;
 				this._db = (event.target as any)?.result;
-				this._db.onclose = (e) => {
-					this._ready = false;
-					console.log("[DB] close event", e);
-				};
-				this._db.onabort = (e) => {
-					this._ready = false;
-					console.log("[DB] abort event", e);
-				};
-				this._db.onerror = (e) => {
-					this._ready = false;
-					console.log("[DB] error event", e);
-				};
+				this.bindConnectionHandlers(this._db);
 				this.createMessageTable();
 				this.createGroqTable();
 				this.createEmojiShortcodesTable();
@@ -225,10 +207,8 @@ export default class Database {
 				}, 5000);
 			}
 
-			const query = this._db
-				.transaction(Database.MESSAGES_TABLE, "readwrite")
-				.objectStore(Database.MESSAGES_TABLE)
-				.add(data);
+			const transaction = this._db.transaction(Database.MESSAGES_TABLE, "readwrite");
+			const query = transaction.objectStore(Database.MESSAGES_TABLE).add(data);
 			query.addEventListener("success", (event) => {
 				clearTimeout(this._cleanTimeout);
 				this._cleanTimeout = window.setTimeout(() => {
@@ -239,18 +219,27 @@ export default class Database {
 				resolve();
 			});
 			query.addEventListener("error", (event) => {
+				// we may get this if trying to save a message with an already existing ID
+				// This can happen if user has twitchat in 2 tabs, both writting to DB
+				if (query.error?.name == "ConstraintError") {
+					// stop there, ignore the error
+					event.preventDefault();
+					event.stopPropagation();
+					resolve();
+					return;
+				}
 				console.error("Add message error");
 				console.log(message);
 				console.error(event);
 				reject("[Database] Add message error");
 			});
-			query.addEventListener("onabort", (event) => {
-				const error = (event.target as IDBRequest).error;
-				if (error && error.name == "QuotaExceededError" && !this._quotaWarned) {
+			transaction.addEventListener("abort", () => {
+				if (transaction.error?.name == "QuotaExceededError" && !this._quotaWarned) {
 					this._quotaWarned = true;
-					StoreProxy.common.alert(
-						"[IndexedDB] Storage quota reached, cannot save new message in history",
-					);
+					toast("[IndexedDB] Storage quota reached, cannot save new message in history", {
+						type: "error",
+						autoClose: false,
+					});
 					this.limitMessageCount();
 				}
 				resolve();
@@ -423,10 +412,8 @@ export default class Database {
 		data = toRaw(data);
 
 		return new Promise((resolve, reject) => {
-			const query = this._db
-				.transaction(Database.GROQ_HISTORY_TABLE, "readwrite")
-				.objectStore(Database.GROQ_HISTORY_TABLE)
-				.add(data);
+			const transaction = this._db.transaction(Database.GROQ_HISTORY_TABLE, "readwrite");
+			const query = transaction.objectStore(Database.GROQ_HISTORY_TABLE).add(data);
 			query.addEventListener("success", (event) => {
 				clearTimeout(this._cleanTimeout);
 				this._cleanTimeout = window.setTimeout(() => {
@@ -441,13 +428,13 @@ export default class Database {
 				console.error(event);
 				reject("[Database] Add groq history error");
 			});
-			query.addEventListener("onabort", (event) => {
-				const error = (event.target as IDBRequest).error;
-				if (error && error.name == "QuotaExceededError" && !this._quotaWarned) {
+			transaction.addEventListener("abort", () => {
+				if (transaction.error?.name == "QuotaExceededError" && !this._quotaWarned) {
 					this._quotaWarned = true;
-					StoreProxy.common.alert(
-						"[IndexedDB] Storage quota reached, cannot save Groq answer to history",
-					);
+					toast("[IndexedDB] Storage quota reached, cannot save Groq answer to history", {
+						type: "error",
+						autoClose: false,
+					});
 					this.limitGroqCount();
 				}
 				resolve();
@@ -655,6 +642,34 @@ export default class Database {
 	/*******************
 	 * PRIVATE METHODS *
 	 *******************/
+	/**
+	 * Listen for connection events
+	 */
+	private bindConnectionHandlers(db: IDBDatabase): void {
+		db.onerror = (e) => {
+			const target = e.target as IDBRequest | IDBTransaction | null;
+			console.log("[DB] error event", target?.error, e);
+		};
+		db.onabort = (e) => {
+			const target = e.target as IDBTransaction | null;
+			console.log("[DB] abort event", target?.error, e);
+		};
+		db.onclose = (e) => {
+			console.log("[DB] close event", e);
+			if (db !== this._db) return;
+			this._ready = false;
+			if (this._reconnectAttempts >= this._maxReconnectAttempts) return;
+			this._reconnectAttempts++;
+			window.setTimeout(() => void this.connect(), this._reconnectAttempts * 1000);
+		};
+		// might be called if another tab updated the DB
+		db.onversionchange = (e) => {
+			console.log("[DB] DB upgrade requested by another tab, closing connection", e);
+			this._ready = false;
+			db.close();
+		};
+	}
+
 	private limitMessageCount(): void {
 		this._db
 			.transaction(Database.MESSAGES_TABLE, "readwrite")
