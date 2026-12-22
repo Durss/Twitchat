@@ -9223,7 +9223,7 @@ export default class TriggerActionHandler {
 						state +
 						"). Stop waiting for it.",
 				);
-			}, 2_000);
+			}, 1_000);
 		});
 	}
 

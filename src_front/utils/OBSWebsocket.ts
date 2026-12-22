@@ -1,3 +1,4 @@
+import type { TwitchatEventMap } from "@/events/TwitchatEvent";
 import StoreProxy from "@/store/StoreProxy";
 import { OBSWebSocket as ObsWS } from "obs-websocket-js";
 import type { JsonArray, JsonObject, JsonValue } from "type-fest";
@@ -5,7 +6,6 @@ import { ref } from "vue";
 import { EventDispatcher } from "../events/EventDispatcher";
 import TwitchatEvent from "../events/TwitchatEvent";
 import Logger from "./Logger";
-import type { TwitchatEventMap } from "@/events/TwitchatEvent";
 import Utils from "./Utils";
 
 /**
@@ -186,29 +186,39 @@ export default class OBSWebsocket extends EventDispatcher {
 		}
 		//*/
 
-		// const res = await this.getSourceOnCurrentScene("TTImage");
-		// console.log(res);
+		/* Reproduce race condition bug with media source restart on show
+		const res = await this.getSourceOnCurrentScene("Restart test");
+		console.log(res);
 
-		// const loop = async ()=>{
-		// 	// loop();
-		// 	const frames:RequestBatchRequest[] = [];
-		// 	frames.push({
-		// 		requestType:"SetSceneItemEnabled",
-		// 		requestData: {sceneName:"Scene 2", sceneItemId:37, sceneItemEnabled:false}
-		// 	});
-		// 	frames.push({
-		// 		requestType:"Sleep",
-		// 		requestData:{sleepFrames:2},
-		// 	})
-		// 	frames.push({
-		// 		requestType:"SetSceneItemEnabled",
-		// 		requestData: {sceneName:"Scene 2", sceneItemId:37, sceneItemEnabled:true}
-		// 	});
+		this.obs.on("MediaInputPlaybackEnded", async (e) => {
+			console.log("media complete", e.inputName);
+			if (e.inputName == "Restart test") void loop();
+		});
+		const loop = async () => {
+			console.log("Loop !");
+			const frames: RequestBatchRequest[] = [];
+			frames.push({
+				requestType: "SetSceneItemEnabled",
+				requestData: { sceneName: "Media tests", sceneItemId: 8, sceneItemEnabled: false },
+			});
+			frames.push({
+				requestType: "Sleep",
+				requestData: { sleepFrames: 2 },
+			});
+			frames.push({
+				requestType: "SetSceneItemEnabled",
+				requestData: { sceneName: "Media tests", sceneItemId: 8, sceneItemEnabled: true },
+			});
 
-		// 	await this.socket.callBatch(frames, {executionType:RequestBatchExecutionType.SerialFrame, haltOnFailure:false});
-		// 	await Utils.promisedTimeout(1000);
-		// 	loop();
-		// }
+			await this.socket.callBatch(frames, {
+				executionType: RequestBatchExecutionType.SerialFrame,
+				haltOnFailure: false,
+			});
+			// await Utils.promisedTimeout(1000);
+			// void loop();
+		};
+		void loop();
+		//*/
 
 		// this.getSourceSettings("COLOR_Source_test").then(console.log).catch(console.error);
 	}
@@ -1555,12 +1565,12 @@ export default class OBSWebsocket extends EventDispatcher {
 			this.dispatchEvent(new TwitchatEvent(eventDataTyped.type, eventDataTyped.data));
 		});
 
-		this.obs.on("CurrentProgramSceneChanged", (e: { sceneName: string }) => {
+		this.obs.on("CurrentProgramSceneChanged", (e) => {
 			this.clearSourceTransformCache();
 			this.dispatchEvent(new TwitchatEvent("ON_OBS_SCENE_CHANGE", e));
 		});
 
-		this.obs.on("InputMuteStateChanged", (e: { inputName: string; inputMuted: boolean }) => {
+		this.obs.on("InputMuteStateChanged", (e) => {
 			this.dispatchEvent(new TwitchatEvent("ON_OBS_MUTE_TOGGLE", e));
 		});
 
@@ -1583,11 +1593,11 @@ export default class OBSWebsocket extends EventDispatcher {
 		});
 		//*/
 
-		this.obs.on("MediaInputPlaybackStarted", async (e: { inputName: string }) => {
+		this.obs.on("MediaInputPlaybackStarted", async (e) => {
 			this.dispatchEvent(new TwitchatEvent("ON_OBS_PLAYBACK_STARTED", e));
 		});
 
-		this.obs.on("MediaInputPlaybackEnded", async (e: { inputName: string }) => {
+		this.obs.on("MediaInputPlaybackEnded", async (e) => {
 			this.log("Media playback complete: " + e.inputName);
 			//Waiting 1.5s to workaround an issue with OBS.
 			//Suppose a media source is set to restart playback when displayed.
@@ -1598,44 +1608,41 @@ export default class OBSWebsocket extends EventDispatcher {
 			//For some reason, in this very specific case we need to wait +1s after
 			//the media completes before being able to restart its playback by
 			//showing the source
-			await Utils.promisedTimeout(1500);
+			await Utils.promisedTimeout(1100);
 			this.dispatchEvent(new TwitchatEvent("ON_OBS_PLAYBACK_ENDED", e));
 		});
 
-		this.obs.on(
-			"SceneItemEnableStateChanged",
-			async (e: { sceneName: string; sceneItemId: number; sceneItemEnabled: boolean }) => {
-				let res: { sceneItems: JsonObject[] } = { sceneItems: [] };
+		this.obs.on("SceneItemEnableStateChanged", async (e) => {
+			let res: { sceneItems: JsonObject[] } = { sceneItems: [] };
+			try {
+				res = await this.obs.call("GetSceneItemList", { sceneName: e.sceneName });
+			} catch (_error) {
+				console.log("Failed loading scene item, try loading it as a group");
+				//If reaching this point it's most probably because the scene is
+				//actually a group.
+				//Let's try to load its content as a group.
 				try {
-					res = await this.obs.call("GetSceneItemList", { sceneName: e.sceneName });
-				} catch (_error) {
-					console.log("Failed loading scene item, try loading it as a group");
-					//If reaching this point it's most probably because the scene is
-					//actually a group.
-					//Let's try to load its content as a group.
-					try {
-						res = await this.obs.call("GetGroupSceneItemList", {
-							sceneName: e.sceneName,
-						});
-					} catch (error) {
-						//dunno what could have failed :/
-						console.log("Failed loading it a group as well :/");
-						console.log(error);
-					}
+					res = await this.obs.call("GetGroupSceneItemList", {
+						sceneName: e.sceneName,
+					});
+				} catch (error) {
+					//dunno what could have failed :/
+					console.log("Failed loading it a group as well :/");
+					console.log(error);
 				}
-				const items = res.sceneItems as unknown as OBSSourceItem[];
-				for (const item of items) {
-					if (item.sceneItemId == e.sceneItemId) {
-						this.dispatchEvent(
-							new TwitchatEvent("ON_OBS_SOURCE_TOGGLE", { item, event: e }),
-						);
-						break;
-					}
+			}
+			const items = res.sceneItems as unknown as OBSSourceItem[];
+			for (const item of items) {
+				if (item.sceneItemId == e.sceneItemId) {
+					this.dispatchEvent(
+						new TwitchatEvent("ON_OBS_SOURCE_TOGGLE", { item, event: e }),
+					);
+					break;
 				}
-			},
-		);
+			}
+		});
 
-		this.obs.on("InputNameChanged", async (e: { oldInputName: string; inputName: string }) => {
+		this.obs.on("InputNameChanged", async (e) => {
 			//Migrate all caches refering to the old source name to the new source name
 			for (const key in this.sceneSourceCache) {
 				const [scene, source] = key.split(this.sceneCacheKeySplitter);
@@ -1648,7 +1655,7 @@ export default class OBSWebsocket extends EventDispatcher {
 			this.dispatchEvent(new TwitchatEvent("ON_OBS_INPUT_NAME_CHANGED", e));
 		});
 
-		this.obs.on("SceneNameChanged", async (e: { oldSceneName: string; sceneName: string }) => {
+		this.obs.on("SceneNameChanged", async (e) => {
 			//Migrate all caches refering to the old scene name to the new scene name
 			for (const key in this.sceneSourceCache) {
 				const [scene, source] = key.split(this.sceneCacheKeySplitter);
@@ -1661,43 +1668,31 @@ export default class OBSWebsocket extends EventDispatcher {
 			this.dispatchEvent(new TwitchatEvent("ON_OBS_SCENE_NAME_CHANGED", e));
 		});
 
-		this.obs.on(
-			"SourceFilterNameChanged",
-			async (e: { sourceName: string; oldFilterName: string; filterName: string }) => {
-				this.dispatchEvent(new TwitchatEvent("ON_OBS_FILTER_NAME_CHANGED", e));
-			},
-		);
+		this.obs.on("SourceFilterNameChanged", async (e) => {
+			this.dispatchEvent(new TwitchatEvent("ON_OBS_FILTER_NAME_CHANGED", e));
+		});
 
-		this.obs.on(
-			"SourceFilterEnableStateChanged",
-			async (e: { sourceName: string; filterName: string; filterEnabled: boolean }) => {
-				this.dispatchEvent(new TwitchatEvent("ON_OBS_FILTER_TOGGLE", e));
-			},
-		);
+		this.obs.on("SourceFilterEnableStateChanged", async (e) => {
+			this.dispatchEvent(new TwitchatEvent("ON_OBS_FILTER_TOGGLE", e));
+		});
 
-		this.obs.on(
-			"StreamStateChanged",
-			async (e: { outputActive: boolean; outputState: string }) => {
-				if (
-					e.outputState == "OBS_WEBSOCKET_OUTPUT_STARTED" ||
-					e.outputState == "OBS_WEBSOCKET_OUTPUT_STOPPED"
-				) {
-					this.dispatchEvent(new TwitchatEvent("ON_OBS_STREAM_STATE", e));
-				}
-			},
-		);
+		this.obs.on("StreamStateChanged", async (e) => {
+			if (
+				e.outputState == "OBS_WEBSOCKET_OUTPUT_STARTED" ||
+				e.outputState == "OBS_WEBSOCKET_OUTPUT_STOPPED"
+			) {
+				this.dispatchEvent(new TwitchatEvent("ON_OBS_STREAM_STATE", e));
+			}
+		});
 
-		this.obs.on(
-			"RecordStateChanged",
-			async (e: { outputActive: boolean; outputState: string; outputPath: string }) => {
-				if (
-					e.outputState != "OBS_WEBSOCKET_OUTPUT_STOPPED" &&
-					e.outputState != "OBS_WEBSOCKET_OUTPUT_STARTED"
-				)
-					return;
-				this.dispatchEvent(new TwitchatEvent("ON_OBS_RECORD_STATE", e));
-			},
-		);
+		this.obs.on("RecordStateChanged", async (e) => {
+			if (
+				e.outputState != "OBS_WEBSOCKET_OUTPUT_STOPPED" &&
+				e.outputState != "OBS_WEBSOCKET_OUTPUT_STARTED"
+			)
+				return;
+			this.dispatchEvent(new TwitchatEvent("ON_OBS_RECORD_STATE", e));
+		});
 	}
 
 	/**
