@@ -95,7 +95,8 @@ function selectUser(user: TwitchatDataTypes.TwitchatUser): void {
 		"unban",
 		"cheer",
 	];
-	for (const mess of messageList) {
+	for (let i = messageList.length - 1; i >= 0; i--) {
+		const mess = messageList[i]!;
 		if (!allowedTypes.includes(mess.type)) continue;
 		if (mess.type == "shoutout" && mess.user.id == uid) {
 			list.push(mess);
@@ -114,7 +115,7 @@ function selectUser(user: TwitchatDataTypes.TwitchatUser): void {
 		}
 		if (list.length > 100) break; //Limit to 100 for perf reasons
 	}
-	messages.value = list;
+	messages.value = list.reverse();
 
 	nextTick().then(() => {
 		scrollToBottom();
