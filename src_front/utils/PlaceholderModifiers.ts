@@ -477,7 +477,7 @@ function matchModifiers(src: string, p: number): IPlaceholderMatch | null {
 /**
  * Parses "(arg, "arg", ...)" starting at the opening parenthesis
  */
-function parseArguments(src: string, p: number): { args: string[]; end: number } | null {
+export function parseArguments(src: string, p: number): { args: string[]; end: number } | null {
 	p++; //skip "("
 	const args: string[] = [];
 	for (;;) {
@@ -701,11 +701,19 @@ function formatDuration(millis: number): string {
 	const seconds = Math.floor(abs / 1000) % 60;
 	const minutes = Math.floor(abs / 60000) % 60;
 	const hours = Math.floor(abs / 3600000) % 24;
-	const days = Math.floor(abs / 86400000);
+	const DAYS_PER_YEAR = 365.2425;
+	const DAYS_PER_MONTH = DAYS_PER_YEAR / 12;
+	let days = Math.floor(abs / 86400000);
+	const years = Math.floor((days + 1) / DAYS_PER_YEAR);
+	days -= Math.floor(years * DAYS_PER_YEAR);
+	const months = Math.min(11, Math.floor((days + 1) / DAYS_PER_MONTH));
+	days -= Math.floor(months * DAYS_PER_MONTH);
 	const chunks: string[] = [];
+	if (years > 0) chunks.push(years + "Y");
+	if (months > 0) chunks.push(months + "M");
 	if (days > 0) chunks.push(days + "d");
-	if (hours > 0 || days > 0) chunks.push(hours + "h");
-	if (minutes > 0 || hours > 0 || days > 0) chunks.push(minutes + "m");
+	if (hours > 0 || chunks.length > 0) chunks.push(hours + "h");
+	if (minutes > 0 || chunks.length > 0) chunks.push(minutes + "m");
 	chunks.push(seconds + "s");
 	return (negative ? "-" : "") + chunks.join(" ");
 }
