@@ -214,20 +214,14 @@ describe("TriggerActionHandler waitForMediaEnd", () => {
 	it("stops waiting when the media stopped without OBS notifying it", async () => {
 		mocks.getMediaState.mockResolvedValue("OBS_MEDIA_STATE_ENDED");
 		const wait = waitForMediaEnd();
-		//A single check could race with the end notification
-		await vi.advanceTimersByTimeAsync(2_000);
-		expect(wait.done()).toBe(false);
+		//A single check could race with the end notification, it takes 5
+		//consecutive ones (1 per second) to stop waiting
+		for (let i = 0; i < 4; i++) {
+			await vi.advanceTimersByTimeAsync(1_000);
+			expect(wait.done()).toBe(false);
+		}
 
-		await vi.advanceTimersByTimeAsync(2_000);
-		expect(wait.done()).toBe(false);
-
-		await vi.advanceTimersByTimeAsync(2_000);
-		expect(wait.done()).toBe(false);
-
-		await vi.advanceTimersByTimeAsync(2_000);
-		expect(wait.done()).toBe(false);
-
-		await vi.advanceTimersByTimeAsync(2_000);
+		await vi.advanceTimersByTimeAsync(1_000);
 		expect(wait.done()).toBe(true);
 		expect(logStep.messages.at(-1)!.value).toContain("OBS_MEDIA_STATE_ENDED");
 

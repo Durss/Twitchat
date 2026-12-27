@@ -768,6 +768,15 @@ describe("ordinals without i18n fall back to english", () => {
 	});
 });
 
+describe("rank", () => {
+	it.each(["1", "2", "3", "11", "21"])("is an alias of ordinal for %s", (value) => {
+		expect(parse("{N.rank}", "N", value)).toBe(parse("{N.ordinal}", "N", value));
+	});
+	it("ranks a number", () => {
+		expect(parse("{N.rank}", "N", "1")).toBe("1st");
+	});
+});
+
 describe("ordinals follow the app language", () => {
 	const ORDINALS: { [locale: string]: OrdinalLabels } = {
 		en: { one: "#st", two: "#nd", few: "#rd", other: "#th" },
