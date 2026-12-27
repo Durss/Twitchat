@@ -150,7 +150,6 @@ export default class OBSWebsocket extends EventDispatcher {
 				await this.preloadData();
 			}
 		} catch (error) {
-			console.log(error);
 			if (this.autoReconnect) {
 				clearTimeout(this.reconnectTimeout);
 				this.reconnectTimeout = window.setTimeout(() => {

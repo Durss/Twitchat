@@ -12,11 +12,18 @@ const INPUT_FILES = [
 	path.join(__dirname, "../src_front/utils/OptionalPlaceholderModifiers.ts"),
 ];
 const OUTPUT_FILE = path.join(__dirname, "../PLACEHOLDER_MODIFIERS.md");
+const JSON_OUTPUT_FILE = path.join(__dirname, "../src_front/utils/PlaceholderModifiersDoc.json");
+const I18N_DIR = path.join(__dirname, "../i18n");
+const LABELS_FILE = "placeholder_modifiers.json";
+const LABELS_KEY = "placeholder_modifiers";
 const INJECT_MARKER = "<!-- INJECT_AFTER -->";
 
 /**
  * Generates the placeholder modifiers documentation from the JSDoc
  * comments of the MODIFIERS map of every input file.
+ * Also generates a JSON file listing them for the placeholders autocomplete
+ * and the english labels it displays. English texts must be edited on the
+ * JSDoc, other languages on their own i18n file which is never written here.
  *
  * Everything above the INJECT_AFTER marker of the output file is
  * hand written and preserved, everything below is regenerated.
@@ -43,7 +50,8 @@ function main() {
 		);
 	}
 
-	const markdown = generateMarkdown(modifiers);
+	const documented = attachAliases(modifiers);
+	const markdown = generateMarkdown(documented);
 
 	const existing = fs.existsSync(OUTPUT_FILE) ? fs.readFileSync(OUTPUT_FILE, "utf-8") : "";
 	const markerIndex = existing.indexOf(INJECT_MARKER);
@@ -60,6 +68,123 @@ function main() {
 	const header = existing.substring(0, markerIndex + INJECT_MARKER.length);
 	fs.writeFileSync(OUTPUT_FILE, toCRLF(header + "\n\n" + markdown), "utf-8");
 	console.log("Written to " + path.basename(OUTPUT_FILE));
+
+	fs.writeFileSync(JSON_OUTPUT_FILE, toCRLF(generateJSON(documented)), "utf-8");
+	console.log("Written to " + path.basename(JSON_OUTPUT_FILE));
+
+	writeLabels(documented);
+}
+
+/**
+ * Add aliases refs to the modifiers and drop actual aliases definitions
+ */
+function attachAliases(modifiers) {
+	const byName = new Map(modifiers.map((m) => [m.name, m]));
+	for (const modifier of modifiers) {
+		if (!modifier.aliasOf) continue;
+		const target = byName.get(modifier.aliasOf);
+		if (!target)
+			throw new Error(modifier.name + " aliases unknown modifier " + modifier.aliasOf);
+		target.aliases.push(modifier.name);
+	}
+	return modifiers.filter((m) => !m.aliasOf);
+}
+
+/**
+ * Builds the JSON read by the autocomplete.
+ * It only holds the structure, texts are on the labels.
+ */
+function generateJSON(modifiers) {
+	const entries = modifiers.map(({ name, aliases, category, valuesOnly, params, examples }) => ({
+		name,
+		aliases,
+		category: categoryKey(category),
+		valuesOnly,
+		params: params.map((p) => p.name),
+		examples,
+	}));
+	return JSON.stringify(entries, null, "\t") + "\n";
+}
+
+/**
+ * Writes the english labels and tells what's to be translated on the other languages
+ */
+function writeLabels(modifiers) {
+	const labels = { categories: {}, modifiers: {} };
+	for (const { name, category, description, params } of modifiers) {
+		labels.categories[categoryKey(category)] = escapeLabel(category);
+		const entry = (labels.modifiers[name] = { description: escapeLabel(description) });
+		if (params.length > 0) {
+			entry.params = Object.fromEntries(
+				params.map((p) => [p.name, escapeLabel(p.description)]),
+			);
+		}
+	}
+
+	const previous = readLabels("en");
+	const current = flatten(labels);
+	const file = path.join(I18N_DIR, "en", LABELS_FILE);
+	const json = JSON.stringify({ [LABELS_KEY]: labels }, null, "\t") + "\n";
+	fs.writeFileSync(file, toCRLF(json), "utf-8");
+	console.log("Written to i18n/en/" + LABELS_FILE);
+
+	const keys = Object.keys(current);
+	logKeys(
+		"English text changed, translations may be outdated",
+		keys.filter((key) => key in previous && previous[key] !== current[key]),
+	);
+	for (const lang of fs.readdirSync(I18N_DIR)) {
+		if (lang === "en") continue;
+		const translated = readLabels(lang);
+		logKeys(
+			"Missing on " + lang,
+			keys.filter((key) => !(key in translated)),
+		);
+		logKeys(
+			"Not used anymore on " + lang,
+			Object.keys(translated).filter((key) => !(key in current)),
+		);
+	}
+}
+
+function readLabels(lang) {
+	const file = path.join(I18N_DIR, lang, LABELS_FILE);
+	if (!fs.existsSync(file)) return {};
+	return flatten(JSON.parse(fs.readFileSync(file, "utf-8"))[LABELS_KEY]);
+}
+
+/**
+ * Converts {a: {b: "text"}} to {"a.b": "text"}
+ */
+function flatten(labels, prefix = "") {
+	return Object.fromEntries(
+		Object.entries(labels).flatMap(([key, value]) =>
+			typeof value === "string"
+				? [[prefix + key, value]]
+				: Object.entries(flatten(value, prefix + key + ".")),
+		),
+	);
+}
+
+function logKeys(title, keys) {
+	if (keys.length > 0) console.log(title + ":\n  - " + keys.join("\n  - "));
+}
+
+/**
+ * Ex: "Date & duration" => "date_duration"
+ */
+function categoryKey(name) {
+	return name
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "_")
+		.replace(/^_|_$/g, "");
+}
+
+/**
+ * These characters have a meaning for vue-i18n
+ */
+function escapeLabel(text) {
+	return text.replace(/[{}@|]/g, "{'$&'}");
 }
 
 /**
@@ -108,6 +233,7 @@ function extractModifiers(sourceFile, source, regions) {
 				modifiers.push({
 					name,
 					category: region ? region.name : "Misc",
+					aliases: [],
 					...parseJSDoc(prop, sourceFile),
 				});
 			}
@@ -145,6 +271,8 @@ function parseJSDoc(node, sourceFile) {
 			res.examples.push(comment);
 		} else if (tagName === "alias") {
 			res.aliasOf = comment.trim();
+		} else if (tagName === "valuesOnly") {
+			res.valuesOnly = true;
 		}
 	}
 	return res;
@@ -154,19 +282,8 @@ function parseJSDoc(node, sourceFile) {
  * Builds the markdown
  */
 function generateMarkdown(modifiers) {
-	// fold the aliases into the modifier they point at
-	const byName = new Map(modifiers.map((m) => [m.name, m]));
-	for (const modifier of modifiers) {
-		if (!modifier.aliasOf) continue;
-		const target = byName.get(modifier.aliasOf);
-		if (!target)
-			throw new Error(modifier.name + " aliases unknown modifier " + modifier.aliasOf);
-		(target.aliases ??= []).push(modifier.name);
-	}
-	const documented = modifiers.filter((m) => !m.aliasOf);
-
 	const categories = [];
-	for (const modifier of documented) {
+	for (const modifier of modifiers) {
 		let category = categories.find((c) => c.name === modifier.category);
 		if (!category) categories.push((category = { name: modifier.category, entries: [] }));
 		category.entries.push(modifier);
@@ -196,7 +313,7 @@ function generateMarkdown(modifiers) {
 		md += "\n## " + category.name + "\n";
 		for (const entry of category.entries) {
 			md += "\n### " + entry.name + "\n\n";
-			if (entry.aliases) {
+			if (entry.aliases.length > 0) {
 				md +=
 					"_Also available as " +
 					entry.aliases.map((a) => "`" + a + "`").join(", ") +

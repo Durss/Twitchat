@@ -57,7 +57,13 @@ export default class Utils {
 		let value = "";
 		if (el instanceof HTMLTextAreaElement) value = el.value;
 		if (el instanceof HTMLInputElement) value = el.value;
-		if (el instanceof HTMLElement && el.isContentEditable) value = el.textContent;
+		//TextInputWithHighlights renders its placeholder text within the field
+		if (
+			el instanceof HTMLElement &&
+			el.isContentEditable &&
+			!el.querySelector(".cm-placeholder")
+		)
+			value = el.textContent;
 		if ((value ?? "").trim().length == 0) return false;
 		el.blur();
 		return true;

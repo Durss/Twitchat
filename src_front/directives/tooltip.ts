@@ -53,10 +53,10 @@ let shared: Instance | null = null;
  */
 let current: TooltipElement | null = null;
 /**
- * Element the shared tooltip is positioned on.
+ * What the shared tooltip is positioned on: current, or a part of it (see showTooltipPart()).
  * Unlike current, it's kept while the tooltip fades out.
  */
-let anchor: Element | null = null;
+let anchor: Element | Range | null = null;
 /**
  * Element clicked while its tooltip was displayed. Stays hidden until the pointer leaves it.
  */
@@ -136,8 +136,8 @@ function getShared(): Instance {
  * Options it doesn't specify fall back to the defaults so nothing leaks
  * from the previously hovered element.
  */
-function applyProps(el: TooltipElement): void {
-	const props = el.__tooltip as Record<string, unknown>;
+function applyProps(el: TooltipElement, options: Partial<Props> = el.__tooltip!): void {
+	const props = options as Record<string, unknown>;
 	const defaults = tippy.defaultProps as unknown as Record<string, unknown>;
 	const next: Record<string, unknown> = {};
 	for (const key of SHARED_OPTIONS) {
@@ -196,18 +196,27 @@ function hide(): void {
 	shared.hide();
 }
 
-function enter(el: TooltipElement): void {
+/**
+ * @param at what to position the tooltip on, the element or a part of it
+ * @param options tooltip options, the element's own by default
+ */
+function enter(
+	el: TooltipElement,
+	at: Element | Range = el,
+	options: Partial<Props> = el.__tooltip!,
+): void {
 	if (el === suppressed) return;
 	suppressed = null;
 	clearTimeout(hideTimer);
 	hideTimer = -1;
 	const visible = shared?.state.isVisible === true;
-	if (el === current && (visible || showTimer > -1)) return;
+	if (el === current && at === anchor && (visible || showTimer > -1)) return;
 
 	clearTimeout(showTimer);
 	showTimer = -1;
-	current = anchor = el;
-	applyProps(el);
+	current = el;
+	anchor = at;
+	applyProps(el, options);
 
 	if (visible) {
 		//Already displayed for another element, just move it
@@ -217,7 +226,7 @@ function enter(el: TooltipElement): void {
 	}
 	if (isScrolling(el)) return;
 
-	const delay = showDelay(el.__tooltip!);
+	const delay = showDelay(options);
 	if (delay > 0 && performance.now() - lastHide > WARM_MS) {
 		showTimer = window.setTimeout(() => {
 			showTimer = -1;
@@ -308,6 +317,34 @@ function listen(): void {
 function release(el: TooltipElement): void {
 	if (el === current) hide();
 	if (el === suppressed) suppressed = null;
+}
+
+/**
+ * Displays the shared tooltip on a part of an element, ex: a range of a field's text,
+ * for parts that can't hold a v-tooltip themselves.
+ * The caller tracks the pointer: call it again when another part gets hovered and
+ * hideTooltipPart() when none is. The element's own tooltip is ignored meanwhile.
+ */
+export function showTooltipPart(el: Element, part: Element | Range, value: TooltipValue): void {
+	const options = toProps(value);
+	if (options.content == null || options.content === "") {
+		hideTooltipPart(el);
+		return;
+	}
+	listen();
+	enter(el, part, options);
+}
+
+/**
+ * Hides a tooltip displayed by showTooltipPart().
+ * @param immediately skips the grace delay, to call when the part changes or disappears
+ */
+export function hideTooltipPart(el: Element, immediately = false): void {
+	//Clicking a part suppressed the tooltip, other parts can display it again
+	if (el === suppressed) suppressed = null;
+	if (el !== current) return;
+	if (immediately) hide();
+	else leave();
 }
 
 const vueTippyDirective = tippyDirective as ObjectDirective<TooltipElement>;

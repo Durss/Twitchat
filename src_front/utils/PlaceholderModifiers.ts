@@ -763,8 +763,7 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	 */
 	lower: (v) => v.toLowerCase(),
 	/**
-	 * Upper cases the first character. The rest of the value is left
-	 * untouched so names like "McDonald" aren't mangled.
+	 * Upper cases the first character.
 	 * @example {USER.capitalize} => Durss
 	 */
 	capitalize: (v) => (v.length > 0 ? v.charAt(0).toUpperCase() + v.slice(1) : v),
@@ -785,7 +784,7 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	 */
 	nospace: (v) => v.replace(/\s+/g, ""),
 	/**
-	 * Reverses the value. Emojis and accented characters are kept whole.
+	 * Reverses the value.
 	 * @example {USER.reverse} => ssruD
 	 */
 	reverse: (v) => toGraphemes(v).reverse().join(""),
@@ -834,7 +833,6 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	},
 	/**
 	 * Pads the start of the value until it reaches the requested size.
-	 * Handy to align values on an overlay.
 	 * @param size Size to reach. Defaults to 0.
 	 * @param char Character to pad with. Defaults to a space.
 	 * @example {SCORE.padstart(5, 0)} => 00042
@@ -849,15 +847,14 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	padend: (v, a) => v.padEnd(Math.max(0, argToNumber(a[0], 0)), a[1] || " "),
 	/**
 	 * Replaces every occurrence of a text by another one.
-	 * This is a plain text search, not a regular expression.
-	 * @param search Text to search for. The value is untouched when empty.
+	 * @param search Text to search for.
 	 * @param replacement Text to replace it with. Defaults to an empty text.
 	 * @example {MESSAGE.replace(hello, hi)} => hi world
 	 */
 	replace: (v, a) => (a[0] ? v.split(a[0]).join(a[1] ?? "") : v),
 	/**
 	 * Removes every occurrence of a text.
-	 * @param search Text to remove. The value is untouched when empty.
+	 * @param search Text to remove.
 	 * @example {MESSAGE.remove(spoiler)} => " alert"
 	 */
 	remove: (v, a) => (a[0] ? v.split(a[0]).join("") : v),
@@ -873,13 +870,11 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 			.join(""),
 	/**
 	 * Removes the accents of the value.
-	 * Mostly useful to make a value easier to read for a text to speech.
 	 * @example {USER.deaccent} => Francois
 	 */
 	deaccent: (v) => v.normalize("NFD").replace(/\p{Diacritic}/gu, ""),
 	/**
 	 * Removes every emoji of the value.
-	 * Strips pictographs along with the variation selector and zero width joiner.
 	 * @example {MESSAGE.stripemoji} => hello
 	 */
 	stripemoji: (v) => v.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "").trim(),
@@ -913,15 +908,15 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 			.replace(/[^a-z0-9]+/g, "-")
 			.replace(/^-+|-+$/g, ""),
 	/**
-	 * Alternates the case of every character, sPoNgEbOb style.
-	 * @example {MESSAGE.mock} => hElLo
+	 * Alternates the case of every character.
+	 * @example {MESSAGE.mock} => hElLo WoRlD
 	 */
 	mock: (v) =>
 		toGraphemes(v)
 			.map((c, i) => (i % 2 === 0 ? c.toLowerCase() : c.toUpperCase()))
 			.join(""),
 	/**
-	 * Hides the end of the value behind a repeated character.
+	 * Replace last chars with a "*" by default.
 	 * @param keep How many characters to leave visible. Defaults to 0,
 	 * which hides everything.
 	 * @param char Character to hide behind. Defaults to "*".
@@ -959,7 +954,7 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	 */
 	ceil: numeric((n) => Math.ceil(n)),
 	/**
-	 * Removes the sign of the number.
+	 * Makes number positive.
 	 * @example {AMOUNT.abs} => 42
 	 */
 	abs: numeric((n) => Math.abs(n)),
@@ -983,7 +978,7 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	mul: numeric((n, a) => n * argToNumber(a[0], 1)),
 	/**
 	 * Divides the value by a number.
-	 * Dividing by 0 gives 0 rather than an error.
+	 * Dividing by 0 gives 0.
 	 * @param amount Number to divide by. Defaults to 1.
 	 * @example {COUNTER_POINTS.div(2)} => 7.5
 	 */
@@ -992,23 +987,21 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 		return by === 0 ? 0 : n / by;
 	}),
 	/**
-	 * Returns the smallest of the value and the given limit, which
-	 * effectively caps the value to that limit.
-	 * @param limit Highest value that can come out.
+	 * Returns the smallest of the value and the given limit.
+	 * @param limit Highest value.
 	 * @example {VIEWERS.min(100)} => 100 when there are 250 viewers
 	 */
 	min: numeric((n, a) => Math.min(n, argToNumber(a[0], n))),
 	/**
-	 * Returns the largest of the value and the given limit, which
-	 * effectively raises the value up to that limit.
-	 * @param limit Lowest value that can come out.
+	 * Returns the largest of the value and the given limit.
+	 * @param limit Lowest value.
 	 * @example {VIEWERS.max(10)} => 10 when there are 3 viewers
 	 */
 	max: numeric((n, a) => Math.max(n, argToNumber(a[0], n))),
 	/**
 	 * Keeps the value between two limits.
-	 * @param min Lowest value that can come out.
-	 * @param max Highest value that can come out.
+	 * @param min Lowest value.
+	 * @param max Highest value.
 	 * @example {VIEWERS.clamp(1, 100)} => 100 when there are 250 viewers
 	 */
 	clamp: numeric((n, a) => Math.min(Math.max(n, argToNumber(a[0], n)), argToNumber(a[1], n))),
@@ -1031,7 +1024,7 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 		localizedIntl("separator", (locale) => new Intl.NumberFormat(locale)).format(n),
 	),
 	/**
-	 * Shortens large numbers. Great for follower or viewer counts.
+	 * Shortens large numbers.
 	 * @example {FOLLOWERS.compact} => 1.2M
 	 */
 	compact: numeric((n) =>
@@ -1067,9 +1060,11 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	 */
 	ordinal: numeric((n) => formatOrdinal(n)),
 	/**
+	 * @alias ordinal
+	 */
+	rank: numeric((n) => formatOrdinal(n)),
+	/**
 	 * Converts the value to a percentage of a total.
-	 * The "%" sign isn't added so the result can be chained with
-	 * another modifier such as round.
 	 * @param total Value representing 100%. Defaults to 100.
 	 * @example {COUNTER_DONE.percent(50).round} => 40
 	 */
@@ -1082,13 +1077,11 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	//#region Date & duration
 	/**
 	 * Converts a number of milliseconds to a readable duration.
-	 * Only the units that are actually needed are shown, seconds always are.
 	 * @example {USER_FOLLOWAGE_MS.duration} => 1d 4h 12m 30s
 	 */
 	duration: numeric((n) => formatDuration(n)),
 	/**
-	 * Converts a timestamp to a date, written the way the current
-	 * language does.
+	 * Converts a timestamp to a date, written the way the current language does.
 	 * @example {DATE_NOW.date} => 8/6/2026
 	 */
 	date: numeric((n) =>
@@ -1131,7 +1124,7 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	),
 	/**
 	 * Converts a timestamp to how long ago it was, translated to the
-	 * current language. Future dates are supported too.
+	 * current language.
 	 * @example {USER_FOLLOWAGE.ago} => 2 years ago
 	 */
 	ago: numeric((n) => {
@@ -1213,7 +1206,6 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	},
 	/**
 	 * Cuts the value on a separator and keeps one of the chunks.
-	 * Unlike the other list modifiers this one works with any separator.
 	 * @param separator Text to cut the value on. Defaults to ",".
 	 * @param index Position of the chunk to keep, starting at 1. Defaults to 1.
 	 * @example {MESSAGE.split(" ", 2)} => world
@@ -1227,7 +1219,6 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	//#region Logic
 	/**
 	 * Replaces the value by a fallback when it's empty.
-	 * Saves having to add a condition to the trigger.
 	 * @param fallback Text used when the value is empty. Defaults to an empty text.
 	 * @example {USER.default(someone)} => someone
 	 */
@@ -1242,8 +1233,6 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	bool: (v, a) => (/^(true|1|yes|on)$/i.test(v.trim()) ? (a[0] ?? "") : (a[1] ?? "")),
 	/**
 	 * Picks the singular or the plural word matching the number.
-	 * The value itself is replaced by the word, so write the number
-	 * next to it. A value that isn't a number counts as 0.
 	 * @param singular Word used when the value is 1 or -1.
 	 * @param plural Word used otherwise.
 	 * @param zero Optional word used when the value is exactly 0.

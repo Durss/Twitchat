@@ -1,0 +1,318 @@
+{
+	"placeholder_modifiers": {
+		"categories": {
+			"text": "Text",
+			"numbers": "Numbers",
+			"date_duration": "Date & duration",
+			"lists": "Lists",
+			"logic": "Logic",
+			"encoding": "Encoding",
+			"values_counters": "Values / Counters"
+		},
+		"modifiers": {
+			"uppercase": {
+				"description": "Converts the value to upper case."
+			},
+			"lowercase": {
+				"description": "Converts the value to lower case."
+			},
+			"capitalize": {
+				"description": "Upper cases the first character."
+			},
+			"titlecase": {
+				"description": "Upper cases the first character of every word. The rest of each word is left untouched."
+			},
+			"trim": {
+				"description": "Removes the spaces before and after the value."
+			},
+			"nospace": {
+				"description": "Removes every space of the value, not just the surrounding ones."
+			},
+			"reverse": {
+				"description": "Reverses the value."
+			},
+			"length": {
+				"description": "Number of characters of the value. An emoji counts as one character."
+			},
+			"repeat": {
+				"description": "Repeats the value.",
+				"params": {
+					"count": "How many times to repeat it. Defaults to 1, capped at 100."
+				}
+			},
+			"truncate": {
+				"description": "Shortens the value when it's too long and appends an ellipsis. Shorter values are returned untouched, without the ellipsis.",
+				"params": {
+					"size": "Maximum number of characters. Defaults to 50.",
+					"ellipsis": "Appended when the value gets cut. Defaults to \"…\"."
+				}
+			},
+			"left": {
+				"description": "Keeps only the first characters of the value.",
+				"params": {
+					"count": "How many characters to keep. Defaults to 0."
+				}
+			},
+			"right": {
+				"description": "Keeps only the last characters of the value.",
+				"params": {
+					"count": "How many characters to keep. Defaults to 0."
+				}
+			},
+			"padstart": {
+				"description": "Pads the start of the value until it reaches the requested size.",
+				"params": {
+					"size": "Size to reach. Defaults to 0.",
+					"char": "Character to pad with. Defaults to a space."
+				}
+			},
+			"padend": {
+				"description": "Pads the end of the value until it reaches the requested size.",
+				"params": {
+					"size": "Size to reach. Defaults to 0.",
+					"char": "Character to pad with. Defaults to a space."
+				}
+			},
+			"replace": {
+				"description": "Replaces every occurrence of a text by another one.",
+				"params": {
+					"search": "Text to search for.",
+					"replacement": "Text to replace it with. Defaults to an empty text."
+				}
+			},
+			"remove": {
+				"description": "Removes every occurrence of a text.",
+				"params": {
+					"search": "Text to remove."
+				}
+			},
+			"initials": {
+				"description": "Keeps the first letter of every word, upper cased."
+			},
+			"deaccent": {
+				"description": "Removes the accents of the value."
+			},
+			"stripemoji": {
+				"description": "Removes every emoji of the value."
+			},
+			"striphtml": {
+				"description": "Removes the HTML tags of the value."
+			},
+			"nourl": {
+				"description": "Removes every link of the value."
+			},
+			"slug": {
+				"description": "Converts the value to a URL friendly text. Accents are removed and anything that isn't a letter or a digit becomes a dash."
+			},
+			"mock": {
+				"description": "Alternates the case of every character."
+			},
+			"mask": {
+				"description": "Replace last chars with a \"*\" by default.",
+				"params": {
+					"keep": "How many characters to leave visible. Defaults to 0, which hides everything.",
+					"char": "Character to hide behind. Defaults to \"*\"."
+				}
+			},
+			"round": {
+				"description": "Rounds the number to the closest value.",
+				"params": {
+					"decimals": "How many decimals to keep. Defaults to 0."
+				}
+			},
+			"floor": {
+				"description": "Rounds the number down."
+			},
+			"ceil": {
+				"description": "Rounds the number up."
+			},
+			"abs": {
+				"description": "Makes number positive."
+			},
+			"add": {
+				"description": "Adds a number to the value.",
+				"params": {
+					"amount": "Number to add. Defaults to 0."
+				}
+			},
+			"sub": {
+				"description": "Subtracts a number from the value.",
+				"params": {
+					"amount": "Number to subtract. Defaults to 0."
+				}
+			},
+			"mul": {
+				"description": "Multiplies the value by a number.",
+				"params": {
+					"amount": "Number to multiply by. Defaults to 1."
+				}
+			},
+			"div": {
+				"description": "Divides the value by a number. Dividing by 0 gives 0.",
+				"params": {
+					"amount": "Number to divide by. Defaults to 1."
+				}
+			},
+			"min": {
+				"description": "Returns the smallest of the value and the given limit.",
+				"params": {
+					"limit": "Highest value."
+				}
+			},
+			"max": {
+				"description": "Returns the largest of the value and the given limit.",
+				"params": {
+					"limit": "Lowest value."
+				}
+			},
+			"clamp": {
+				"description": "Keeps the value between two limits.",
+				"params": {
+					"min": "Lowest value.",
+					"max": "Highest value."
+				}
+			},
+			"decimals": {
+				"description": "Forces a fixed number of decimals, adding trailing zeros if needed.",
+				"params": {
+					"count": "How many decimals to show. Defaults to 0, capped at 20."
+				}
+			},
+			"sign": {
+				"description": "Always shows the sign of the number, including the \"+\" of positives."
+			},
+			"separator": {
+				"description": "Groups the digits of large numbers the way the current language does."
+			},
+			"compact": {
+				"description": "Shortens large numbers."
+			},
+			"currency": {
+				"description": "Formats the number as an amount of money, the way the current language does. An unknown currency code gives the raw number back.",
+				"params": {
+					"code": "Currency code, ex: EUR, USD, GBP. Defaults to USD."
+				}
+			},
+			"ordinal": {
+				"description": "Turns the number into a rank, translated to the current language."
+			},
+			"percent": {
+				"description": "Converts the value to a percentage of a total.",
+				"params": {
+					"total": "Value representing 100%. Defaults to 100."
+				}
+			},
+			"duration": {
+				"description": "Converts a number of milliseconds to a readable duration."
+			},
+			"date": {
+				"description": "Converts a timestamp to a date, written the way the current language does."
+			},
+			"time": {
+				"description": "Converts a timestamp to a time of the day, written the way the current language does."
+			},
+			"datetime": {
+				"description": "Converts a timestamp to a date and a time, written the way the current language does."
+			},
+			"ago": {
+				"description": "Converts a timestamp to how long ago it was, translated to the current language."
+			},
+			"first": {
+				"description": "First entry of a coma separated value."
+			},
+			"last": {
+				"description": "Last entry of a coma separated value."
+			},
+			"nth": {
+				"description": "One specific entry of a coma separated value.",
+				"params": {
+					"index": "Position of the entry, starting at 1. Defaults to 1."
+				}
+			},
+			"count": {
+				"description": "How many entries a coma separated value holds."
+			},
+			"join": {
+				"description": "Rewrites a coma separated value with another separator.",
+				"params": {
+					"separator": "Text placed between the entries. Defaults to \", \"."
+				}
+			},
+			"sort": {
+				"description": "Sorts the entries of a coma separated value alphabetically."
+			},
+			"unique": {
+				"description": "Removes the duplicated entries of a coma separated value."
+			},
+			"shuffle": {
+				"description": "Randomizes the order of the entries of a coma separated value."
+			},
+			"split": {
+				"description": "Cuts the value on a separator and keeps one of the chunks.",
+				"params": {
+					"separator": "Text to cut the value on. Defaults to \",\".",
+					"index": "Position of the chunk to keep, starting at 1. Defaults to 1."
+				}
+			},
+			"default": {
+				"description": "Replaces the value by a fallback when it's empty.",
+				"params": {
+					"fallback": "Text used when the value is empty. Defaults to an empty text."
+				}
+			},
+			"bool": {
+				"description": "Converts a true/false value to your own words. \"true\", \"1\", \"yes\" and \"on\" all count as true, anything else is false.",
+				"params": {
+					"ifTrue": "Text used when the value is true.",
+					"ifFalse": "Text used when the value is false."
+				}
+			},
+			"plural": {
+				"description": "Picks the singular or the plural word matching the number.",
+				"params": {
+					"singular": "Word used when the value is 1 or -1.",
+					"plural": "Word used otherwise.",
+					"zero": "Optional word used when the value is exactly 0."
+				}
+			},
+			"equals": {
+				"description": "Compares the value to a text and picks one of two outcomes. The comparison ignores the case and the surrounding spaces.",
+				"params": {
+					"compareTo": "Text to compare the value to.",
+					"ifEqual": "Text used when both match.",
+					"ifDifferent": "Text used otherwise. Defaults to the value itself."
+				}
+			},
+			"urlencode": {
+				"description": "Makes the value safe to put inside a URL."
+			},
+			"urldecode": {
+				"description": "Reverts an URL encoded value. Invalid values are left untouched."
+			},
+			"jsonescape": {
+				"description": "Makes the value safe to put inside a JSON text. The surrounding quotes aren't added. Note that the HTTP and websocket trigger actions already do this for you, this is only needed when building JSON by hand elsewhere."
+			},
+			"htmlescape": {
+				"description": "Makes the value safe to put inside HTML."
+			},
+			"base64": {
+				"description": "Encodes the value to base 64."
+			},
+			"base64decode": {
+				"description": "Decodes a base 64 value. Invalid values are left untouched."
+			},
+			"user": {
+				"description": "Gets the value of a per-user Counter or Value for a specific user.",
+				"params": {
+					"user": "Name or ID of the user. Can be a placeholder."
+				}
+			},
+			"has": {
+				"description": "Tells if a specific user is part of a per-user Counter or Value. Gives \"true\" or \"false\".",
+				"params": {
+					"user": "Name or ID of the user. Can be a placeholder."
+				}
+			}
+		}
+	}
+}

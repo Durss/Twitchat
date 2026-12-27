@@ -389,6 +389,8 @@ function onClickOutside(event: MouseEvent): void {
 		// For example a popout placeholder selector
 		if (parent.classList.contains("tippy-content")) return;
 		if (parent.classList.contains("vs__dropdown-menu")) return;
+		//Suggestions of a <TextInputWithHighlights>
+		if (parent.classList.contains("cm-tooltip")) return;
 		parent = parent.parentElement;
 	}
 	if (!rootEl.value?.contains(target)) stopEdition();
@@ -828,7 +830,8 @@ interface ConditionListValues<T, U> extends TwitchatDataTypes.ParameterDataListV
 					.holder,
 					.inputHolder {
 						height: 100%;
-						input {
+						input,
+						.textinputwithhighlights {
 							height: 100%;
 						}
 					}
@@ -841,6 +844,7 @@ interface ConditionListValues<T, U> extends TwitchatDataTypes.ParameterDataListV
 			.value {
 				:deep(.content) {
 					.inputHolder,
+					.textinputwithhighlights,
 					input {
 						border-top-left-radius: 0;
 						border-bottom-left-radius: 0;

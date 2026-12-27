@@ -410,8 +410,10 @@ defineExpose<IParameterContent>({
 			&:not(:first-of-type) {
 				margin-top: 10px;
 			}
+			:deep(.paramitem.level_0) {
+				gap: 0.25em;
+			}
 			:deep(.child) {
-				width: calc(100% - @iconSize - 0.5em);
 				.holder::before {
 					left: -@iconSize - 0.25em;
 				}
@@ -442,6 +444,12 @@ defineExpose<IParameterContent>({
 			&.premium {
 				background-color: var(--color-premium-fadest);
 			}
+
+			&.defaultSize {
+				display: flex;
+				flex-direction: column;
+				gap: 0.25em;
+			}
 		}
 
 		&:not(:last-child) {
@@ -450,7 +458,6 @@ defineExpose<IParameterContent>({
 
 		.config {
 			overflow: hidden;
-			padding: 0.5em 0 0 0;
 			gap: 0.5em;
 			display: flex;
 			flex-direction: column;

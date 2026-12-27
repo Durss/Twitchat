@@ -26,12 +26,14 @@ type CounterOrValueData = TwitchatDataTypes.CounterData | TwitchatDataTypes.Valu
 
 /**
  * The JSDoc of each entry is turned into PLACEHOLDER_MODIFIERS.md by
- * "npm run genmodifiers", along with the ones of PlaceholderModifiers.ts
+ * "npm run genmodifiers", along with the ones of PlaceholderModifiers.ts.
+ * Autocomplete only suggests the ones flagged with @valuesOnly on Counters and Values.
  */
 const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	//#region Values / Counters
 	/**
 	 * Gets the value of a per-user Counter or Value for a specific user.
+	 * @valuesOnly
 	 * @param user Name or ID of the user. Can be a placeholder.
 	 * @example {VALUE_MY-VALUE.user("Durss")} => durss's value
 	 * @example {COUNTER_VALUE_MY-COUNTER.user("Durss")} => durss's counter
@@ -42,6 +44,7 @@ const MODIFIERS: { [name: string]: PlaceholderModifier } = {
 	/**
 	 * Tells if a specific user is part of a per-user Counter or Value.
 	 * Gives "true" or "false".
+	 * @valuesOnly
 	 * @param user Name or ID of the user. Can be a placeholder.
 	 * @example {VALUE_MY-VALUE.has("Durss")} => true
 	 * @example {COUNTER_VALUE_MY-COUNTER.has("{CUSTOM_USER}")} => false

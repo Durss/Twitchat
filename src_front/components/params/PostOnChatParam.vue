@@ -7,7 +7,6 @@
 	>
 		<ParamItem
 			class="parameter"
-			ref="paramItem"
 			:clearToggle="clearToggle"
 			:paramData="enabledParam"
 			:error="error != ''"
@@ -18,16 +17,7 @@
 			v-model="enabledParam.value"
 			:disabled="disabled"
 		>
-			<PlaceholderSelector
-				class="placeholders"
-				v-if="placeholderTarget && placeholders"
-				v-model="textParam.value"
-				:target="placeholderTarget"
-				:placeholders="placeholders"
-				@change="saveParams()"
-			/>
-
-			<div class="preview" ref="preview" v-if="messagePreview && showMessage">
+			<div class="preview parameter-child" ref="preview" v-if="messagePreview && showMessage">
 				<ChatMessage
 					class="message"
 					lightMode
@@ -51,7 +41,6 @@ import { nextTick, onBeforeMount, onBeforeUnmount, ref, useTemplateRef, watch } 
 import { useI18n } from "vue-i18n";
 import ChatMessage from "../messages/ChatMessage.vue";
 import ParamItem from "./ParamItem.vue";
-import PlaceholderSelector from "./PlaceholderSelector.vue";
 import { replacePlaceholders } from "@/utils/PlaceholderModifiers.js";
 
 const { t } = useI18n();
@@ -88,7 +77,6 @@ const emit = defineEmits<{
 }>();
 
 const rootEl = useTemplateRef<HTMLElement>("rootEl");
-const paramItem = useTemplateRef("paramItem");
 
 const messagePreview = ref<TwitchatDataTypes.MessageChatData | null>(null);
 const error = ref<string>("");
@@ -104,9 +92,6 @@ const textParam = ref<TwitchatDataTypes.ParameterData<string>>({
 	maxLength: 500,
 });
 
-const placeholderTarget = ref<HTMLTextAreaElement | null>(null);
-
-let isFirstRender: boolean = true;
 let focusHandler: (e: FocusEvent) => void;
 
 onBeforeMount(async () => {
@@ -126,6 +111,7 @@ onBeforeMount(async () => {
 		enabledParam.value.value = props.enabled || props.noToggle !== false;
 	}
 
+	textParam.value.placeholderList = props.placeholders;
 	enabledParam.value.labelKey = props.titleKey;
 	enabledParam.value.children = [textParam.value];
 	enabledParam.value.noInput = props.noToggle;
@@ -179,14 +165,6 @@ async function saveParams(saveToStore = true): Promise<void> {
 		emit("change");
 	}
 
-	if (enabledParam.value.value && isFirstRender) {
-		isFirstRender = false;
-
-		// Need to wait 2 renders after a refactor of the ParamItem
-		await nextTick();
-		await nextTick();
-		placeholderTarget.value = paramItem.value!.$el.getElementsByTagName("textarea")[0];
-	}
 	updatePreview();
 }
 
@@ -240,7 +218,10 @@ async function updatePreview(): Promise<void> {
 watch([() => textParam.value.value, () => enabledParam.value.value], () => saveParams());
 watch(
 	() => props.placeholders,
-	() => updatePreview(),
+	() => {
+		textParam.value.placeholderList = props.placeholders;
+		updatePreview();
+	},
 	{ deep: true },
 );
 </script>
@@ -250,9 +231,10 @@ watch(
 	display: flex;
 	flex-direction: column;
 	gap: 0.5em;
+	width: 100%;
 
-	.placeholders {
-		align-self: stretch;
+	.parameter {
+		flex: 1;
 	}
 
 	.message {

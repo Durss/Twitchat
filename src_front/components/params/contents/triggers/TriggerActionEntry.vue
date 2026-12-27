@@ -10,10 +10,6 @@
 			@empty="delete action.conditionList"
 		/>
 
-		<!-- <div v-if="action.conditionList" class="conditionLink">
-			<Icon name="merge" />
-		</div> -->
-
 		<TriggerActionDelayEntry
 			v-if="action.type == 'delay'"
 			:action="action"
@@ -77,7 +73,6 @@
 				/>
 			</template>
 			<template #right_actions>
-				<!-- <div class="actionList"> -->
 				<TTButton
 					icon="merge"
 					class="action"
@@ -104,7 +99,6 @@
 					v-if="noHeaderOptions === false && !readonly"
 					v-tooltip="$t('global.delete')"
 				/>
-				<!-- </div> -->
 			</template>
 
 			<div v-if="action.type === null" class="typeSelector">
@@ -1575,8 +1569,9 @@ function updateTwitchPermissionStates(): void {
 }
 
 .triggeractionentry {
-	// transition: all .15s;
-	margin: auto;
+	&.closed {
+		margin: auto;
+	}
 	& > :deep(.header) {
 		padding: 0;
 		.title {

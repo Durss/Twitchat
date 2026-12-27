@@ -690,8 +690,8 @@ function onKeyDown(e: KeyboardEvent): void {
 
 function onKeyUp(e: KeyboardEvent): void {
 	//Do not copy/past actions if focus is on a form input
-	const nodeName = (e.target as HTMLElement).nodeName;
-	if (["TEXTAREA", "INPUT"].indexOf(nodeName) > -1) return;
+	const target = e.target as HTMLElement;
+	if (["TEXTAREA", "INPUT"].includes(target.nodeName) || target.isContentEditable) return;
 	const metaKey = e.metaKey || e.ctrlKey;
 
 	//Delete selected actions

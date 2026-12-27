@@ -1,0 +1,133 @@
+.textinputwithhighlights {
+	.cm-editor {
+		width: 100%;
+		min-width: 0;
+		color: inherit;
+		&.cm-focused {
+			outline: none;
+		}
+	}
+
+	.cm-scroller {
+		font-family: inherit;
+		line-height: 1.4;
+		scrollbar-width: none;
+	}
+
+	.cm-content {
+		padding: 0;
+		caret-color: currentColor;
+		min-height: calc(var(--rows) * 1.4em);
+	}
+
+	.cm-line {
+		padding: 0;
+	}
+
+	.cm-placeholder {
+		color: var(--color-text-fade);
+		font-style: italic;
+	}
+
+	.cm-placeholderTag {
+		border-radius: var(--border-radius);
+		padding: 2px;
+		color: var(--color-light);
+		background-color: var(--color-primary);
+		text-decoration: underline var(--color-primary);
+	}
+}
+
+// Autocomplete list
+.cm-tooltip.cm-tooltip-autocomplete.placeholderCompletion {
+	&,
+	.cm-tooltip {
+		border: none;
+		border-radius: var(--border-radius);
+		background-color: var(--background-color-secondary);
+		color: var(--color-text);
+		box-shadow: 0 0 0.5em rgba(0, 0, 0, 0.5);
+		z-index: 9999;
+	}
+
+	& > ul {
+		font-family: var(--font-inter);
+		font-size: 1rem;
+		max-height: 18em;
+		max-width: min(35em, 95vw);
+		scrollbar-width: thin;
+
+		& > li {
+			display: flex;
+			align-items: baseline;
+			gap: 0.75em;
+			padding: 0.25em 0.5em;
+
+			&:hover {
+				background-color: var(--color-secondary-fade);
+			}
+
+			&[aria-selected] {
+				background-color: var(--color-secondary);
+				color: var(--color-light);
+			}
+		}
+
+		& > completion-section {
+			display: block;
+			padding: 0.5em 0.75em;
+			border: none;
+			opacity: 1;
+			color: var(--color-light);
+			background-color: var(--color-primary);
+			font-size: 0.7em;
+			font-weight: bold;
+			letter-spacing: 0.1em;
+			text-transform: uppercase;
+		}
+	}
+
+	.cm-completionLabel {
+		flex-shrink: 0;
+	}
+
+	.cm-completionMatchedText {
+		text-decoration: none;
+		font-weight: bold;
+	}
+
+	.cm-completionDetail {
+		margin-left: 0;
+		font-style: normal;
+		font-size: 0.85em;
+		opacity: 0.7;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	// details panel displayed next to the list
+	.cm-completionInfo {
+		font-family: var(--font-inter);
+		font-size: 0.9rem;
+		line-height: 1.3;
+		padding: 0.75em;
+		max-width: 25em;
+
+		ul {
+			margin: 0.5em 0;
+			padding-left: 1.25em;
+			list-style: disc;
+		}
+
+		strong {
+			font-weight: bold;
+		}
+
+		code {
+			display: block;
+			margin-top: 0.5em;
+			opacity: 0.8;
+			white-space: pre-wrap;
+		}
+	}
+}

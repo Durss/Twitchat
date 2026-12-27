@@ -198,9 +198,13 @@ const { t } = useI18n();
 const emit = defineEmits<{ insert: [string]; "update:modelValue": [string] }>();
 const props = defineProps<{
 	placeholders: TwitchatDataTypes.PlaceholderEntry[];
+	/**
+	 * either a field to insert placeholder to or a component exposing an "insert" method
+	 */
 	target?:
 		| (HTMLInputElement | HTMLTextAreaElement)
 		| Promise<HTMLInputElement | HTMLTextAreaElement>
+		| { insert: (text: string) => void }
 		| null;
 	copyMode?: boolean;
 	popoutMode?: boolean;
@@ -308,8 +312,10 @@ const flattenedCategoryEntries = computed<TwitchatDataTypes.PlaceholderEntry[]>(
 async function insert(h: TwitchatDataTypes.PlaceholderEntry): Promise<void> {
 	if (props.target) {
 		const target = await Promise.resolve(props.target);
-		if (target) {
-			const tag = "{" + h.tag + "}";
+		const tag = "{" + h.tag + "}";
+		if (target && "insert" in target) {
+			target.insert(tag);
+		} else if (target) {
 			let carretPos = target.selectionStart || 0;
 			// Append tag to text
 			const text =

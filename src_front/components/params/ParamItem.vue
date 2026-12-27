@@ -125,7 +125,13 @@
 					}"
 				/>
 
-				<label :for="'text' + key" v-if="label" v-html="label" />
+				<label
+					:for="'text' + key"
+					:id="'label' + key"
+					v-if="label"
+					v-html="label"
+					@click="textInputWithHighlightsRef?.focus()"
+				/>
 				<div class="inputHolder" :class="{ privateField: paramData.isPrivate }">
 					<Icon
 						v-if="paramData.isPrivate"
@@ -135,19 +141,46 @@
 					/>
 
 					<Icon class="loader" name="loader" v-if="loading" />
+
 					<TextInputWithHighlights
-						ref="textInput"
-						v-else-if="useTextarea && !paramData.noInput"
-						multiline
-						:class="{ autoGrow: autoGrow, multiline: autoMultiline }"
+						ref="textInputWithHighlights"
+						v-else-if="
+							paramData.type == 'string' && hasPlaceholders && !paramData.noInput
+						"
+						:multiline="useTextarea"
+						:key="useTextarea ? 'multiline' : 'single'"
+						:class="{ singleRow: autoGrow && !autoMultiline }"
 						:tabindex="tabindex"
 						v-model="textValue"
 						:placeholders="paramData.placeholderList"
+						:minRows="autoGrow ? 1 : 3"
+						:labelledby="label ? 'label' + key : undefined"
+						:placeholder="placeholder"
+						:autofocus="autofocus"
+						:maxlength="paramData.maxLength ? paramData.maxLength : 524288"
+						:disabled="
+							premiumLocked || disabled !== false || paramData.disabled === true
+						"
+						:readonly="readonly"
+						@focus="emit('focus')"
+						@blur="
+							clampValue();
+							emit('blur');
+						"
+						@input="onInput"
+					/>
+
+					<textarea
+						ref="textInput"
+						v-else-if="useTextarea && !paramData.noInput"
+						:class="{ autoGrow: autoGrow, multiline: autoMultiline }"
+						:tabindex="tabindex"
+						v-model="textValue"
+						v-autofocus="autofocusLocal"
 						:rows="autoGrow ? 1 : 3"
 						:id="'text' + key"
 						:name="paramData.fieldName"
 						:placeholder="placeholder"
-						:autofocus="autofocusLocal"
 						:maxlength="paramData.maxLength ? paramData.maxLength : 524288"
 						:disabled="
 							premiumLocked || disabled !== false || paramData.disabled === true
@@ -158,30 +191,6 @@
 						@input="onInput"
 					/>
 
-					<TextInputWithHighlights
-						ref="textInput"
-						v-else-if="paramData.type == 'string' && !paramData.noInput"
-						:tabindex="tabindex"
-						v-model="textValue"
-						:placeholders="paramData.placeholderList"
-						:autofocus="autofocusLocal"
-						:name="paramData.fieldName"
-						:id="'text' + key"
-						:placeholder="placeholder"
-						:maxlength="paramData.maxLength ? paramData.maxLength : 524288"
-						:disabled="
-							premiumLocked || disabled !== false || paramData.disabled === true
-						"
-						:readonly="readonly"
-						autocomplete="off"
-						@focus="emit('focus')"
-						@blur="
-							clampValue();
-							emit('blur');
-						"
-						@input="onInput"
-					/>
-
 					<input
 						v-else-if="!paramData.noInput"
 						:tabindex="tabindex"
@@ -189,7 +198,7 @@
 						v-autofocus="autofocusLocal"
 						:name="paramData.fieldName"
 						:id="'text' + key"
-						:type="paramData.type == 'datetime' ? 'datetime-local' : paramData.type"
+						:type="nativeInputType"
 						:step="paramData.type == 'time' ? 1 : undefined"
 						:placeholder="placeholder"
 						:maxlength="paramData.maxLength ? paramData.maxLength : 524288"
@@ -664,7 +673,7 @@
 				:premium="premiumOnlyLocal"
 				:popoutMode="placeholdersAsPopout"
 				:alert="alert || errorLocal"
-				:target="placeholderTarget"
+				:target="textInputWithHighlightsRef"
 				@update:modelValue="onPlaceholderModelValue($event)"
 				@insert="insertPlaceholder"
 			/>
@@ -680,7 +689,7 @@
 			:premium="premiumOnlyLocal"
 			:popoutMode="placeholdersAsPopout"
 			:alert="alert || errorLocal"
-			:target="placeholderTarget"
+			:target="textInputWithHighlightsRef"
 			@update:modelValue="onPlaceholderModelValue($event)"
 			@insert="insertPlaceholder"
 		/>
@@ -755,6 +764,7 @@ import TwitchUtils from "@/utils/twitch/TwitchUtils";
 import {
 	ref,
 	computed,
+	defineAsyncComponent,
 	watch,
 	onMounted,
 	nextTick,
@@ -776,7 +786,6 @@ import PlaceholderSelector from "./PlaceholderSelector.vue";
 import SearchableSelect from "./SearchableSelect.vue";
 import Config from "@/utils/Config";
 import PlaceholderField from "../PlaceholderField.vue";
-import TextInputWithHighlights from "../TextInputWithHighlights.vue";
 import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth";
 import { storeParams as useStoreParams } from "@/store/params/storeParams";
 import { usePlaceDropdown } from "@/composables/usePlaceDropDown";
@@ -785,6 +794,11 @@ import type { VueSelectInstance } from "vue-select";
 import { useEmptySlot } from "@/composables/useEmptySlot";
 import Icon from "../Icon.vue";
 import ChatMessage from "../messages/ChatMessage.vue";
+
+//CodeMirror is heavy, only load it for fields accepting placeholders
+const TextInputWithHighlights = defineAsyncComponent(
+	() => import("../TextInputWithHighlights.vue"),
+);
 
 defineOptions({ name: "ParamItem" }); //This is needed so recursion works properly
 
@@ -844,12 +858,12 @@ const { getAsset } = asset();
 const { isEmptySlot } = useEmptySlot();
 const rootElRef = useTemplateRef("rootEl");
 const textInputRef = useTemplateRef("textInput");
+const textInputWithHighlightsRef = useTemplateRef("textInputWithHighlights");
 const vueSelectRef = useTemplateRef<VueSelectInstance>("vueSelect");
 const paramChildrenRef = useTemplateRef<ComponentPublicInstance[]>("paramChild");
 
 const key = Math.random().toString();
 const children = ref<TwitchatDataTypes.ParameterData<unknown, unknown, unknown>[]>([]);
-const placeholderTarget = ref<HTMLTextAreaElement | HTMLInputElement | null>(null);
 const errorLocal = ref(false);
 const premiumOnlyLocal = ref(false);
 const autofocusLocal = ref(false);
@@ -943,6 +957,11 @@ let resizeObserver: ResizeObserver | null = null;
 // follows their content instead of a fixed row count.
 const useTextarea = computed((): boolean => {
 	return props.paramData.type == "string" && props.paramData.longText !== false;
+});
+
+const nativeInputType = computed((): string => {
+	if (props.paramData.type == "datetime") return "datetime-local";
+	return props.paramData.type == "string" ? "text" : props.paramData.type;
 });
 
 const autoGrow = computed((): boolean => {
@@ -1093,19 +1112,24 @@ function clickItem(event: MouseEvent): void {
 
 /**
  * Grows the auto-mode <textarea> to fit its content and toggles the multi-line
- * column layout. Because the element is never swapped (unlike the old
+ * column layout. The placeholder editor grows on its own, only its layout is
+ * handled here. Because the element is never swapped (unlike the old
  * <input> → <textarea> promotion) the native undo stack and caret are kept.
  */
 function autoResize(): void {
-	const el = textInputRef.value?.field;
-	if (!autoGrow.value || !(el instanceof HTMLTextAreaElement)) return;
+	const editor = textInputWithHighlightsRef.value;
+	const el = textInputRef.value;
+	if (!autoGrow.value || (!editor && !el)) return;
 
 	const value = ((props.paramData.value as string) ?? "").toString();
 
 	if (!autoMultiline.value) {
 		// Single-line mode: the field is capped to one row by CSS. Promote to the
 		// multi-line layout as soon as the content no longer fits on that row.
-		if (value.includes("\n") || el.scrollHeight > el.clientHeight + 1) {
+		const overflows = editor
+			? editor.isWrapping()
+			: !!el && el.scrollHeight > el.clientHeight + 1;
+		if (value.includes("\n") || overflows) {
 			autoMultiline.value = true;
 			autoMultilineThreshold = value.length;
 			nextTick(autoResize);
@@ -1114,7 +1138,7 @@ function autoResize(): void {
 		// Multi-line mode: match the field height to its content, capped so the
 		// field doesn't grow without bound (it scrolls past the cap instead). Once
 		// the user has dragged the resize handle we leave their height alone.
-		if (!userResizedMultiline) {
+		if (el && !userResizedMultiline) {
 			el.style.height = "auto";
 			el.style.height = Math.min(el.scrollHeight, AUTO_GROW_MAX_HEIGHT) + "px";
 			autoGrowHeight = el.offsetHeight;
@@ -1126,7 +1150,8 @@ function autoResize(): void {
 			autoMultilineThreshold = Infinity;
 			userResizedMultiline = false;
 			autoGrowHeight = -1;
-			el.style.height = "";
+			const field: HTMLElement | null = el ?? editor?.$el;
+			if (field) field.style.height = "";
 		}
 	}
 }
@@ -1612,14 +1637,6 @@ onMounted(() => {
 		updateSelectedListValue();
 	}
 
-	if (props.paramData.placeholderList && props.paramData.placeholderList.length > 0) {
-		if (props.paramData.type == "string") {
-			placeholderTarget.value = rootElRef.value!.querySelector("textarea,input");
-			// }else{
-			// throw new Error("For \"placeholderList\" to work, \"paramData\" type must be \"text\". Current type is \""+props.paramData.type+"\"");
-		}
-	}
-
 	//Set this to true so the text field keeps focus across re-renders.
 	//This won't affect first rendering, only subsequent ones
 	autofocusLocal.value = true;
@@ -1633,11 +1650,11 @@ onMounted(() => {
 	// Auto-grow fields become manually resizable once they've expanded to
 	// multi-line. Watch for a height that we didn't set ourselves (i.e. the user
 	// dragged the resize handle) and, from then on, stop auto-fitting the height.
-	const textField = textInputRef.value?.field;
-	if (autoGrow.value && textField instanceof HTMLTextAreaElement) {
+	const textField = textInputRef.value;
+	if (autoGrow.value && textField) {
 		resizeObserver = new ResizeObserver(() => {
-			const el = textInputRef.value?.field;
-			if (!(el instanceof HTMLTextAreaElement)) return;
+			const el = textInputRef.value;
+			if (!el) return;
 			if (!autoMultiline.value || userResizedMultiline || autoGrowHeight < 0) return;
 			if (Math.abs(el.offsetHeight - autoGrowHeight) > 1) {
 				userResizedMultiline = true;
@@ -1697,6 +1714,9 @@ watch(
 	},
 	{ deep: true },
 );
+
+//Loaded on demand, it may show up long after the component is mounted
+watch(textInputWithHighlightsRef, () => autoResize(), { flush: "post" });
 
 watch(
 	() => props.paramData.placeholderList,
@@ -1839,7 +1859,7 @@ watch(
 		.content {
 			.text {
 				input,
-				.textinputwithhighlights :deep(input) {
+				.textinputwithhighlights {
 					padding-right: 3em;
 				}
 			}
@@ -1859,7 +1879,8 @@ watch(
 			flex-direction: row;
 			align-items: center;
 			row-gap: 0.25em;
-			&:has(input) {
+			&:has(input),
+			&:has(.textinputwithhighlights) {
 				flex-wrap: wrap;
 			}
 		}
@@ -1936,7 +1957,7 @@ watch(
 
 					&.privateField {
 						input,
-						.textinputwithhighlights :deep(input) {
+						.textinputwithhighlights {
 							padding-left: 1.75em;
 						}
 						.privateIcon {
@@ -2058,13 +2079,11 @@ watch(
 			width: 100%;
 		}
 
-		//String fields are rendered by <TextInputWithHighlights>, out of this
-		//component's scope. Its layout already makes them fill the width.
 		.textinputwithhighlights {
-			:deep(input),
-			:deep(textarea) {
-				transition: background-color 0.25s;
-				text-overflow: ellipsis;
+			transition: background-color 0.25s;
+			//Not grown yet, see autoResize()
+			&.singleRow {
+				resize: none;
 			}
 		}
 
@@ -2101,8 +2120,7 @@ watch(
 			}
 		}
 
-		textarea,
-		.textinputwithhighlights :deep(textarea) {
+		textarea {
 			resize: vertical;
 			width: 100%;
 
@@ -2194,7 +2212,7 @@ watch(
 			height: calc(100% - 4px);
 		}
 		input,
-		.textinputwithhighlights :deep(input),
+		.textinputwithhighlights,
 		.button {
 			padding-right: 1.5em;
 		}

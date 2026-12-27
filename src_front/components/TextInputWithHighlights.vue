@@ -1,312 +1,376 @@
 <template>
-	<div class="textinputwithhighlights">
-		<textarea
-			v-if="multiline"
-			ref="field"
-			v-bind="$attrs"
-			v-model="value"
-			v-autofocus="autofocus"
-			v-on="mirrorListeners"
-		></textarea>
-		<input
-			v-else
-			ref="field"
-			type="text"
-			v-bind="$attrs"
-			v-model="value"
-			v-autofocus="autofocus"
-			v-on="mirrorListeners"
-		/>
-		<div class="mirror" ref="mirror" aria-hidden="true" v-if="active">
-			<div class="content" ref="mirrorContent" :class="{ singleLine: !multiline }"></div>
-		</div>
-	</div>
+	<div
+		class="textinputwithhighlights input-field"
+		:class="{ multiline, disabled }"
+		:style="{ '--rows': multiline ? minRows : 1 }"
+		ref="root"
+		translate="no"
+		@keydown.capture="onKeyDownCapture"
+		@keydown="onKeyDown"
+		@pointermove="onPointerMove"
+		@pointerleave="hover(null)"
+	></div>
 </template>
 
 <script setup lang="ts">
+import { hideTooltipPart, showTooltipPart } from "@/directives/tooltip";
 import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
+import { placeholderCompletion } from "@/utils/placeholderCompletion";
 import { findPlaceholders } from "@/utils/PlaceholderModifiers";
-import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
-
-defineOptions({ inheritAttrs: false });
+import TriggerUtils from "@/utils/TriggerUtils";
+import { closeCompletion, completionStatus } from "@codemirror/autocomplete";
+import { history, historyKeymap, insertNewline, standardKeymap } from "@codemirror/commands";
+import {
+	Annotation,
+	Compartment,
+	EditorState,
+	StateEffect,
+	StateField,
+	type Extension,
+	type Text,
+} from "@codemirror/state";
+import {
+	Decoration,
+	EditorView,
+	keymap,
+	placeholder as placeholderExtension,
+	tooltips,
+	type DecorationSet,
+} from "@codemirror/view";
+import {
+	computed,
+	nextTick,
+	onBeforeUnmount,
+	onMounted,
+	shallowRef,
+	useTemplateRef,
+	watch,
+} from "vue";
+import { useI18n } from "vue-i18n";
 
 const props = withDefaults(
 	defineProps<{
 		multiline?: boolean;
 		placeholders?: TwitchatDataTypes.PlaceholderEntry[];
-		//Applies v-autofocus to the field, a directive set on the component would land on its root
+		placeholder?: string;
+		minRows?: number | string;
+		maxlength?: number | string;
+		tabindex?: number | string;
+		disabled?: boolean;
+		readonly?: boolean;
 		autofocus?: boolean;
+		/**
+		 * ID of the element naming the field, a <label for> only works on native fields
+		 */
+		labelledby?: string;
 	}>(),
 	{
 		multiline: false,
 		placeholders: () => [],
+		placeholder: "",
+		minRows: 3,
+		disabled: false,
+		readonly: false,
 		autofocus: false,
 	},
 );
-
+const emit = defineEmits<{
+	focus: [];
+	blur: [];
+	/**
+	 * Only when edited by the user, once the model is updated
+	 */
+	input: [];
+}>();
 const value = defineModel<string>({ default: "" });
 
-const CSS_HIGHLIGHT_ID = "twitchat-text-placeholder";
+const { t } = useI18n();
+const rootRef = useTemplateRef("root");
+const viewRef = shallowRef<EditorView | null>(null);
 
-/**
- * Styles to copy from the input and applied to the mirror holder.
- * This makes sure mirror looks as close as possible to the input
- */
-const TYPOGRAPHY_STYLES = [
-	"font-family",
-	"font-size",
-	"font-weight",
-	"font-style",
-	"font-variant",
-	"font-stretch",
-	"font-kerning",
-	"font-feature-settings",
-	"font-variation-settings",
-	"line-height",
-	"letter-spacing",
-	"word-spacing",
-	"text-indent",
-	"text-transform",
-	"text-align",
-	"tab-size",
-	"direction",
-	"padding-top",
-	"padding-right",
-	"padding-bottom",
-	"padding-left",
-];
-const WRAPPING_STYLES = ["white-space", "overflow-wrap", "word-break"];
-const BORDER_WIDTH_STYLES = [
-	"border-top-width",
-	"border-right-width",
-	"border-bottom-width",
-	"border-left-width",
-];
+// helps differentiate changes from the model, not the user
+const external = Annotation.define<boolean>();
+const refreshHighlights = StateEffect.define<null>();
+// holds the options that can change after creation
+const options = new Compartment();
+let completionOpened = false;
+// placeholder under the mouse
+let hovered: HTMLElement | null = null;
 
-const highlightSupported =
-	typeof Highlight != "undefined" && typeof CSS != "undefined" && !!CSS.highlights;
-
-const fieldRef = useTemplateRef("field");
-const mirrorRef = useTemplateRef("mirror");
-const mirrorContentRef = useTemplateRef("mirrorContent");
-
-const knownTags = computed(() => new Set(props.placeholders.map((p) => p.tag.toUpperCase())));
-
-//Without placeholders there's nothing to highlight, the field stays a plain one
-const active = computed(() => highlightSupported && knownTags.value.size > 0);
-const mirrorListeners = computed(() =>
-	active.value ? { input: refresh, scroll: syncScroll } : {},
+const entriesByTag = computed(
+	() => new Map(props.placeholders.map((p) => [p.tag.toUpperCase(), p])),
 );
 
-//Only created once a mirror is mounted
-let resizeObserver: ResizeObserver | null = null;
-let ranges: Range[] = [];
-let fieldWidth = 0;
-let fieldHeight = 0;
-
-watch(
-	[fieldRef, mirrorRef],
-	([field, mirror]) => {
-		resizeObserver?.disconnect();
-		clearRanges();
-		if (!field || !mirror) return;
-		fieldWidth = fieldHeight = 0;
-		resizeObserver ??= new ResizeObserver(onFieldResize);
-		resizeObserver.observe(field);
-		copyFieldStyles();
-		refresh();
+const highlights = StateField.define<DecorationSet>({
+	create: (state) => buildHighlights(state.doc),
+	update(current, tr) {
+		const refresh = tr.docChanged || tr.effects.some((e) => e.is(refreshHighlights));
+		return refresh ? buildHighlights(tr.newDoc) : current;
 	},
-	{ flush: "post" },
-);
-
-watch(
-	value,
-	() => {
-		const content = mirrorContentRef.value;
-		if (content && content.textContent !== fieldRef.value?.value) refresh();
-	},
-	{ flush: "post" },
-);
-
-watch(knownTags, () => refresh());
-
-onBeforeUnmount(() => {
-	if (!resizeObserver) return;
-	resizeObserver.disconnect();
-	clearRanges();
-	if (CSS.highlights.get(CSS_HIGHLIGHT_ID)?.size === 0) {
-		CSS.highlights.delete(CSS_HIGHLIGHT_ID);
-	}
+	provide: (field) => EditorView.decorations.from(field),
 });
 
-function focus(): void {
-	fieldRef.value?.focus();
-}
-
-/**
- * Copies the field's text to the mirror and highlights its placeholders
- */
-function refresh(): void {
-	const field = fieldRef.value;
-	const content = mirrorContentRef.value;
-	if (!field || !content) return;
-
-	clearRanges();
-	// read from field itself as it's more reactive on mobile
-	const text = field.value;
-	const node =
-		content.firstChild instanceof Text ? content.firstChild : content.appendChild(new Text());
-	node.data = text;
-
-	const occurrences = findPlaceholders(text, (tag) => knownTags.value.has(tag));
-	if (occurrences.length > 0) {
-		const highlight = getHighlight();
-		for (const occurrence of occurrences) {
-			const range = new Range();
-			range.setStart(node, occurrence.start);
-			range.setEnd(node, occurrence.end);
-			highlight.add(range);
-			ranges.push(range);
-		}
-	}
-
-	replaceMirror();
-	syncScroll();
-}
-
-function getHighlight(): Highlight {
-	let highlight = CSS.highlights.get(CSS_HIGHLIGHT_ID);
-	if (!highlight) {
-		highlight = new Highlight();
-		CSS.highlights.set(CSS_HIGHLIGHT_ID, highlight);
-	}
-	return highlight;
-}
-
-function clearRanges(): void {
-	if (ranges.length == 0) return;
-	const highlight = CSS.highlights.get(CSS_HIGHLIGHT_ID);
-	for (const range of ranges) highlight?.delete(range);
-	ranges = [];
-}
-
-function onFieldResize(entries: ResizeObserverEntry[]): void {
-	const size = entries[entries.length - 1]?.borderBoxSize?.[0];
-	if (size) {
-		fieldWidth = size.inlineSize;
-		fieldHeight = size.blockSize;
-	}
-	copyFieldStyles();
-	replaceMirror();
-}
-
-/**
- * Applies the field's styles to the mirror so it renders as close as possible
- */
-function copyFieldStyles(): void {
-	const field = fieldRef.value;
-	const mirror = mirrorRef.value;
-	const content = mirrorContentRef.value;
-	if (!field || !mirror || !content) return;
-
-	const style = getComputedStyle(field);
-	for (const name of TYPOGRAPHY_STYLES) {
-		content.style.setProperty(name, style.getPropertyValue(name));
-	}
-	for (const name of WRAPPING_STYLES) {
-		if (props.multiline) content.style.setProperty(name, style.getPropertyValue(name));
-		else content.style.removeProperty(name);
-	}
-	for (const name of BORDER_WIDTH_STYLES) {
-		mirror.style.setProperty(name, style.getPropertyValue(name));
-	}
-	//A <textarea> clips its scrolled text on its padding box, like the mirror,
-	//but an <input> clips it horizontally on its content box
-	if (props.multiline) mirror.style.removeProperty("clip-path");
-	else mirror.style.clipPath = `inset(0 ${style.paddingRight} 0 ${style.paddingLeft})`;
-}
-
-/**
- * Place the mirror
- */
-function replaceMirror(): void {
-	const field = fieldRef.value;
-	const mirror = mirrorRef.value;
-	if (!field || !mirror) return;
-
-	const borderX =
-		parseFloat(mirror.style.borderLeftWidth) + parseFloat(mirror.style.borderRightWidth);
-	const borderY =
-		parseFloat(mirror.style.borderTopWidth) + parseFloat(mirror.style.borderBottomWidth);
-	const vScrollbarWidth = Math.max(
-		0,
-		Math.round(field.offsetWidth - field.clientWidth - borderX),
+function buildHighlights(doc: Text): DecorationSet {
+	const found = findPlaceholders(doc.toString(), (tag) => entriesByTag.value.has(tag));
+	return Decoration.set(
+		found.map((o) =>
+			Decoration.mark({
+				class: "cm-placeholderTag",
+				attributes: { "data-tag": o.tag },
+			}).range(o.start, o.end),
+		),
 	);
-	const hScrollbarHeight = Math.max(
-		0,
-		Math.round(field.offsetHeight - field.clientHeight - borderY),
-	);
-	mirror.style.left = field.offsetLeft + "px";
-	mirror.style.top = field.offsetTop + "px";
-	mirror.style.width = (fieldWidth || field.offsetWidth) - vScrollbarWidth + "px";
-	mirror.style.height = (fieldHeight || field.offsetHeight) - hScrollbarHeight + "px";
 }
 
-function syncScroll(): void {
-	const field = fieldRef.value;
-	const content = mirrorContentRef.value;
-	if (!field || !content) return;
-	content.style.transform = `translate(${-field.scrollLeft}px, ${-field.scrollTop}px)`;
+function getDescription(entry: TwitchatDataTypes.PlaceholderEntry): string {
+	return entry.descKey ? t(entry.descKey, entry.descReplacedValues ?? {}) : "";
 }
 
-defineExpose({ field: fieldRef, focus });
+/**
+ * Displays the description of given placeholder as a tooltip
+ */
+function hover(target: HTMLElement | null, immediately = false): void {
+	if (target === hovered) return;
+	hovered = target;
+	//Set on the root, the tooltip adds an attribute that CodeMirror would see as an edit
+	const root = rootRef.value;
+	if (!root) return;
+	const entry = target && entriesByTag.value.get(target.dataset.tag!);
+	if (entry) showTooltipPart(root, target, getDescription(entry));
+	else hideTooltipPart(root, immediately);
+}
+
+function onPointerMove(event: PointerEvent): void {
+	if (event.pointerType == "touch") return;
+	const target = event.target as Element;
+	hover(target.closest<HTMLElement>(".cm-placeholderTag"));
+}
+
+/**
+ * CodeMirror only knows "\n", and a single line field can't hold any
+ */
+function normalize(text: unknown): string {
+	return String(text ?? "").replace(/\r\n?|\n/g, props.multiline ? "\n" : " ");
+}
+
+function buildOptions(): Extension {
+	const attributes: Record<string, string> = {
+		"aria-multiline": props.multiline.toString(),
+		"aria-disabled": props.disabled.toString(),
+		spellcheck: "true",
+		autocorrect: "on",
+		autocapitalize: "sentences",
+	};
+	if (props.labelledby) attributes["aria-labelledby"] = props.labelledby;
+	if (props.tabindex != undefined) attributes.tabindex = props.tabindex.toString();
+	return [
+		EditorState.readOnly.of(props.disabled || props.readonly),
+		EditorView.editable.of(!props.disabled),
+		EditorView.contentAttributes.of(attributes),
+		props.placeholder ? placeholderExtension(props.placeholder) : [],
+	];
+}
+
+function getMaxLength(): number {
+	return props.maxlength == undefined ? Infinity : Number(props.maxlength);
+}
+
+/**
+ * Same as the native maxlength: only limits what the user types
+ */
+const limitLength = EditorState.transactionFilter.of((tr) => {
+	if (!tr.docChanged || tr.annotation(external)) return tr;
+	if (!props.multiline && tr.newDoc.lines > 1) return [];
+	const max = getMaxLength();
+	return tr.newDoc.length > max && tr.newDoc.length > tr.startState.doc.length ? [] : tr;
+});
+
+/**
+ * Cuts the pasted text to what the field can still hold
+ */
+function filterPaste(text: string, state: EditorState): string {
+	const { from, to } = state.selection.main;
+	const availableCharCount = Math.max(0, getMaxLength() - (state.doc.length - (to - from)));
+	return normalize(text).slice(0, availableCharCount);
+}
+
+function onEnter(view: EditorView): boolean {
+	if (props.multiline) return insertNewline(view);
+	view.dom.closest("form")?.requestSubmit();
+	return true;
+}
+
+onMounted(() => {
+	const doc = normalize(value.value);
+	const view = new EditorView({
+		parent: rootRef.value!,
+		state: EditorState.create({
+			doc,
+			selection: { anchor: doc.length },
+			extensions: [
+				options.of(buildOptions()),
+				placeholderCompletion({
+					getPlaceholders: () => props.placeholders,
+					isKnownTag: (tag) => entriesByTag.value.has(tag.toUpperCase()),
+					getCategory: (entry) => TriggerUtils.getPlaceholderCategory(entry),
+					getDescription,
+					categoryLabel: (category) =>
+						t("global.placeholder_selector_categories." + category),
+					modifierLabel: (key) => t("placeholder_modifiers." + key),
+				}),
+				highlights,
+				limitLength,
+				EditorView.clipboardInputFilter.of(filterPaste),
+				history(),
+				keymap.of([{ key: "Enter", run: onEnter }, ...historyKeymap, ...standardKeymap]),
+				props.multiline ? EditorView.lineWrapping : [],
+				// attach tooltips (like auto complete list) to body so no parent css can break their positioning
+				tooltips({ parent: document.body }),
+				EditorView.updateListener.of((update) => {
+					if (update.docChanged || completionStatus(update.state)) hover(null, true);
+					if (
+						update.docChanged &&
+						!update.transactions.some((tr) => tr.annotation(external))
+					) {
+						value.value = update.state.doc.toString();
+						emit("input");
+						//The parent may have refused or altered the value
+						void nextTick(syncFromModel);
+					}
+					if (update.focusChanged) {
+						if (update.view.hasFocus) {
+							window.addEventListener("keydown", onWindowKeyDown, true);
+							emit("focus");
+						} else {
+							window.removeEventListener("keydown", onWindowKeyDown, true);
+							emit("blur");
+						}
+					}
+				}),
+			],
+		}),
+	});
+	viewRef.value = view;
+	if (props.autofocus) view.focus();
+});
+
+onBeforeUnmount(() => {
+	hover(null, true);
+	window.removeEventListener("keydown", onWindowKeyDown, true);
+	viewRef.value?.destroy();
+	viewRef.value = null;
+});
+
+/**
+ * Displays the model's value, only replaces what differs so the caret stays in place
+ */
+function syncFromModel(): void {
+	const view = viewRef.value;
+	if (!view) return;
+	const text = normalize(value.value);
+	const current = view.state.doc.toString();
+	if (current === text) return;
+	const max = Math.min(current.length, text.length);
+	let start = 0;
+	while (start < max && current[start] === text[start]) start++;
+	let end = 0;
+	while (end < max - start && current.at(-1 - end) === text.at(-1 - end)) end++;
+	view.dispatch({
+		changes: {
+			from: start,
+			to: current.length - end,
+			insert: text.slice(start, text.length - end),
+		},
+		selection: view.hasFocus ? undefined : { anchor: text.length },
+		annotations: external.of(true),
+	});
+}
+
+watch(value, syncFromModel);
+
+watch(
+	() => [props.disabled, props.readonly, props.placeholder, props.tabindex, props.labelledby],
+	() => viewRef.value?.dispatch({ effects: options.reconfigure(buildOptions()) }),
+);
+
+watch(entriesByTag, () => viewRef.value?.dispatch({ effects: refreshHighlights.of(null) }));
+
+/**
+ * Catch escape key if an autocomplete list is open to avoid closing parent panel/modal
+ */
+function onWindowKeyDown(event: KeyboardEvent): void {
+	const view = viewRef.value;
+	if (event.key != "Escape" || !view) return;
+	// close auto complete if opened
+	if (!closeCompletion(view)) return;
+	event.preventDefault();
+	event.stopPropagation();
+}
+
+/**
+ * Keys used by the list (Enter, arrows...) must not reach the parents, they'd submit the form it's in
+ */
+function onKeyDownCapture(): void {
+	completionOpened = !!viewRef.value && completionStatus(viewRef.value.state) == "active";
+}
+
+function onKeyDown(event: KeyboardEvent): void {
+	if (completionOpened && event.defaultPrevented) event.stopPropagation();
+}
+
+defineExpose({
+	focus: () => {
+		viewRef.value?.focus();
+	},
+
+	/**
+	 * Inserts given text at current caret's pos
+	 */
+	insert: (text: string): void => {
+		const view = viewRef.value;
+		if (!view) return;
+		view.dispatch(view.state.replaceSelection(text), { userEvent: "input" });
+		view.focus();
+	},
+
+	/**
+	 * Tells if the content takes more than a row
+	 */
+	isWrapping: () => {
+		const content = viewRef.value?.contentDOM;
+		if (!content?.clientWidth) return false;
+		return content.scrollHeight > parseFloat(getComputedStyle(content).lineHeight) * 1.5;
+	},
+});
 </script>
 
 <style scoped lang="less">
 .textinputwithhighlights {
-	position: relative;
 	display: flex;
+	width: 100%;
+	min-width: 0;
+	cursor: text;
+	//Same as a native field, its content must not affect the layout around
+	contain: inline-size;
+	contain-intrinsic-inline-size: 12em;
 
-	& > input,
-	& > textarea {
-		flex-grow: 1;
-		min-width: 0;
+	&.multiline {
+		resize: vertical;
+		overflow: hidden;
+		min-height: 1.9em;
+		//Grows with its content up to there, unless resized by the user
+		&:not([style*="height"]) {
+			max-height: 14em;
+		}
 	}
 
-	&:has(> :disabled) .mirror {
+	&.disabled {
+		cursor: auto;
 		opacity: 0.5;
 	}
 
-	.mirror {
-		position: absolute;
-		top: 0;
-		left: 0;
-		box-sizing: border-box;
-		border-style: solid;
-		border-color: transparent;
-		overflow: hidden;
-		color: transparent;
-		pointer-events: none;
-		user-select: none;
-		z-index: -1;
-
-		.content {
-			box-sizing: border-box;
-			white-space: pre-wrap;
-			overflow-wrap: break-word;
-
-			&.singleLine {
-				height: 100%;
-				display: flex;
-				align-items: center;
-				white-space: pre;
-			}
-
-			&::highlight(twitchat-text-placeholder) {
-				background-color: var(--color-primary-fader);
-				text-decoration: underline var(--color-primary);
-			}
-		}
+	&:focus-within {
+		outline: auto;
 	}
 }
 </style>

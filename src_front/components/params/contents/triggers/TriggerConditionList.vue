@@ -145,6 +145,8 @@ function handleClickOutside(event: MouseEvent): void {
 		//a tooltip is used for the placeholder list on the condition's value input
 		if (parent.classList.contains("tippy-content")) return;
 		if (parent.classList.contains("vs__dropdown-menu")) return;
+		//Suggestions of a <TextInputWithHighlights>
+		if (parent.classList.contains("cm-tooltip")) return;
 		parent = parent.parentElement;
 	}
 	if (rootEl.value?.contains(target)) return;

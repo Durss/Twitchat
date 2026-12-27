@@ -59,6 +59,10 @@
 	"devDependencies": {
 		"@atproto/api": "^0.20.38",
 		"@atproto/oauth-client-browser": "^0.5.3",
+		"@codemirror/autocomplete": "^6.20.4",
+		"@codemirror/commands": "^6.11.2",
+		"@codemirror/state": "^6.7.6",
+		"@codemirror/view": "^6.44.4",
 		"@imengyu/vue3-context-menu": "^1.5.6",
 		"@popperjs/core": "^2.11.8",
 		"@sentry/vue": "^10.73.0",

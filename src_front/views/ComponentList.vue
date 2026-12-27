@@ -926,19 +926,18 @@
 
 		<Splitter>Text input with highlights</Splitter>
 
-		<div class="card-item section highlightInputs" :class="{ debugMirror }">
-			<Checkbox v-model="debugMirror">show mirror (alignment check)</Checkbox>
+		<div class="card-item section highlightInputs">
 			<Checkbox v-model="highlightEnabled">placeholders given</Checkbox>
 			<TextInputWithHighlights
 				v-model="highlightText"
-				:placeholders="highlightEnabled ? highlightPlaceholders : noPlaceholders"
+				:placeholders="highlightEnabled ? editorPlaceholders : noPlaceholders"
 				placeholder="value..."
 			/>
 			<TextInputWithHighlights
 				v-model="highlightTextLong"
-				:placeholders="highlightEnabled ? highlightPlaceholders : noPlaceholders"
+				:placeholders="highlightEnabled ? editorPlaceholders : noPlaceholders"
 				placeholder="value..."
-				rows="5"
+				minRows="5"
 				multiline
 			/>
 		</div>
@@ -1017,8 +1016,11 @@ import Utils from "@/utils/Utils";
 import PermissionsForm from "@/components/PermissionsForm.vue";
 import CurrencyPatternInput from "@/components/CurrencyPatternInput.vue";
 import AppLangSelector from "@/components/AppLangSelector.vue";
-import TextInputWithHighlights from "@/components/TextInputWithHighlights.vue";
-import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+
+const TextInputWithHighlights = defineAsyncComponent(
+	() => import("@/components/TextInputWithHighlights.vue"),
+);
 
 const type = ref<"button" | "link">("button");
 const currency = ref("${AMOUNT}€");
@@ -1031,13 +1033,30 @@ const progresses = ref<number[]>([]);
 const iconList = ref<string[]>([]);
 const permissions = ref(Utils.getDefaultPermissions(false, false, true, false, true, true));
 const messageChunks = ref<TwitchatDataTypes.ParseMessageChunk[]>([]);
-const debugMirror = ref(false);
 const highlightEnabled = ref(true);
 const noPlaceholders: TwitchatDataTypes.PlaceholderEntry[] = [];
 const highlightPlaceholders: TwitchatDataTypes.PlaceholderEntry[] = [
-	{ tag: "USER", descKey: "", example: "Durss" },
-	{ tag: "MESSAGE", descKey: "", example: "Hello there" },
-	{ tag: "LIVE", descKey: "", example: "true" },
+	{ tag: "USER", descKey: "triggers.placeholders.user", example: "Durss" },
+	{ tag: "MESSAGE", descKey: "triggers.placeholders.message", example: "Hello there" },
+	{ tag: "LIVE", descKey: "triggers.placeholders.my_stream_live", example: "true" },
+];
+const editorPlaceholders: TwitchatDataTypes.PlaceholderEntry[] = [
+	...highlightPlaceholders,
+	{ tag: "USER_ID", descKey: "triggers.placeholders.user_id", example: "29961813" },
+	{
+		tag: "VALUE_MY-VALUE",
+		descKey: "triggers.placeholders.message",
+		example: "42",
+		globalTag: true,
+		category: "value",
+	},
+	{
+		tag: "MY_STREAM_LIVE",
+		descKey: "triggers.placeholders.my_stream_live",
+		example: "true",
+		globalTag: true,
+		category: "stream",
+	},
 ];
 const highlightText = ref(
 	"Hello {USER}, you said {MESSAGE.truncate(20)} - {{USER}} is escaped and {NOPE} is unknown, plus enough text to make the field scroll horizontally {USER}",
@@ -1315,10 +1334,6 @@ function renderFrame(): void {
 		align-items: center;
 		& > * {
 			width: 600px;
-		}
-		&.debugMirror :deep(.mirror) {
-			color: #ff0000;
-			z-index: 1;
 		}
 	}
 
