@@ -617,7 +617,6 @@ onBeforeMount(() => {
 	//Cloned because TwitchUtils.highlightChunks mutates the array
 	localMessageChunks.value = structuredClone(toRaw(props.messageData.message_chunks));
 
-	const mess = props.messageData;
 	const highlightedWords: string[] = props.highlightedWords.concat();
 
 	watch(
@@ -1246,6 +1245,9 @@ function updateBadges(): void {
 		max-height: 1em;
 		border-radius: 0.25em;
 		vertical-align: middle;
+		&.noAutospoilBt {
+			padding: 0 0.3em;
+		}
 	}
 
 	.message {
