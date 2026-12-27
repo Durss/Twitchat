@@ -23,7 +23,7 @@ export default class Database {
 	private _groqStore!: IDBObjectStore;
 	private _db!: IDBDatabase;
 	private _cleanTimeout: number = -1;
-	private _maxMessageRecords: number = 20000;
+	private _maxMessageRecords: number = 50_000;
 	private _maxGroqRecords: number = 500;
 	private _ready: boolean = true;
 	private _quotaWarned: boolean = false;
@@ -259,12 +259,6 @@ export default class Database {
 	 */
 	public async updateMessage(message: TwitchatDataTypes.ChatMessageTypes): Promise<void> {
 		if (!this._db || !this._ready) return Promise.resolve();
-		const sAuth = StoreProxy.auth;
-		const isFromRemoteChan =
-			message.channel_id != sAuth.twitch.user.id &&
-			message.channel_id != sAuth.youtube?.user.id;
-		//Don't save messages from remote channels
-		if (isFromRemoteChan) return Promise.resolve();
 
 		return new Promise((resolve, _reject) => {
 			const id = message.id;
@@ -312,12 +306,6 @@ export default class Database {
 	 */
 	public async deleteMessage(message: TwitchatDataTypes.ChatMessageTypes): Promise<void> {
 		if (!this._db || !this._ready) return Promise.resolve();
-		const sAuth = StoreProxy.auth;
-		const isFromRemoteChan =
-			message.channel_id != sAuth.twitch.user.id &&
-			message.channel_id != sAuth.youtube?.user.id;
-		//Don't save messages from remote channels
-		if (isFromRemoteChan) return Promise.resolve();
 
 		// ignore any pending update about this message
 		const pending = this._pendingUpdates.get(message.id);

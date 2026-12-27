@@ -116,7 +116,7 @@ function updateGifLabels(message: TwitchatDataTypes.MessageChatData): void {
 export const storeChat = defineStore("chat", {
 	state: (): IChatState => ({
 		searchMessages: "",
-		realHistorySize: 20000,
+		realHistorySize: 50_000,
 		whispersUnreadCount: 0,
 		savedMessages: [],
 		whispers: {},
