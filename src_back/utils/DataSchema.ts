@@ -1714,6 +1714,7 @@ const UserDataSchema = {
 		"p:showRewardsInfos": { type: "boolean" },
 		"p:censorDeletedMessages": { type: "boolean" },
 		"p:saveHistory": { type: "boolean" },
+		"p:saveHistoryOthers": { type: "boolean" },
 		"p:highlightusernames": { type: "boolean" },
 		"p:helloBadge": { type: "boolean" },
 		"p:recentAccountUserBadge": { type: "boolean" },

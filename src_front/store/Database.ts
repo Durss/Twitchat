@@ -159,14 +159,18 @@ export default class Database {
 	public async addMessage(message: TwitchatDataTypes.ChatMessageTypes): Promise<void> {
 		if (!this._db || !this._ready) return Promise.reject("Database not ready");
 		message = toRaw(message);
-		const sAuth = StoreProxy.auth;
-		const sourceChanId = message.twitchSharedChatSourceId || message.channel_id;
-		const isFromRemoteChan =
-			sourceChanId != sAuth.twitch.user.id &&
-			sourceChanId != sAuth.youtube?.user.id &&
-			sourceChanId != sAuth.bluesky?.user.id;
-		//Don't save messages from remote channels
-		if (isFromRemoteChan) return Promise.resolve();
+		const sParams = StoreProxy.params;
+
+		//Don't save messages from remote channels unless requested
+		if (sParams.features.saveHistoryOthers.value !== true) {
+			const sAuth = StoreProxy.auth;
+			const sourceChanId = message.twitchSharedChatSourceId || message.channel_id;
+			const isFromRemoteChan =
+				sourceChanId != sAuth.twitch.user.id &&
+				sourceChanId != sAuth.youtube?.user.id &&
+				sourceChanId != sAuth.bluesky?.user.id;
+			if (isFromRemoteChan) return Promise.resolve();
+		}
 
 		const ignoreList: TwitchatDataTypes.TwitchatMessageStringType[] = [
 			TwitchatDataTypes.TwitchatMessageType.JOIN,

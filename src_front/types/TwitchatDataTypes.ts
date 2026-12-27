@@ -526,6 +526,7 @@ export namespace TwitchatDataTypes {
 					| "alertMode"
 					| "firstMessage"
 					| "saveHistory"
+					| "saveHistoryOthers"
 					| "antiHateRaid"
 					| "antiHateRaidDeleteMessage"
 					| "antiHateRaidEmergency"

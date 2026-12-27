@@ -19,7 +19,7 @@
 		"no_message": "- aucun message -",
 		"conversation": "Conversation",
 		"history": "Historique de {USER}",
-		"live_chat": "message en live",
+		"live_chat": "messages live",
 		"live_chat_more_aria": "afficher 1 message en plus",
 		"live_chat_less_aria": "afficher 1 message en moins",
 		"conversation_closeBt_aria": "Fermer la fenêtre",

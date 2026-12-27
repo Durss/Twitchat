@@ -59,6 +59,13 @@ export const storeParams = defineStore("params", {
 				id: 224,
 				icon: "history",
 			},
+			saveHistoryOthers: {
+				type: "boolean",
+				value: false,
+				labelKey: "params.saveHistoryOthers",
+				id: 240,
+				parent: 224,
+			},
 			antiHateRaid: {
 				type: "boolean",
 				value: false,
