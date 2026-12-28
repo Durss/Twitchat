@@ -149,7 +149,7 @@ export default class OBSWebsocket extends EventDispatcher {
 				this.dispatchEvent(new TwitchatEvent("ON_OBS_WEBSOCKET_CONNECTED", undefined));
 				await this.preloadData();
 			}
-		} catch (error) {
+		} catch (_error) {
 			if (this.autoReconnect) {
 				clearTimeout(this.reconnectTimeout);
 				this.reconnectTimeout = window.setTimeout(() => {

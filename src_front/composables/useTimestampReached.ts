@@ -21,7 +21,10 @@ export function useTimestampReached(getTimestamp: () => number): Readonly<Ref<bo
 		//"!(x > 0)" so NaN counts as reached
 		reached.value = !(remaining > 0);
 		if (!reached.value) {
-			timeout = window.setTimeout(() => update(timestamp), Math.min(remaining, MAX_TIMEOUT_MS));
+			timeout = window.setTimeout(
+				() => update(timestamp),
+				Math.min(remaining, MAX_TIMEOUT_MS),
+			);
 		}
 	}
 

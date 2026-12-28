@@ -1,99 +1,72 @@
 [
 	{
 		"name": "uppercase",
-		"aliases": [
-			"upper"
-		],
+		"aliases": ["upper"],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{USER.uppercase} => DURSS"
-		]
+		"examples": ["{USER.uppercase} => DURSS"]
 	},
 	{
 		"name": "lowercase",
-		"aliases": [
-			"lower"
-		],
+		"aliases": ["lower"],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{USER.lowercase} => durss"
-		]
+		"examples": ["{USER.lowercase} => durss"]
 	},
 	{
 		"name": "capitalize",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{USER.capitalize} => Durss"
-		]
+		"examples": ["{USER.capitalize} => Durss"]
 	},
 	{
 		"name": "titlecase",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{TITLE.titlecase} => Hello World"
-		]
+		"examples": ["{TITLE.titlecase} => Hello World"]
 	},
 	{
 		"name": "trim",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{MESSAGE.trim} => \"hello\""
-		]
+		"examples": ["{MESSAGE.trim} => \"hello\""]
 	},
 	{
 		"name": "nospace",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{USER.nospace} => JohnDoe"
-		]
+		"examples": ["{USER.nospace} => JohnDoe"]
 	},
 	{
 		"name": "reverse",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{USER.reverse} => ssruD"
-		]
+		"examples": ["{USER.reverse} => ssruD"]
 	},
 	{
 		"name": "length",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{MESSAGE.length} => 12"
-		]
+		"examples": ["{MESSAGE.length} => 12"]
 	},
 	{
 		"name": "repeat",
 		"aliases": [],
 		"category": "text",
-		"params": [
-			"count"
-		],
-		"examples": [
-			"{EMOTE.repeat(3)} => KappaKappaKappa"
-		]
+		"params": ["count"],
+		"examples": ["{EMOTE.repeat(3)} => KappaKappaKappa"]
 	},
 	{
 		"name": "truncate",
 		"aliases": [],
 		"category": "text",
-		"params": [
-			"size",
-			"ellipsis"
-		],
+		"params": ["size", "ellipsis"],
 		"examples": [
 			"{MESSAGE.truncate(10)} => Hello worl…",
 			"{MESSAGE.truncate(10, \" [...]\")} => Hello worl [...]"
@@ -103,500 +76,343 @@
 		"name": "left",
 		"aliases": [],
 		"category": "text",
-		"params": [
-			"count"
-		],
-		"examples": [
-			"{USER.left(3)} => Dur"
-		]
+		"params": ["count"],
+		"examples": ["{USER.left(3)} => Dur"]
 	},
 	{
 		"name": "right",
 		"aliases": [],
 		"category": "text",
-		"params": [
-			"count"
-		],
-		"examples": [
-			"{USER.right(3)} => rss"
-		]
+		"params": ["count"],
+		"examples": ["{USER.right(3)} => rss"]
 	},
 	{
 		"name": "padstart",
 		"aliases": [],
 		"category": "text",
-		"params": [
-			"size",
-			"char"
-		],
-		"examples": [
-			"{SCORE.padstart(5, 0)} => 00042"
-		]
+		"params": ["size", "char"],
+		"examples": ["{SCORE.padstart(5, 0)} => 00042"]
 	},
 	{
 		"name": "padend",
 		"aliases": [],
 		"category": "text",
-		"params": [
-			"size",
-			"char"
-		],
-		"examples": [
-			"{USER.padend(10, .)} => Durss....."
-		]
+		"params": ["size", "char"],
+		"examples": ["{USER.padend(10, .)} => Durss....."]
 	},
 	{
 		"name": "replace",
 		"aliases": [],
 		"category": "text",
-		"params": [
-			"search",
-			"replacement"
-		],
-		"examples": [
-			"{MESSAGE.replace(hello, hi)} => hi world"
-		]
+		"params": ["search", "replacement"],
+		"examples": ["{MESSAGE.replace(hello, hi)} => hi world"]
 	},
 	{
 		"name": "remove",
 		"aliases": [],
 		"category": "text",
-		"params": [
-			"search"
-		],
-		"examples": [
-			"{MESSAGE.remove(spoiler)} => \" alert\""
-		]
+		"params": ["search"],
+		"examples": ["{MESSAGE.remove(spoiler)} => \" alert\""]
 	},
 	{
 		"name": "initials",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{USER.initials} => JD"
-		]
+		"examples": ["{USER.initials} => JD"]
 	},
 	{
 		"name": "deaccent",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{USER.deaccent} => Francois"
-		]
+		"examples": ["{USER.deaccent} => Francois"]
 	},
 	{
 		"name": "stripemoji",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{MESSAGE.stripemoji} => hello"
-		]
+		"examples": ["{MESSAGE.stripemoji} => hello"]
 	},
 	{
 		"name": "striphtml",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{MESSAGE.striphtml} => hello"
-		]
+		"examples": ["{MESSAGE.striphtml} => hello"]
 	},
 	{
 		"name": "nourl",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{MESSAGE.nourl} => check this"
-		]
+		"examples": ["{MESSAGE.nourl} => check this"]
 	},
 	{
 		"name": "slug",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{TITLE.slug} => my-stream-title"
-		]
+		"examples": ["{TITLE.slug} => my-stream-title"]
 	},
 	{
 		"name": "mock",
 		"aliases": [],
 		"category": "text",
 		"params": [],
-		"examples": [
-			"{MESSAGE.mock} => hElLo WoRlD"
-		]
+		"examples": ["{MESSAGE.mock} => hElLo WoRlD"]
 	},
 	{
 		"name": "mask",
 		"aliases": [],
 		"category": "text",
-		"params": [
-			"keep",
-			"char"
-		],
-		"examples": [
-			"{USER.mask(3)} => Dur**",
-			"{USER.mask(2, ?)} => Du???"
-		]
+		"params": ["keep", "char"],
+		"examples": ["{USER.mask(3)} => Dur**", "{USER.mask(2, ?)} => Du???"]
 	},
 	{
 		"name": "round",
 		"aliases": [],
 		"category": "numbers",
-		"params": [
-			"decimals"
-		],
-		"examples": [
-			"{AMOUNT.round} => 3",
-			"{AMOUNT.round(2)} => 3.14"
-		]
+		"params": ["decimals"],
+		"examples": ["{AMOUNT.round} => 3", "{AMOUNT.round(2)} => 3.14"]
 	},
 	{
 		"name": "floor",
 		"aliases": [],
 		"category": "numbers",
 		"params": [],
-		"examples": [
-			"{AMOUNT.floor} => 3"
-		]
+		"examples": ["{AMOUNT.floor} => 3"]
 	},
 	{
 		"name": "ceil",
 		"aliases": [],
 		"category": "numbers",
 		"params": [],
-		"examples": [
-			"{AMOUNT.ceil} => 4"
-		]
+		"examples": ["{AMOUNT.ceil} => 4"]
 	},
 	{
 		"name": "abs",
 		"aliases": [],
 		"category": "numbers",
 		"params": [],
-		"examples": [
-			"{AMOUNT.abs} => 42"
-		]
+		"examples": ["{AMOUNT.abs} => 42"]
 	},
 	{
 		"name": "add",
 		"aliases": [],
 		"category": "numbers",
-		"params": [
-			"amount"
-		],
-		"examples": [
-			"{COUNTER_POINTS.add(10)} => 15"
-		]
+		"params": ["amount"],
+		"examples": ["{COUNTER_POINTS.add(10)} => 15"]
 	},
 	{
 		"name": "sub",
 		"aliases": [],
 		"category": "numbers",
-		"params": [
-			"amount"
-		],
-		"examples": [
-			"{COUNTER_POINTS.sub(10)} => 5"
-		]
+		"params": ["amount"],
+		"examples": ["{COUNTER_POINTS.sub(10)} => 5"]
 	},
 	{
 		"name": "mul",
 		"aliases": [],
 		"category": "numbers",
-		"params": [
-			"amount"
-		],
-		"examples": [
-			"{COUNTER_POINTS.mul(2)} => 30"
-		]
+		"params": ["amount"],
+		"examples": ["{COUNTER_POINTS.mul(2)} => 30"]
 	},
 	{
 		"name": "div",
 		"aliases": [],
 		"category": "numbers",
-		"params": [
-			"amount"
-		],
-		"examples": [
-			"{COUNTER_POINTS.div(2)} => 7.5"
-		]
+		"params": ["amount"],
+		"examples": ["{COUNTER_POINTS.div(2)} => 7.5"]
 	},
 	{
 		"name": "min",
 		"aliases": [],
 		"category": "numbers",
-		"params": [
-			"limit"
-		],
-		"examples": [
-			"{VIEWERS.min(100)} => 100 when there are 250 viewers"
-		]
+		"params": ["limit"],
+		"examples": ["{VIEWERS.min(100)} => 100 when there are 250 viewers"]
 	},
 	{
 		"name": "max",
 		"aliases": [],
 		"category": "numbers",
-		"params": [
-			"limit"
-		],
-		"examples": [
-			"{VIEWERS.max(10)} => 10 when there are 3 viewers"
-		]
+		"params": ["limit"],
+		"examples": ["{VIEWERS.max(10)} => 10 when there are 3 viewers"]
 	},
 	{
 		"name": "clamp",
 		"aliases": [],
 		"category": "numbers",
-		"params": [
-			"min",
-			"max"
-		],
-		"examples": [
-			"{VIEWERS.clamp(1, 100)} => 100 when there are 250 viewers"
-		]
+		"params": ["min", "max"],
+		"examples": ["{VIEWERS.clamp(1, 100)} => 100 when there are 250 viewers"]
 	},
 	{
 		"name": "decimals",
 		"aliases": [],
 		"category": "numbers",
-		"params": [
-			"count"
-		],
-		"examples": [
-			"{AMOUNT.decimals(2)} => 5.00"
-		]
+		"params": ["count"],
+		"examples": ["{AMOUNT.decimals(2)} => 5.00"]
 	},
 	{
 		"name": "sign",
 		"aliases": [],
 		"category": "numbers",
 		"params": [],
-		"examples": [
-			"{DELTA.sign} => +5"
-		]
+		"examples": ["{DELTA.sign} => +5"]
 	},
 	{
 		"name": "separator",
 		"aliases": [],
 		"category": "numbers",
 		"params": [],
-		"examples": [
-			"{FOLLOWERS.separator} => 1,234,567"
-		]
+		"examples": ["{FOLLOWERS.separator} => 1,234,567"]
 	},
 	{
 		"name": "compact",
 		"aliases": [],
 		"category": "numbers",
 		"params": [],
-		"examples": [
-			"{FOLLOWERS.compact} => 1.2M"
-		]
+		"examples": ["{FOLLOWERS.compact} => 1.2M"]
 	},
 	{
 		"name": "currency",
 		"aliases": [],
 		"category": "numbers",
-		"params": [
-			"code"
-		],
-		"examples": [
-			"{AMOUNT.currency(EUR)} => €12.50"
-		]
+		"params": ["code"],
+		"examples": ["{AMOUNT.currency(EUR)} => €12.50"]
 	},
 	{
 		"name": "ordinal",
-		"aliases": [
-			"rank"
-		],
+		"aliases": ["rank"],
 		"category": "numbers",
 		"params": [],
-		"examples": [
-			"{RANK.ordinal} => 1st in english, 1er in french"
-		]
+		"examples": ["{RANK.ordinal} => 1st in english, 1er in french"]
 	},
 	{
 		"name": "percent",
 		"aliases": [],
 		"category": "numbers",
-		"params": [
-			"total"
-		],
-		"examples": [
-			"{COUNTER_DONE.percent(50).round} => 40"
-		]
+		"params": ["total"],
+		"examples": ["{COUNTER_DONE.percent(50).round} => 40"]
 	},
 	{
 		"name": "duration",
 		"aliases": [],
 		"category": "date_duration",
 		"params": [],
-		"examples": [
-			"{USER_FOLLOWAGE_MS.duration} => 1d 4h 12m 30s"
-		]
+		"examples": ["{USER_FOLLOWAGE_MS.duration} => 1d 4h 12m 30s"]
 	},
 	{
 		"name": "date",
 		"aliases": [],
 		"category": "date_duration",
 		"params": [],
-		"examples": [
-			"{DATE_NOW.date} => 8/6/2026"
-		]
+		"examples": ["{DATE_NOW.date} => 8/6/2026"]
 	},
 	{
 		"name": "time",
 		"aliases": [],
 		"category": "date_duration",
 		"params": [],
-		"examples": [
-			"{DATE_NOW.time} => 4:35:02 PM"
-		]
+		"examples": ["{DATE_NOW.time} => 4:35:02 PM"]
 	},
 	{
 		"name": "datetime",
 		"aliases": [],
 		"category": "date_duration",
 		"params": [],
-		"examples": [
-			"{DATE_NOW.datetime} => 8/6/2026, 4:35:02 PM"
-		]
+		"examples": ["{DATE_NOW.datetime} => 8/6/2026, 4:35:02 PM"]
 	},
 	{
 		"name": "ago",
 		"aliases": [],
 		"category": "date_duration",
 		"params": [],
-		"examples": [
-			"{USER_FOLLOWAGE.ago} => 2 years ago"
-		]
+		"examples": ["{USER_FOLLOWAGE.ago} => 2 years ago"]
 	},
 	{
 		"name": "first",
 		"aliases": [],
 		"category": "lists",
 		"params": [],
-		"examples": [
-			"{RAFFLE_WINNERS.first} => Alice"
-		]
+		"examples": ["{RAFFLE_WINNERS.first} => Alice"]
 	},
 	{
 		"name": "last",
 		"aliases": [],
 		"category": "lists",
 		"params": [],
-		"examples": [
-			"{RAFFLE_WINNERS.last} => Chloe"
-		]
+		"examples": ["{RAFFLE_WINNERS.last} => Chloe"]
 	},
 	{
 		"name": "nth",
 		"aliases": [],
 		"category": "lists",
-		"params": [
-			"index"
-		],
-		"examples": [
-			"{RAFFLE_WINNERS.nth(2)} => Bob"
-		]
+		"params": ["index"],
+		"examples": ["{RAFFLE_WINNERS.nth(2)} => Bob"]
 	},
 	{
 		"name": "count",
 		"aliases": [],
 		"category": "lists",
 		"params": [],
-		"examples": [
-			"{RAFFLE_WINNERS.count} => 3"
-		]
+		"examples": ["{RAFFLE_WINNERS.count} => 3"]
 	},
 	{
 		"name": "join",
 		"aliases": [],
 		"category": "lists",
-		"params": [
-			"separator"
-		],
-		"examples": [
-			"{RAFFLE_WINNERS.join(\" | \")} => Alice | Bob | Chloe"
-		]
+		"params": ["separator"],
+		"examples": ["{RAFFLE_WINNERS.join(\" | \")} => Alice | Bob | Chloe"]
 	},
 	{
 		"name": "sort",
 		"aliases": [],
 		"category": "lists",
 		"params": [],
-		"examples": [
-			"{RAFFLE_WINNERS.sort} => Alice, Bob, Chloe"
-		]
+		"examples": ["{RAFFLE_WINNERS.sort} => Alice, Bob, Chloe"]
 	},
 	{
 		"name": "unique",
 		"aliases": [],
 		"category": "lists",
 		"params": [],
-		"examples": [
-			"{CHATTERS.unique} => Alice, Bob"
-		]
+		"examples": ["{CHATTERS.unique} => Alice, Bob"]
 	},
 	{
 		"name": "shuffle",
 		"aliases": [],
 		"category": "lists",
 		"params": [],
-		"examples": [
-			"{CHATTERS.shuffle} => Bob, Chloe, Alice"
-		]
+		"examples": ["{CHATTERS.shuffle} => Bob, Chloe, Alice"]
 	},
 	{
 		"name": "split",
 		"aliases": [],
 		"category": "lists",
-		"params": [
-			"separator",
-			"index"
-		],
-		"examples": [
-			"{MESSAGE.split(\" \", 2)} => world"
-		]
+		"params": ["separator", "index"],
+		"examples": ["{MESSAGE.split(\" \", 2)} => world"]
 	},
 	{
 		"name": "default",
 		"aliases": [],
 		"category": "logic",
-		"params": [
-			"fallback"
-		],
-		"examples": [
-			"{USER.default(someone)} => someone"
-		]
+		"params": ["fallback"],
+		"examples": ["{USER.default(someone)} => someone"]
 	},
 	{
 		"name": "bool",
 		"aliases": [],
 		"category": "logic",
-		"params": [
-			"ifTrue",
-			"ifFalse"
-		],
-		"examples": [
-			"{USER_ROLE_SUB.bool(is a sub, is not a sub)} => is a sub"
-		]
+		"params": ["ifTrue", "ifFalse"],
+		"examples": ["{USER_ROLE_SUB.bool(is a sub, is not a sub)} => is a sub"]
 	},
 	{
 		"name": "plural",
 		"aliases": [],
 		"category": "logic",
-		"params": [
-			"singular",
-			"plural",
-			"zero"
-		],
+		"params": ["singular", "plural", "zero"],
 		"examples": [
 			"{VIEWERS} {VIEWERS.plural(viewer, viewers)} => 5 viewers",
 			"{VIEWERS.plural(viewer, viewers, nobody)} => nobody"
@@ -606,77 +422,57 @@
 		"name": "equals",
 		"aliases": [],
 		"category": "logic",
-		"params": [
-			"compareTo",
-			"ifEqual",
-			"ifDifferent"
-		],
-		"examples": [
-			"{MONTHS.equals(1, 1st time sub, resub)} => 1st time sub"
-		]
+		"params": ["compareTo", "ifEqual", "ifDifferent"],
+		"examples": ["{MONTHS.equals(1, 1st time sub, resub)} => 1st time sub"]
 	},
 	{
 		"name": "urlencode",
 		"aliases": [],
 		"category": "encoding",
 		"params": [],
-		"examples": [
-			"{MESSAGE.urlencode} => hello%20world"
-		]
+		"examples": ["{MESSAGE.urlencode} => hello%20world"]
 	},
 	{
 		"name": "urldecode",
 		"aliases": [],
 		"category": "encoding",
 		"params": [],
-		"examples": [
-			"{PARAM.urldecode} => hello world"
-		]
+		"examples": ["{PARAM.urldecode} => hello world"]
 	},
 	{
 		"name": "jsonescape",
 		"aliases": [],
 		"category": "encoding",
 		"params": [],
-		"examples": [
-			"{MESSAGE.jsonescape} => he said \\\"hi\\\""
-		]
+		"examples": ["{MESSAGE.jsonescape} => he said \\\"hi\\\""]
 	},
 	{
 		"name": "htmlescape",
 		"aliases": [],
 		"category": "encoding",
 		"params": [],
-		"examples": [
-			"{MESSAGE.htmlescape} => &lt;b&gt;hi&lt;/b&gt;"
-		]
+		"examples": ["{MESSAGE.htmlescape} => &lt;b&gt;hi&lt;/b&gt;"]
 	},
 	{
 		"name": "base64",
 		"aliases": [],
 		"category": "encoding",
 		"params": [],
-		"examples": [
-			"{MESSAGE.base64} => aGVsbG8="
-		]
+		"examples": ["{MESSAGE.base64} => aGVsbG8="]
 	},
 	{
 		"name": "base64decode",
 		"aliases": [],
 		"category": "encoding",
 		"params": [],
-		"examples": [
-			"{PAYLOAD.base64decode} => hello"
-		]
+		"examples": ["{PAYLOAD.base64decode} => hello"]
 	},
 	{
 		"name": "user",
 		"aliases": [],
 		"category": "values_counters",
 		"valuesOnly": true,
-		"params": [
-			"user"
-		],
+		"params": ["user"],
 		"examples": [
 			"{VALUE_MY-VALUE.user(\"Durss\")} => durss's value",
 			"{COUNTER_VALUE_MY-COUNTER.user(\"Durss\")} => durss's counter",
@@ -689,9 +485,7 @@
 		"aliases": [],
 		"category": "values_counters",
 		"valuesOnly": true,
-		"params": [
-			"user"
-		],
+		"params": ["user"],
 		"examples": [
 			"{VALUE_MY-VALUE.has(\"Durss\")} => true",
 			"{COUNTER_VALUE_MY-COUNTER.has(\"{CUSTOM_USER}\")} => false",

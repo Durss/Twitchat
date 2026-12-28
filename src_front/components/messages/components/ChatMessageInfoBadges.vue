@@ -28,28 +28,27 @@ function getLabel(info: TwitchatDataTypes.MessageBadgeData): string {
 }
 
 function getIcon(info: TwitchatDataTypes.MessageBadgeData): string {
-	const hashmap: Partial<{ [key in TwitchatDataTypes.MessageBadgeDataStringType]: string }> =
-		{
-			saved: "save",
-			pinned: "pin",
-			raider: "raid",
-			automod: "shield",
-			cyphered: "lock_fit",
-			new_user: "firstTime",
-			restrictedUser: "shield",
-			suspiciousUser: "shield",
-			emergencyBlocked: "emergency",
-			firstToday: "hand",
-			firstTimeChatter: "firstTime",
-			presentation: "presentation",
-			returningChatter: "returning",
-			hypeChat: "hypeChat",
-			new_account: "alert",
-			powerUp: "watchStreak",
-			watchStreak: "watchStreak",
-			modiversary: "modiversary",
-			whisper: "whispers",
-		};
+	const hashmap: Partial<{ [key in TwitchatDataTypes.MessageBadgeDataStringType]: string }> = {
+		saved: "save",
+		pinned: "pin",
+		raider: "raid",
+		automod: "shield",
+		cyphered: "lock_fit",
+		new_user: "firstTime",
+		restrictedUser: "shield",
+		suspiciousUser: "shield",
+		emergencyBlocked: "emergency",
+		firstToday: "hand",
+		firstTimeChatter: "firstTime",
+		presentation: "presentation",
+		returningChatter: "returning",
+		hypeChat: "hypeChat",
+		new_account: "alert",
+		powerUp: "watchStreak",
+		watchStreak: "watchStreak",
+		modiversary: "modiversary",
+		whisper: "whispers",
+	};
 	if (hashmap[info.type]) {
 		return hashmap[info.type] || "";
 	}
