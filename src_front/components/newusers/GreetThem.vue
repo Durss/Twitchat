@@ -454,16 +454,22 @@ function renderFrame(): void {
 
 	.header {
 		background-color: var(--color-primary);
-		padding: 0.5em 0;
+		padding: 0.25em 0.5em;
 		cursor: pointer;
 		.title {
 			display: flex;
 			flex-direction: row;
+			align-items: center;
 			justify-content: center;
 			color: var(--color-light);
 			h1 {
-				text-align: center;
-				margin: 0 10px;
+				gap: 0.25em;
+				display: flex;
+				flex-direction: row;
+				align-items: center;
+				justify-content: center;
+				font-size: 1.25em;
+				flex: 1;
 
 				.count {
 					// font-style: italic;
@@ -471,12 +477,9 @@ function renderFrame(): void {
 					font-weight: normal;
 				}
 			}
-			.clearBt,
-			.scrollBt {
-				height: 1.5em;
-				width: 1.5em;
-				padding: 3px;
-				border-radius: var(--border-radius);
+			.buttonnotification {
+				min-width: 1em;
+				min-height: 1em;
 			}
 		}
 
@@ -484,10 +487,10 @@ function renderFrame(): void {
 			display: flex;
 			flex-direction: column;
 			align-items: center;
+			margin-top: 0.1em;
 			.row {
 				display: flex;
 				flex-direction: row;
-				align-items: center;
 				font-size: 0.8em;
 
 				label {
