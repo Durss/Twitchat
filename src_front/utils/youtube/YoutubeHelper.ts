@@ -682,16 +682,25 @@ export default class YoutubeHelper {
 				this._creditsUsed++;
 				if (res.status == 200) {
 					delete this._consecutiveApiFails[liveId];
-					//Check all message IDs
-					const idsDone: { [key: string]: boolean } = {};
-					if (!pageToken) {
-						//Only filter first call that returns full history
-						StoreProxy.chat.messages.forEach((v) => (idsDone[v.id] = true));
-					}
-
 					const json = (await res.json()) as YoutubeMessages;
 					const loggedEvents: YoutubeMessages["items"] = [];
 					let i = Math.max(0, json.items.length - 50); //Only keep 50 last messages
+
+					//Check all message IDs
+					const idsDone: { [key: string]: boolean } = {};
+					if (!pageToken && json.items.length > 0) {
+						//Only filter first call that returns full history
+						const dates = json.items
+							.slice(i)
+							.map((v) => new Date(v.snippet.publishedAt).getTime())
+							.filter((v) => !isNaN(v));
+						const history = await StoreProxy.chat.getMessageHistory({
+							from: Math.min(...dates),
+							filter: (m) => m.platform === "youtube",
+						});
+						history.forEach((v) => (idsDone[v.id] = true));
+					}
+
 					for (; i < json.items.length; i++) {
 						const m = json.items[i]!;
 

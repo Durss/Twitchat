@@ -23,6 +23,13 @@ import { acceptHMRUpdate, defineStore } from "pinia";
 import type { JsonObject } from "type-fest";
 import { reactive } from "vue";
 import Database from "../Database";
+import {
+	isRestoredMessage,
+	iterateMessageHistory,
+	queryMessageHistory,
+	queryStreamHistory,
+} from "./messageHistory";
+import { restoreEventLabels, updateGifLabels } from "./restoreEventLabels";
 import StoreProxy, { type IChatActions, type IChatGetters, type IChatState } from "../StoreProxy";
 import type { StoreActions, StoreGetters } from "@/types/pinia-helpers";
 
@@ -95,22 +102,6 @@ function broadcastDeletedMessages(messages: TwitchatDataTypes.GreetableMessages[
 			(i / batchSize) * 50,
 		);
 	}
-}
-
-/**
- * Updates the "last GIF" label placeholders from a message containing a GIF
- */
-function updateGifLabels(message: TwitchatDataTypes.MessageChatData): void {
-	if (!message.twitch_gif) return;
-	StoreProxy.labels.updateLabelValue("GIF_ID", message.user.id);
-	StoreProxy.labels.updateLabelValue("GIF_NAME", message.user.displayNameOriginal);
-	StoreProxy.labels.updateLabelValue(
-		"GIF_AVATAR",
-		message.user.avatarPath || "",
-		message.user.id,
-	);
-	StoreProxy.labels.updateLabelValue("GIF_IMAGE", message.twitch_gif.url);
-	StoreProxy.labels.updateLabelValue("GIF_DESCRIPTION", message.twitch_gif.description);
 }
 
 export const storeChat = defineStore("chat", {
@@ -955,9 +946,16 @@ export const storeChat = defineStore("chat", {
 
 		async preloadMessageHistory(): Promise<void> {
 			if (StoreProxy.params.features.saveHistory.value === false) return;
+			restoreEventLabels().catch((error) => {
+				console.error("Failed restoring event labels");
+				console.error(error);
+			});
 			Database.instance
 				.getMessageList()
 				.then(async (res) => {
+					// filter out messages received during preload
+					const liveIds = new Set(messageList.map((m) => m.id));
+					res = res.filter((m) => !liveIds.has(m.id));
 					if (res.length === 0) return;
 					const splitter: TwitchatDataTypes.MessageHistorySplitterData = {
 						id: Utils.getUUID(),
@@ -968,16 +966,6 @@ export const storeChat = defineStore("chat", {
 					};
 					messageList.unshift(splitter);
 
-					let lastRaid = false;
-					let lastCheer = false;
-					let lastReward = false;
-					let lastPuEmote = false;
-					let lastPuCelebration = false;
-					let lastPuMessage = false;
-					let lastPuCustom = false;
-					let lastGif = false;
-					let lastSub = false;
-					let lastSubgift = false;
 					//History is inserted in one go after the loop. Unshifting messages
 					//one by one moves the whole list for every single entry
 					const history = Array.from<TwitchatDataTypes.ChatMessageTypes>({
@@ -986,242 +974,6 @@ export const storeChat = defineStore("chat", {
 					//Parse all history
 					for (let i = res.length - 1; i >= 0; i--) {
 						const m = res[i]!;
-
-						if (
-							!lastPuEmote &&
-							m.type === TwitchatDataTypes.TwitchatMessageType.MESSAGE &&
-							m.twitch_gigantifiedEmote
-						) {
-							lastPuEmote = true;
-							const emote = m.message_chunks.findLast(
-								(v) => v.type == "emote" && v.value == m.twitch_gigantifiedEmote,
-							);
-							StoreProxy.labels.updateLabelValue("POWER_UP_GIANTIFIED_ID", m.user.id);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_GIANTIFIED_NAME",
-								m.user.displayNameOriginal,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_GIANTIFIED_AVATAR",
-								m.user.avatarPath || "",
-								m.user.id,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_GIANTIFIED_CODE",
-								emote?.value || "",
-							);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_GIANTIFIED_IMAGE",
-								emote?.emoteHD || "",
-							);
-						}
-
-						if (
-							!lastPuCelebration &&
-							m.type === TwitchatDataTypes.TwitchatMessageType.TWITCH_CELEBRATION
-						) {
-							lastPuCelebration = true;
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_CELEBRATION_ID",
-								m.user.id,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_CELEBRATION_NAME",
-								m.user.displayNameOriginal,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_CELEBRATION_AVATAR",
-								m.user.avatarPath || "",
-								m.user.id,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_CELEBRATION_CODE",
-								m.emoteID,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_CELEBRATION_IMAGE",
-								m.emoteURL,
-							);
-						}
-
-						if (
-							!lastPuCustom &&
-							m.type === TwitchatDataTypes.TwitchatMessageType.CUSTOM_POWER_UP
-						) {
-							lastPuCustom = true;
-							StoreProxy.labels.updateLabelValue("POWER_UP_CUSTOM_ID", m.user.id);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_CUSTOM_NAME",
-								m.user.displayNameOriginal,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_CUSTOM_AVATAR",
-								m.user.avatarPath || "",
-								m.user.id,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_CUSTOM_TITLE",
-								m.powerUpTitle,
-							);
-							StoreProxy.labels.updateLabelValue("POWER_UP_CUSTOM_COST", m.cost);
-						}
-
-						if (
-							!lastPuMessage &&
-							m.type === TwitchatDataTypes.TwitchatMessageType.MESSAGE &&
-							m.twitch_animationId
-						) {
-							lastPuMessage = true;
-							StoreProxy.labels.updateLabelValue("POWER_UP_MESSAGE_ID", m.user.id);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_MESSAGE_NAME",
-								m.user.displayNameOriginal,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"POWER_UP_MESSAGE_AVATAR",
-								m.user.avatarPath || "",
-								m.user.id,
-							);
-						}
-
-						if (
-							!lastGif &&
-							m.type === TwitchatDataTypes.TwitchatMessageType.MESSAGE &&
-							m.twitch_gif
-						) {
-							lastGif = true;
-							updateGifLabels(m);
-						}
-
-						if (!lastCheer && m.type === TwitchatDataTypes.TwitchatMessageType.CHEER) {
-							lastCheer = true;
-							StoreProxy.labels.updateLabelValue("CHEER_ID", m.user.id);
-							StoreProxy.labels.updateLabelValue(
-								"CHEER_NAME",
-								m.user.displayNameOriginal,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"CHEER_AVATAR",
-								m.user.avatarPath || "",
-								m.user.id,
-							);
-							StoreProxy.labels.updateLabelValue("CHEER_AMOUNT", m.bits);
-						}
-						if (
-							!lastReward &&
-							m.type === TwitchatDataTypes.TwitchatMessageType.REWARD
-						) {
-							lastReward = true;
-							StoreProxy.labels.updateLabelValue("REWARD_ID", m.user.id);
-							StoreProxy.labels.updateLabelValue(
-								"REWARD_NAME",
-								m.user.displayNameOriginal,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"REWARD_AVATAR",
-								m.user.avatarPath || "",
-								m.user.id,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"REWARD_ICON",
-								m.reward.icon.hd || m.reward.icon.sd,
-							);
-							StoreProxy.labels.updateLabelValue("REWARD_TITLE", m.reward.title);
-						}
-						if (!lastRaid && m.type === TwitchatDataTypes.TwitchatMessageType.RAID) {
-							lastRaid = true;
-							StoreProxy.labels.updateLabelValue("RAID_ID", m.user.id);
-							StoreProxy.labels.updateLabelValue(
-								"RAID_NAME",
-								m.user.displayNameOriginal,
-							);
-							StoreProxy.labels.updateLabelValue(
-								"RAID_AVATAR",
-								m.user.avatarPath || "",
-								m.user.id,
-							);
-							StoreProxy.labels.updateLabelValue("RAID_COUNT", m.viewers);
-						}
-						if (m.type === TwitchatDataTypes.TwitchatMessageType.SUBSCRIPTION) {
-							if (!lastSub && !m.is_gift) {
-								lastSub = true;
-								StoreProxy.labels.updateLabelValue("SUB_ID", m.user.id);
-								StoreProxy.labels.updateLabelValue(
-									"SUB_NAME",
-									m.user.displayNameOriginal,
-								);
-								StoreProxy.labels.updateLabelValue(
-									"SUB_AVATAR",
-									m.user.avatarPath || "",
-									m.user.id,
-								);
-								StoreProxy.labels.updateLabelValue("SUB_TIER", m.tier);
-								StoreProxy.labels.updateLabelValue(
-									"SUB_MONTHS_TOTAL",
-									m.totalSubDuration,
-								);
-								StoreProxy.labels.updateLabelValue(
-									"SUB_MONTHS_STREAK",
-									m.streakMonths,
-								);
-								StoreProxy.labels.updateLabelValue("SUB_MONTHS_PREPAID", m.months);
-								StoreProxy.labels.updateLabelValue("SUB_GENERIC_ID", m.user.id);
-								StoreProxy.labels.updateLabelValue(
-									"SUB_GENERIC_NAME",
-									m.user.displayNameOriginal,
-								);
-								StoreProxy.labels.updateLabelValue(
-									"SUB_GENERIC_AVATAR",
-									m.user.avatarPath || "",
-									m.user.id,
-								);
-								StoreProxy.labels.updateLabelValue("SUB_GENERIC_TIER", m.tier);
-							}
-							if (!lastSubgift && m.is_gift) {
-								lastSubgift = true;
-								StoreProxy.labels.updateLabelValue("SUBGIFT_ID", m.user.id);
-								StoreProxy.labels.updateLabelValue(
-									"SUBGIFT_NAME",
-									m.user.displayNameOriginal,
-								);
-								StoreProxy.labels.updateLabelValue(
-									"SUBGIFT_AVATAR",
-									m.user.avatarPath || "",
-									m.user.id,
-								);
-								StoreProxy.labels.updateLabelValue("SUBGIFT_TIER", m.tier);
-								StoreProxy.labels.updateLabelValue(
-									"SUBGIFT_COUNT",
-									m.gift_count || 1,
-								);
-								StoreProxy.labels.updateLabelValue("SUBGIFT_GENERIC_ID", m.user.id);
-								StoreProxy.labels.updateLabelValue(
-									"SUBGIFT_GENERIC_NAME",
-									m.user.displayNameOriginal,
-								);
-								StoreProxy.labels.updateLabelValue(
-									"SUBGIFT_GENERIC_AVATAR",
-									m.user.avatarPath || "",
-									m.user.id,
-								);
-								StoreProxy.labels.updateLabelValue("SUBGIFT_GENERIC_TIER", m.tier);
-								StoreProxy.labels.updateLabelValue(
-									"SUBGIFT_GENERIC_COUNT",
-									m.gift_count || 1,
-								);
-								StoreProxy.labels.updateLabelValue("SUB_GENERIC_ID", m.user.id);
-								StoreProxy.labels.updateLabelValue(
-									"SUB_GENERIC_NAME",
-									m.user.displayNameOriginal,
-								);
-								StoreProxy.labels.updateLabelValue(
-									"SUB_GENERIC_AVATAR",
-									m.user.avatarPath || "",
-									m.user.id,
-								);
-								StoreProxy.labels.updateLabelValue("SUB_GENERIC_TIER", m.tier);
-							}
-						}
 						//Force reactivity so merging feature works on old messages
 						history[i] = reactive(m);
 					}
@@ -1281,6 +1033,18 @@ export const storeChat = defineStore("chat", {
 					console.log("DATABASE ERROR");
 					console.log(error);
 				});
+		},
+
+		getMessageHistory(query) {
+			return queryMessageHistory(query, messageList);
+		},
+
+		iterateMessageHistory(query, pageSize) {
+			return iterateMessageHistory(query, messageList, pageSize);
+		},
+
+		getStreamHistory(startDate?, filter?) {
+			return queryStreamHistory(messageList, startDate, filter);
 		},
 
 		clearHistory(): void {
@@ -3373,11 +3137,16 @@ export const storeChat = defineStore("chat", {
 			//Start from most recent messages to find it faster
 			for (let i = messageList.length - 1; i > -1; i--) {
 				const m = messageList[i]!;
-				if (messageID == m.id && !m.deleted) {
-					this.deleteMessage(m, deleter, callEndpoint);
-					break;
+				if (messageID == m.id) {
+					if (!m.deleted) this.deleteMessage(m, deleter, callEndpoint);
+					return;
 				}
 			}
+
+			// Not in memory, it might be an older message
+			void this.getMessageHistory({ id: messageID }).then(([m]) => {
+				if (m && !m.deleted) this.deleteMessage(m, deleter, callEndpoint);
+			});
 		},
 
 		deleteMessage(
@@ -3408,15 +3177,16 @@ export const storeChat = defineStore("chat", {
 			message.deleted = true;
 			const i = findMessageIndex(message.id);
 
-			//If message doesn't exist, stop there
-			if (i == -1) return;
+			//If message doesn't exist, stop there.
+			//Messages restored from DB aren't on the list but can still be deleted
+			if (i == -1 && !isRestoredMessage(message)) return;
 
 			if (
 				message.type == TwitchatDataTypes.TwitchatMessageType.TWITCHAT_AD ||
 				message.type == TwitchatDataTypes.TwitchatMessageType.SCOPE_REQUEST ||
 				(message.type == TwitchatDataTypes.TwitchatMessageType.MESSAGE && message.is_ad)
 			) {
-				messageList.splice(i, 1);
+				if (i > -1) messageList.splice(i, 1);
 				if (message.type == TwitchatDataTypes.TwitchatMessageType.MESSAGE && message.is_ad)
 					void Database.instance.deleteMessage(message);
 				EventBus.instance.dispatchEvent(
@@ -3437,7 +3207,7 @@ export const storeChat = defineStore("chat", {
 
 				//Don't keep automod accept/reject message
 				if (message.twitch_automod) {
-					messageList.splice(i, 1);
+					if (i > -1) messageList.splice(i, 1);
 					void Database.instance.deleteMessage(message);
 				}
 
@@ -3464,7 +3234,7 @@ export const storeChat = defineStore("chat", {
 					void Database.instance.updateMessage(message);
 				}
 			} else {
-				messageList.splice(i, 1);
+				if (i > -1) messageList.splice(i, 1);
 				void Database.instance.deleteMessage(message);
 			}
 
@@ -3828,6 +3598,7 @@ export const storeChat = defineStore("chat", {
 			guessed: boolean = false,
 		): void {
 			let root = parent.answersTo || parent;
+			let isDetachedRoot = false;
 			if (root !== parent) {
 				// Messages restored from DB reference a detached copy of their root.
 				// Use the live instance so the stale copy doesn't overwrite it in DB.
@@ -3835,13 +3606,32 @@ export const storeChat = defineStore("chat", {
 				if (live?.type === TwitchatDataTypes.TwitchatMessageType.MESSAGE) {
 					root = live;
 					parent.answersTo = live;
+				} else {
+					isDetachedRoot = !isRestoredMessage(root);
 				}
 			}
 			root.answers.push(answer);
 			answer.answersTo = root;
 			if (!guessed) answer.directlyAnswersTo = parent;
-			this.notifyManyReplies(root);
-			void Database.instance.updateMessage(root);
+
+			if (!isDetachedRoot) {
+				this.notifyManyReplies(root);
+				void Database.instance.updateMessage(root);
+				return;
+			}
+
+			// Root isn't in memory anymore, replace its copy by the actual message
+			void this.getMessageHistory({ id: root.id }).then(([stored]) => {
+				if (stored?.type === TwitchatDataTypes.TwitchatMessageType.MESSAGE) {
+					stored.answers.push(answer);
+					answer.answersTo = stored;
+					parent.answersTo = stored;
+					void Database.instance.updateMessage(stored);
+					this.notifyManyReplies(stored);
+				} else {
+					this.notifyManyReplies(root);
+				}
+			});
 		},
 
 		notifyManyReplies(message: TwitchatDataTypes.MessageChatData): void {

@@ -432,8 +432,7 @@ let durationInterval: number = -1;
 
 onBeforeMount(async () => {
 	const res = await TwitchUtils.getCurrentStreamInfo([storeAuth.twitch.user.id]);
-	let prevDate: number = 0;
-	let dateOffset: number | null = null;
+	let dateOffset: number | undefined = undefined;
 	if (res.length > 0) {
 		dateOffset = new Date(res[0]!.started_at).getTime();
 
@@ -445,21 +444,16 @@ onBeforeMount(async () => {
 	}
 
 	const userActivities: { [key: string]: UserActivities } = {};
-	const messages = storeChat.messages;
+	const messages = await storeChat.getStreamHistory(dateOffset);
 	const userParsed: { [key: string]: boolean } = {};
 	noData.value = true;
 
+	if (!dateOffset && messages.length > 0) {
+		streamDuration.value = Utils.formatDuration(messages.at(-1)!.date - messages[0]!.date);
+	}
+
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const m = messages[i]!;
-		if (dateOffset && m.date < dateOffset) break;
-		//If more than 4h past between the 2 messages, consider it's a different stream and stop there
-		if (!dateOffset && prevDate > 0 && prevDate - m.date > 4 * 60 * 60000) {
-			streamDuration.value = Utils.formatDuration(
-				messages[messages.length - 1]!.date - m.date,
-			);
-			break;
-		}
-		prevDate = m.date;
 
 		switch (m.type) {
 			case TwitchatDataTypes.TwitchatMessageType.MESSAGE: {

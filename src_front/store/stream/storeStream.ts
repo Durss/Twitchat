@@ -682,7 +682,6 @@ export const storeStream = defineStore("stream", {
 			const uid2TikTokLikes: {
 				[uid: string]: TwitchatDataTypes.StreamSummaryData["tiktokLikes"][number];
 			} = {};
-			let prevDate = 0;
 			const result: TwitchatDataTypes.StreamSummaryData = {
 				streamDuration: 0,
 				follows: [],
@@ -1127,21 +1126,16 @@ export const storeStream = defineStore("stream", {
 					}
 				}
 			} else {
-				//Filter out messages based on the stream duration
-				for (let i = StoreProxy.chat.messages.length - 1; i >= 0; i--) {
-					const m = StoreProxy.chat.messages[i]!;
-					if (dateOffset && m.date < dateOffset) break;
+				const history = await StoreProxy.chat.getStreamHistory(
+					dateOffset,
 					//Ignore messages not from our own chan
-					if (m.channel_id != channelId && m.platform != "tiktok") continue;
-
-					//If more than 4h past between the 2 messages, consider it's a different stream and stop there
-					if (!dateOffset && prevDate > 0 && prevDate - m.date > 4 * 60 * 60000) {
-						result.streamDuration = messages[messages.length - 1]!.date - m.date;
-						break;
-					}
-					messages.push(m);
-					prevDate = m.date;
+					(m) => m.channel_id == channelId || m.platform == "tiktok",
+				);
+				if (!dateOffset && history.length > 0) {
+					result.streamDuration = history.at(-1)!.date - history[0]!.date;
 				}
+				// Most recent messages first
+				for (let i = history.length - 1; i >= 0; i--) messages.push(history[i]!);
 
 				//Load all currently active subs from Twitch
 				const shouldLoadAllsubs =

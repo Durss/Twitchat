@@ -680,6 +680,7 @@ const hasWhisperPerms = ref(false);
 
 let dateOffsetTimeout: number = -1;
 let messageBuildInterval: number = -1;
+let historyRequestId: number = 0;
 
 /**
  * Returns the message list with a dateLabel prop for any message
@@ -807,6 +808,7 @@ async function loadUserInfo(): Promise<void> {
 	userDescription.value = "";
 	followersCount.value = -1;
 	badges.value = [];
+	cancelHistoryLoading();
 	messageHistory.value = [];
 	isTwitchProfile.value = platform.value == "twitch";
 
@@ -818,7 +820,7 @@ async function loadUserInfo(): Promise<void> {
 		loading.value = false;
 		user.value = storeUsers.userCard!.user;
 		customLogin.value = user.value?.displayName || "";
-		loadHistory(user.value!.id);
+		void loadHistory(user.value!.id);
 		return;
 	}
 
@@ -913,7 +915,7 @@ async function loadUserInfo(): Promise<void> {
 				answers: [],
 				is_short: false,
 			};
-			loadHistory(u.id);
+			void loadHistory(u.id);
 		} else {
 			error.value = true;
 		}
@@ -1098,10 +1100,19 @@ function onKeyUp(e: KeyboardEvent): void {
 }
 
 /**
+ * Stops any history being loaded or built
+ */
+function cancelHistoryLoading(): void {
+	historyRequestId++;
+	clearInterval(messageBuildInterval);
+}
+
+/**
  * Build the message history chunk by chunk
  */
-function loadHistory(uid: string): void {
-	const messageList: TwitchatDataTypes.ChatMessageTypes[] = [];
+async function loadHistory(uid: string): Promise<void> {
+	cancelHistoryLoading();
+	const requestId = historyRequestId;
 	const allowedTypes: TwitchatDataTypes.TwitchatMessageStringType[] = [
 		"following",
 		"message",
@@ -1120,46 +1131,16 @@ function loadHistory(uid: string): void {
 		"tiktok_sub",
 		"low_trust_treatment",
 	];
-	let storeList = storeChat.messages;
-	for (let i = storeList.length - 1; i > 0; i--) {
-		const mess = storeList[i]!;
-		if (!allowedTypes.includes(mess.type)) continue;
-
-		if (mess.type == "shoutout" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if (mess.type == "following" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if ((mess.type == "ban" || mess.type == "unban") && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if ((mess.type == "message" || mess.type == "whisper") && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if (mess.type == "subscription" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if (mess.type == "cheer" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if (mess.type == "reward" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if (mess.type == "user_watch_streak" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if (mess.type == "youtube_subgift" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if (mess.type == "youtube_subscription" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if (mess.type == "tiktok_like" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if (mess.type == "tiktok_gift" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if (mess.type == "tiktok_sub" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		} else if (mess.type == "low_trust_treatment" && mess.user.id == uid) {
-			messageList.unshift(mess);
-		}
-		if (messageList.length > 500) break; //Limit message count for perf reasons
-	}
+	const messageList = await storeChat.getMessageHistory({
+		userId: uid,
+		types: allowedTypes,
+		limit: 500, //Limit message count for perf reasons
+	});
+	//Card has been closed or another history has been requested meanwhile
+	if (requestId !== historyRequestId) return;
 
 	//Build messages by batch to avoid lag on open
 	messageHistory.value = messageList.splice(0, 20);
-	clearInterval(messageBuildInterval);
 	messageBuildInterval = window.setInterval(() => {
 		if (messageList.length == 0) {
 			clearInterval(messageBuildInterval);
@@ -1190,7 +1171,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-	clearInterval(messageBuildInterval);
+	cancelHistoryLoading();
 	document.body.removeEventListener("keyup", onKeyUp);
 });
 

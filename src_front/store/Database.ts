@@ -2,9 +2,25 @@ import { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import { toast } from "@/utils/toast/toast";
 import * as Sentry from "@sentry/vue";
 import { toRaw } from "vue";
+import { isMessageMatchingQuery, type MessageHistoryQuery } from "./chat/messageHistory";
 import StoreProxy from "./StoreProxy";
 
 type EmojiShortcodeEntry = TwitchatDataTypes.Emoji;
+
+/**
+ * Indexes of the messages table, with the property they're based on.
+ * Messages that don't have the property aren't part of the index.
+ *
+ * DB_VERSION must be incremented when adding one
+ */
+const MESSAGE_INDEXES = {
+	userId: "user.id",
+	date: "date",
+	type: "type",
+	twitch_gigantifiedEmote: "twitch_gigantifiedEmote",
+	twitch_animationId: "twitch_animationId",
+	twitch_gif: "twitch_gif.url",
+} as const;
 
 /**
  * Created : 28/07/2023
@@ -16,7 +32,7 @@ export default class Database {
 
 	private static _instance: Database;
 
-	private DB_VERSION: number = 9;
+	private DB_VERSION: number = 10;
 
 	private _dbConnection!: IDBOpenDBRequest;
 	private _messageStore!: IDBObjectStore;
@@ -26,6 +42,7 @@ export default class Database {
 	private _maxMessageRecords: number = 50_000;
 	private _maxGroqRecords: number = 500;
 	private _ready: boolean = true;
+	private _pendingConnection: Promise<void> | null = null;
 	private _quotaWarned: boolean = false;
 	private _versionUpgraded: boolean = false;
 	private _updateDebounceDelay: number = 500;
@@ -59,9 +76,10 @@ export default class Database {
 			window.addEventListener("pagehide", () => this.flushMessageUpdates());
 		}
 
-		return new Promise((resolve, _reject) => {
+		this._pendingConnection = new Promise((resolve, _reject) => {
 			this._dbConnection = window.indexedDB.open("Twitchat", this.DB_VERSION);
 			this._dbConnection.onerror = (event) => {
+				this._pendingConnection = null;
 				console.log(event);
 				StoreProxy.common.alert(
 					"[IndexedDB] An error occurred when connecting to local database: " +
@@ -69,6 +87,7 @@ export default class Database {
 				);
 			};
 			this._dbConnection.onsuccess = async (event) => {
+				this._pendingConnection = null;
 				if (event.type != "success") {
 					StoreProxy.common.alert(
 						"[IndexedDB] An error occurred when connecting to local database: " +
@@ -115,16 +134,17 @@ export default class Database {
 				resolve();
 			};
 			this._dbConnection.onupgradeneeded = (event) => {
+				//DB can't be used until onsuccess is called
 				this._ready = false;
 				this._db = (event.target as any)?.result;
 				this.bindConnectionHandlers(this._db);
-				this.createMessageTable();
+				this.createMessageTable(this._dbConnection.transaction!);
 				this.createGroqTable();
 				this.createEmojiShortcodesTable();
 				this._versionUpgraded = (event.newVersion || 0) > event.oldVersion;
-				this._ready = true;
 			};
 		});
+		return this._pendingConnection;
 	}
 
 	/**
@@ -152,11 +172,98 @@ export default class Database {
 	}
 
 	/**
+	 * Get raw messages matching a query, in no specific order.
+	 *
+	 * Don't use this directly, use StoreProxy.chat.getMessageHistory() that
+	 * restores the messages and includes the ones that aren't on DB.
+	 *
+	 * @param query
+	 */
+	public async queryMessages(
+		query: MessageHistoryQuery,
+	): Promise<TwitchatDataTypes.ChatMessageTypes[]> {
+		if ((!this._db || !this._ready) && this._pendingConnection) await this._pendingConnection;
+		if (!this._db || !this._ready) return [];
+
+		//Make sure we don't read outdated data
+		this.flushMessageUpdates();
+
+		return new Promise((resolve) => {
+			const onError = (error: unknown) => {
+				console.error("Query messages error");
+				console.error(error);
+				resolve([]);
+			};
+
+			try {
+				const store = this._db
+					.transaction(Database.MESSAGES_TABLE, "readonly")
+					.objectStore(Database.MESSAGES_TABLE);
+
+				//Use the most selective index, remaining criteria are checked on the results
+				let source: IDBObjectStore | IDBIndex = store;
+				let range: IDBKeyRange | null = null;
+				if (query.id !== undefined) {
+					source = store.index("id");
+					range = IDBKeyRange.only(query.id);
+				} else if (query.userId !== undefined) {
+					source = store.index("userId");
+					range = IDBKeyRange.only(query.userId);
+				} else if (query.hasProp) {
+					source = store.index(query.hasProp);
+				} else if (query.from !== undefined || query.to !== undefined) {
+					source = store.index("date");
+					range = IDBKeyRange.bound(query.from ?? -Infinity, query.to ?? Infinity);
+				} else if (query.types?.length === 1) {
+					source = store.index("type");
+					range = IDBKeyRange.only(query.types[0]);
+				} else if (query.limit !== undefined) {
+					source = store.index("date");
+				}
+
+				if (query.limit === undefined) {
+					const request = source.getAll(range);
+					request.onsuccess = () => {
+						const list = request.result as TwitchatDataTypes.ChatMessageTypes[];
+						resolve(list.filter((m) => isMessageMatchingQuery(m, query)));
+					};
+					request.onerror = () => onError(request.error);
+					return;
+				}
+
+				//Read from most recent to oldest until limit is reached.
+				//The "hasProp" indexes are sorted by the prop's value, all their
+				//entries have to be read to find the most recent ones
+				const limit = query.hasProp && source !== store ? Infinity : query.limit;
+				const result: TwitchatDataTypes.ChatMessageTypes[] = [];
+				const request = source.openCursor(range, "prev");
+				request.onsuccess = () => {
+					const cursor = request.result;
+					if (!cursor || result.length >= limit || query.signal?.aborted) {
+						resolve(result);
+						return;
+					}
+					const message = cursor.value as TwitchatDataTypes.ChatMessageTypes;
+					if (isMessageMatchingQuery(message, query)) result.push(message);
+					if (result.length >= limit) resolve(result);
+					else cursor.continue();
+				};
+				request.onerror = () => onError(request.error);
+			} catch (error) {
+				//Thrown if an index is missing or if connection is closing
+				onError(error);
+			}
+		});
+	}
+
+	/**
 	 * Add a chat message to the DB
 	 *
 	 * @param message
 	 */
 	public async addMessage(message: TwitchatDataTypes.ChatMessageTypes): Promise<void> {
+		//Upgrading the DB can take a few seconds, don't lose messages received meanwhile
+		if ((!this._db || !this._ready) && this._pendingConnection) await this._pendingConnection;
 		if (!this._db || !this._ready) return Promise.reject("Database not ready");
 		message = toRaw(message);
 		const sParams = StoreProxy.params;
@@ -818,7 +925,7 @@ export default class Database {
 		return { data: clone, json };
 	}
 
-	private createMessageTable(): void {
+	private createMessageTable(transaction: IDBTransaction): void {
 		const tableList = this._db.objectStoreNames;
 		// Create MESSAGES_TABLE if it doesn't exist
 		if (!tableList.contains(Database.MESSAGES_TABLE)) {
@@ -839,6 +946,12 @@ export default class Database {
 				Sentry.captureException(event);
 				Sentry.captureMessage("Message table creation aborted. DB version: " + version);
 			};
+		}
+
+		// Create missing indexes, existing messages are automatically indexed
+		const store = transaction.objectStore(Database.MESSAGES_TABLE);
+		for (const [name, keyPath] of Object.entries(MESSAGE_INDEXES)) {
+			if (!store.indexNames.contains(name)) store.createIndex(name, keyPath);
 		}
 	}
 

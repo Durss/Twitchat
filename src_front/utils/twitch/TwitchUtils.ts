@@ -3675,14 +3675,20 @@ export default class TwitchUtils {
 					StoreProxy.chat.pinnedTwitchMessage[message.broadcaster_id]?.message_id
 			) {
 				let pinnnedMessage: TwitchatDataTypes.MessageChatData | null = null;
-				let messageList = StoreProxy.chat.messages;
 				// Search for message in history
-				for (let index = messageList.length - 1; index > 0; index--) {
-					const element = messageList[index];
-					if (element?.id === message.message_id) {
-						pinnnedMessage = element as TwitchatDataTypes.MessageChatData;
-						pinnnedMessage.is_pinned = true;
-					}
+				const [existing] = await StoreProxy.chat.getMessageHistory({
+					id: message.message_id,
+				});
+				// Another call may have handled this pin while searching
+				if (
+					message.message_id ==
+					StoreProxy.chat.pinnedTwitchMessage[message.broadcaster_id]?.message_id
+				) {
+					return message;
+				}
+				if (existing?.type === TwitchatDataTypes.TwitchatMessageType.MESSAGE) {
+					pinnnedMessage = existing;
+					pinnnedMessage.is_pinned = true;
 				}
 				if (!pinnnedMessage) {
 					// Fallback to custom parsing of the message

@@ -1,3 +1,4 @@
+import type { MessageHistoryQuery } from "@/store/chat/messageHistory";
 import type HeatEvent from "@/events/HeatEvent";
 import type { GoXLRTypes } from "@/types/GoXLRTypes";
 import type { HeatScreen } from "@/types/HeatDataTypes";
@@ -871,6 +872,31 @@ export interface IChatActions {
 	 * Preload message history from IndexedDB
 	 */
 	preloadMessageHistory(): Promise<void>;
+	/**
+	 * Get messages from both IndexedDB and memory, sorted from oldest to newest.
+	 * Use this instead of "messages" to access the whole history.
+	 * @param query
+	 */
+	getMessageHistory(query: MessageHistoryQuery): Promise<TwitchatDataTypes.ChatMessageTypes[]>;
+	/**
+	 * Same as getMessageHistory() but reads the history page by page, from most
+	 * recent to oldest message.
+	 * @param query
+	 * @param pageSize max number of messages per page
+	 */
+	iterateMessageHistory(
+		query: Omit<MessageHistoryQuery, "limit">,
+		pageSize: number,
+	): AsyncGenerator<TwitchatDataTypes.ChatMessageTypes[], void>;
+	/**
+	 * GEt current stream history (or previous one if not live)
+	 * @param startDate stream start date. If not known, it's guessed from the history
+	 * @param filter
+	 */
+	getStreamHistory(
+		startDate?: number,
+		filter?: MessageHistoryQuery["filter"],
+	): Promise<TwitchatDataTypes.ChatMessageTypes[]>;
 	/**
 	 * Clears database history message history from IndexedDB
 	 */

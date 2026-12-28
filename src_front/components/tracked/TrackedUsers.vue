@@ -79,11 +79,9 @@ const trackedUsers = ref<TwitchatDataTypes.TwitchatUser[]>([]);
 
 const classes = computed<string[]>(() => ["trackedusers", "sidePanel"]);
 
-function selectUser(user: TwitchatDataTypes.TwitchatUser): void {
+async function selectUser(user: TwitchatDataTypes.TwitchatUser | undefined | null): Promise<void> {
+	if (!user) return;
 	selectedUser.value = user;
-	const uid = user.id;
-	let list: TwitchatDataTypes.ChatMessageTypes[] = [];
-	const messageList = storeChat.messages;
 	const allowedTypes: TwitchatDataTypes.TwitchatMessageStringType[] = [
 		"following",
 		"message",
@@ -95,31 +93,17 @@ function selectUser(user: TwitchatDataTypes.TwitchatUser): void {
 		"unban",
 		"cheer",
 	];
-	for (let i = messageList.length - 1; i >= 0; i--) {
-		const mess = messageList[i]!;
-		if (!allowedTypes.includes(mess.type)) continue;
-		if (mess.type == "shoutout" && mess.user.id == uid) {
-			list.push(mess);
-		} else if (mess.type == "following" && mess.user.id == uid) {
-			list.push(mess);
-		} else if ((mess.type == "ban" || mess.type == "unban") && mess.user.id == uid) {
-			list.push(mess);
-		} else if ((mess.type == "message" || mess.type == "whisper") && mess.user.id == uid) {
-			list.push(mess);
-		} else if (mess.type == "subscription" && mess.user.id == uid) {
-			list.push(mess);
-		} else if (mess.type == "cheer" && mess.user.id == uid) {
-			list.push(mess);
-		} else if (mess.type == "reward" && mess.user.id == uid) {
-			list.push(mess);
-		}
-		if (list.length > 100) break; //Limit to 100 for perf reasons
-	}
-	messages.value = list.reverse();
-
-	nextTick().then(() => {
-		scrollToBottom();
+	const list = await storeChat.getMessageHistory({
+		userId: user.id,
+		types: allowedTypes,
+		limit: 100, //Limit to 100 for perf reasons
 	});
+	//Another user has been selected meanwhile
+	if (selectedUser.value?.id !== user.id) return;
+	messages.value = list;
+
+	await nextTick();
+	scrollToBottom();
 }
 
 function untrackUser(user: TwitchatDataTypes.TwitchatUser): void {
@@ -132,7 +116,7 @@ onBeforeMount(() => {
 	EventBus.instance.addEventListener(GlobalEvent.TRACK_USER, updateListHandler);
 	EventBus.instance.addEventListener(GlobalEvent.UNTRACK_USER, updateListHandler);
 	onUpdateList();
-	selectUser(trackedUsers.value[0]!);
+	void selectUser(trackedUsers.value[0]);
 });
 
 onBeforeUnmount(() => {
@@ -143,7 +127,7 @@ onBeforeUnmount(() => {
 async function refreshMessages(): Promise<void> {
 	refreshing.value = true;
 	await Utils.promisedTimeout(250);
-	selectUser(selectedUser.value!);
+	await selectUser(selectedUser.value);
 	refreshing.value = false;
 }
 

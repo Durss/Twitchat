@@ -305,6 +305,7 @@ let mousePressedOnHolder = false;
 let updateDebounce = -1;
 let prevHeight = 0;
 let openConvTimeout: number = -1;
+let userHistoryRequestId: number = 0;
 let closeConvTimeout: number = -1;
 let prevTouchMove!: TouchEvent;
 let touchDragOffset = 0;
@@ -530,6 +531,7 @@ onBeforeMount(() => {
 });
 
 onBeforeUnmount(() => {
+	cancelUserHistoryOpen();
 	disposed = true;
 
 	window.removeEventListener("pointerup", onPointerRelease);
@@ -1979,24 +1981,32 @@ function openConversation(m: TwitchatDataTypes.MessageChatData, idRef: string): 
 }
 
 /**
+ * Cancels the opening of a user's messages history if it's not displayed yet
+ */
+function cancelUserHistoryOpen(): void {
+	clearTimeout(openConvTimeout);
+	userHistoryRequestId++;
+}
+
+/**
  * Called to open a user's messages history
  */
 function openUserHistory(m: TwitchatDataTypes.MessageChatData, idRef: string): void {
 	if (props.lightMode || !m) return;
 
-	clearTimeout(openConvTimeout);
-	openConvTimeout = window.setTimeout(() => {
-		conversationMode.value = false;
+	cancelUserHistoryOpen();
+	const requestId = userHistoryRequestId;
+	openConvTimeout = window.setTimeout(async () => {
+		const messageList = await storeChat.getMessageHistory({
+			userId: m.user.id,
+			types: [TwitchatDataTypes.TwitchatMessageType.MESSAGE],
+			limit: 100,
+		});
+		//Mouse left the username or the message while loading
+		if (requestId !== userHistoryRequestId) return;
 
-		let messageList: TwitchatDataTypes.MessageChatData[] = [];
-		for (let i = storeChat.messages.length - 1; i >= 0; i--) {
-			const mess = storeChat.messages[i]!;
-			if (mess.type == "message" && mess.user.id == m.user.id) {
-				messageList.unshift(mess);
-				if (messageList.length > 100) break;
-			}
-		}
-		conversation.value = messageList;
+		conversationMode.value = false;
+		conversation.value = messageList as TwitchatDataTypes.MessageChatData[];
 
 		openConversationHolder(idRef);
 	}, 350);
@@ -2011,7 +2021,7 @@ function openUserHistory(m: TwitchatDataTypes.MessageChatData, idRef: string): v
  */
 function unscheduleHistoryOpen(m: TwitchatDataTypes.MessageChatData): void {
 	if (props.lightMode || !m) return;
-	clearTimeout(openConvTimeout);
+	cancelUserHistoryOpen();
 }
 
 /**
@@ -2053,7 +2063,7 @@ function onEnterMessage(data: TwitchatDataTypes.ChatMessageTypes): void {
  * Close the conversation if any displayed
  */
 function onLeaveMessage(): void {
-	clearTimeout(openConvTimeout);
+	cancelUserHistoryOpen();
 	//This avoids exception when closing content if a content-editable element currently has focus
 	const target = document.activeElement as HTMLElement | undefined;
 	if (target && rootEl.value!.contains(target)) {
