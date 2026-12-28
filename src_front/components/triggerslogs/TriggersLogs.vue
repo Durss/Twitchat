@@ -81,6 +81,13 @@
 							{{ getTriggerInfo(item.trigger)!.label }}
 						</div>
 					</div>
+					<button
+						@click.stop="openTrigger(item)"
+						class="triggerBt"
+						v-tooltip="'Open trigger'"
+					>
+						<Icon name="newtab" class="" />
+					</button>
 					<Icon name="arrowRight" class="arrow" />
 				</div>
 				<div class="messages" v-if="idToExpandState[item.id] == true">
@@ -133,12 +140,17 @@ import ClearButton from "../ClearButton.vue";
 import Icon from "../Icon.vue";
 import TTButton from "../TTButton.vue";
 import SearchForm from "../params/contents/SearchForm.vue";
+import { storeParams as useStoreParams } from "@/store/params/storeParams.js";
+import { TwitchatDataTypes } from "@/types/TwitchatDataTypes.js";
+import { storeMain as useStoreMain } from "@/store/storeMain.js";
 
 const emit = defineEmits<{
 	close: [];
 }>();
 
 const rootEl = useTemplateRef<HTMLDivElement>("rootEl");
+const storeParams = useStoreParams();
+const storeMain = useStoreMain();
 const { close } = useSidePanel(rootEl, emit);
 const { getAsset } = asset();
 const { t } = useI18n();
@@ -213,6 +225,11 @@ function clearList(): void {
 	Logger.instance.clear("triggers");
 	refreshList();
 }
+
+function openTrigger(log: LogTrigger): void {
+	storeMain.tempStoreValue = { type: "trigger", id: log.trigger.id };
+	storeParams.openParamsPage(TwitchatDataTypes.ParameterPages.TRIGGERS);
+}
 </script>
 
 <style scoped lang="less">
@@ -265,6 +282,22 @@ function clearList(): void {
 			.arrow {
 				height: 1em;
 				justify-self: flex-end;
+			}
+
+			.triggerBt {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				margin-right: 0.5em;
+				padding: 0.25em;
+				border-radius: var(--border-radius);
+				background-color: var(--color-secondary);
+				.icon {
+					height: 0.8em;
+				}
+				&:hover {
+					background-color: var(--color-secondary-light);
+				}
 			}
 
 			.infos {

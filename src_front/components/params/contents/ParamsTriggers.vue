@@ -217,7 +217,7 @@ import { toast } from "@/utils/toast/toast.js";
 import TriggerActionHandler from "@/utils/triggers/TriggerActionHandler";
 import { TwitchScopes } from "@/utils/twitch/TwitchScopes";
 import TwitchUtils from "@/utils/twitch/TwitchUtils";
-import { computed, onBeforeMount, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeMount, onBeforeUnmount, ref, triggerRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import TriggerActionList from "./triggers/TriggerActionList.vue";
 import TriggerCreateForm from "./triggers/TriggerCreateForm.vue";
@@ -443,6 +443,24 @@ onBeforeMount(() => {
 			}
 		},
 	);
+
+	if (
+		storeMain.tempStoreValue &&
+		typeof storeMain.tempStoreValue === "object" &&
+		"type" in storeMain.tempStoreValue &&
+		storeMain.tempStoreValue.type == "trigger"
+	) {
+		const data = storeMain.tempStoreValue as {
+			type: string;
+			id: string;
+		};
+		const trigger = storeTriggers.triggerList.find((v) => v.id == data.id);
+		if (trigger) {
+			storeTriggers.currentEditTriggerData = trigger;
+		}
+		console.log(data, trigger);
+		storeMain.tempStoreValue = null;
+	}
 });
 
 onBeforeUnmount(() => {
