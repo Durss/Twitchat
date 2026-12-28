@@ -1052,7 +1052,7 @@ export const storeUsers = defineStore("users", {
 			}
 
 			//Delete all previous messages of the user
-			StoreProxy.chat.delUserMessages(uid, channelId);
+			void StoreProxy.chat.delUserMessages(uid, channelId);
 
 			//Send notification on chat
 			if (bannedUser) {

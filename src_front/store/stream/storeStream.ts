@@ -341,8 +341,14 @@ export const storeStream = defineStore("stream", {
 			this.roomSettings[channelId] = roomSettings;
 		},
 
-		setHypeTrain(data: TwitchatDataTypes.HypeTrainStateData | undefined) {
+		async setHypeTrain(data: TwitchatDataTypes.HypeTrainStateData | undefined): Promise<void> {
 			this.hypeTrain = data;
+			if (data && (data.state == "EXPIRED" || data.state == "COMPLETED")) {
+				window.setTimeout(() => {
+					//Hide hype train popin
+					void this.setHypeTrain(undefined);
+				}, 5000);
+			}
 			if (data && data.state == "COMPLETED" && data.approached_at) {
 				const threshold = 5 * 60 * 1000;
 				const offset = data.approached_at;
@@ -351,7 +357,14 @@ export const storeStream = defineStore("stream", {
 					| TwitchatDataTypes.MessageCheerData
 				)[] = [];
 				//Search for all the sub and cheer events within the hype train time frame
-				for (const m of StoreProxy.chat.messages) {
+				const messages = await StoreProxy.chat.getMessageHistory({
+					from: offset - threshold,
+					types: [
+						TwitchatDataTypes.TwitchatMessageType.CHEER,
+						TwitchatDataTypes.TwitchatMessageType.SUBSCRIPTION,
+					],
+				});
+				for (const m of messages) {
 					if (
 						m.type == TwitchatDataTypes.TwitchatMessageType.CHEER ||
 						m.type == TwitchatDataTypes.TwitchatMessageType.SUBSCRIPTION
@@ -375,12 +388,6 @@ export const storeStream = defineStore("stream", {
 					};
 					void StoreProxy.chat.addMessage(res);
 				}
-			}
-			if (data && (data.state == "EXPIRED" || data.state == "COMPLETED")) {
-				window.setTimeout(() => {
-					//Hide hype train popin
-					this.setHypeTrain(undefined);
-				}, 5000);
 			}
 		},
 

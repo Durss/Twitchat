@@ -1045,7 +1045,7 @@ export default class MessengerProxy {
 			}
 			return true;
 		} else if (cmd == "/gigaspam") {
-			const count = StoreProxy.chat.realHistorySize;
+			const count = StoreProxy.chat.messagesToKeepOnRAM;
 			for (let i = 0; i < count; i++) {
 				const post = i > count - 100;
 				await StoreProxy.debug.sendRandomFakeMessage(

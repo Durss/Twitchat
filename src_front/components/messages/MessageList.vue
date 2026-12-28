@@ -15,7 +15,7 @@
 			:open="hovered"
 			:config="config"
 			@add="$emit('addColumn', config)"
-			@change="fullListRefresh()"
+			@change="onFiltersChange()"
 		/>
 
 		<div
@@ -287,7 +287,18 @@ const DISPLAY_ONLY_CONFIG_KEYS: (keyof TwitchatDataTypes.ChatColumnsConfig)[] = 
 	"backgroundColor",
 ];
 
+// Number of messages added to the list at once when scrolling
+const SCROLL_PAGE_SIZE = 8;
+
 let maxMessages = 50;
+// Pending request of messages older than the displayed ones
+let olderMessagesRequest: AbortController | null = null;
+// Older messages to add to the list on next refresh
+let restoredMessages: TwitchatDataTypes.ChatMessageTypes[] = [];
+// Set to the ID of the first displayed message if there is nothing older to display
+let oldestMessageId: string | null = null;
+// False if displayed messages missing from memory don't match the filters anymore
+let keepOlderMessages = true;
 let selectionDate = 0;
 let selectionTimeout = -1;
 let virtualMessageHeight = 32;
@@ -297,7 +308,6 @@ const rowAltCache = new WeakMap<TwitchatDataTypes.ChatMessageTypes, boolean>();
 let disposed = false;
 let forceScrollDown = false;
 let loadingOldMessage = false;
-let scrollUpIndexOffset = -1;
 let holderOffsetY = -1;
 let virtualScrollY = -1;
 let currentScrollTop = 0;
@@ -429,7 +439,7 @@ watch(
 
 watch(
 	() => storeParams.appearance.sharedChatHide.value,
-	() => fullListRefresh(),
+	() => onFiltersChange(),
 );
 watch(
 	() => storeParams.features.mergeConsecutive.value,
@@ -481,7 +491,11 @@ onBeforeMount(() => {
 	publicApiEventHandler = (e: Parameters<typeof publicApiEventHandler>[0]) => onPublicApiEvent(e);
 	deleteMessageHandler = (e: GlobalEvent) => onDeleteMessage(e);
 	addMessageHandler = (e: GlobalEvent) => onAddMessage(e);
-	reloadListHandler = (e: GlobalEvent) => fullListRefresh(e.type == GlobalEvent.RELOAD_MESSAGES);
+	reloadListHandler = (e: GlobalEvent) => {
+		const reload = e.type == GlobalEvent.RELOAD_MESSAGES;
+		if (reload) resetOlderMessages();
+		fullListRefresh(reload);
+	};
 
 	EventBus.instance.addEventListener(GlobalEvent.ADD_MESSAGE, addMessageHandler);
 	EventBus.instance.addEventListener(GlobalEvent.DELETE_MESSAGE, deleteMessageHandler);
@@ -532,6 +546,7 @@ onBeforeMount(() => {
 
 onBeforeUnmount(() => {
 	cancelUserHistoryOpen();
+	resetOlderMessages();
 	disposed = true;
 
 	window.removeEventListener("pointerup", onPointerRelease);
@@ -653,7 +668,9 @@ function fullListRefresh(scrollToBottom: boolean = true): void {
 
 	clearTimeout(updateDebounce);
 	updateDebounce = window.setTimeout(async () => {
-		const messages = storeChat.messages;
+		const messages = keepOlderMessages ? getColumnMessages() : storeChat.messages;
+		keepOlderMessages = true;
+		restoredMessages = [];
 		//When paused, rebuild the list from its current top message and rebuild the
 		//pending messages from there as well, so they still directly follow the
 		//displayed ones. Otherwise messages could be skipped or shown out of order.
@@ -661,7 +678,6 @@ function fullListRefresh(scrollToBottom: boolean = true): void {
 
 		//Reset merged children references
 		messageIdToChildren.value = {};
-		scrollUpIndexOffset = -1;
 
 		showMessageCache = new Map();
 		try {
@@ -678,6 +694,7 @@ function fullListRefresh(scrollToBottom: boolean = true): void {
 				pendingMessages.value = [];
 				lockedLiveMessages.value = [];
 				filteredMessages.value = collectDisplayableMessages(messages, 0, maxMessages);
+				if (filteredMessages.value.length < maxMessages) void backfillHistory();
 			}
 		} finally {
 			showMessageCache = null;
@@ -700,6 +717,100 @@ function fullListRefresh(scrollToBottom: boolean = true): void {
 		}
 		replaceReadMarkerAndSelector();
 	}, 50);
+}
+
+/**
+ * Call this when messages to display aren't the same anymore
+ */
+function onFiltersChange(): void {
+	resetOlderMessages();
+	fullListRefresh();
+}
+
+/**
+ * Forgets the displayed messages that aren't in memory anymore.
+ * They'll be loaded back from DB with the current filters
+ */
+function resetOlderMessages(): void {
+	olderMessagesRequest?.abort();
+	olderMessagesRequest = null;
+	restoredMessages = [];
+	oldestMessageId = null;
+	keepOlderMessages = false;
+}
+
+/**
+ * Gets all the messages loaded on this column, from oldest to newest.
+ */
+function getLoadedMessages(): TwitchatDataTypes.ChatMessageTypes[] {
+	return filteredMessages.value
+		.concat(pendingMessages.value)
+		.flatMap((m) => [m, ...(messageIdToChildren.value[m.id] ?? [])]);
+}
+
+/**
+ * Gets the messages in memory preceded by the older ones loaded on this column
+ */
+function getColumnMessages(): TwitchatDataTypes.ChatMessageTypes[] {
+	const messages = storeChat.messages;
+	const ids = new Set(messages.map((m) => m.id));
+	const older = restoredMessages.filter((m) => !ids.has(m.id));
+	for (const m of getLoadedMessages()) {
+		//Everything after the first message in memory is in memory as well
+		if (ids.has(m.id)) break;
+		older.push(m);
+	}
+	return older.length > 0 ? older.concat(messages) : messages;
+}
+
+/**
+ * Loads messages older than the displayed ones from DB.
+ * Only the ones matching the column's filters are loaded.
+ *
+ * @returns null if the list changed while loading, making the result useless
+ */
+async function fetchOlderMessages(
+	count: number,
+): Promise<TwitchatDataTypes.ChatMessageTypes[] | null> {
+	if (olderMessagesRequest || customActivitiesDisplayed.value || disposed) return [];
+
+	const top = filteredMessages.value[0];
+	const topId = top?.id ?? "";
+	if (topId === oldestMessageId) return [];
+
+	const request = (olderMessagesRequest = new AbortController());
+	const loadedIds = new Set(getLoadedMessages().map((m) => m.id));
+	//DB entries may be outdated, check the instance in memory if there's one
+	const idToLive = new Map(storeChat.messages.map((m) => [m.id, m]));
+	const messages = await storeChat.getMessageHistory({
+		to: top?.date ?? Infinity,
+		limit: count,
+		signal: request.signal,
+		filter: (m) => !loadedIds.has(m.id) && shouldShowMessage(idToLive.get(m.id) ?? m),
+	});
+	if (request.signal.aborted) return [];
+	olderMessagesRequest = null;
+	if ((filteredMessages.value[0]?.id ?? "") !== topId) return null;
+
+	const older = messages.filter(shouldShowMessage);
+	if (messages.length < count || older.length === 0) oldestMessageId = older[0]?.id ?? topId;
+	return older;
+}
+
+/**
+ * Loads older messages if there aren't enough of them in memory to fill the column
+ */
+async function backfillHistory(): Promise<void> {
+	//Some of them may be merged together, load more than the missing count
+	const older = await fetchOlderMessages(maxMessages);
+	if (disposed || (older && older.length === 0)) return;
+	//If paused meanwhile, don't refresh the list to not move what's on screen
+	if (older && lockScroll.value) {
+		await prependMessages(older);
+		return;
+	}
+	restoredMessages = older ?? [];
+	fullListRefresh();
 }
 
 /**
@@ -778,7 +889,7 @@ function rebuildChannelIdsHashmap(): void {
 			? new Set(blockList.map((v) => v.trim().replace(/^@/, "").toLowerCase()))
 			: null;
 
-	fullListRefresh();
+	onFiltersChange();
 }
 
 /**
@@ -1253,13 +1364,36 @@ function onDeleteMessage(e: GlobalEvent): void {
 		deleteMessageInPlace(data.message);
 		return;
 	}
+	//Message is updated by itself and a refresh wouldn't add it back
+	if (isDeletedOlderMessage(data.message) && shouldShowMessage(data.message)) return;
 
-	for (const list of [filteredMessages.value, pendingMessages.value, lockedLiveMessages.value]) {
+	for (const list of [
+		filteredMessages.value,
+		pendingMessages.value,
+		lockedLiveMessages.value,
+		...Object.values(messageIdToChildren.value),
+	]) {
 		const index = list.findLastIndex((v) => v.id == data.message.id);
 		if (index > -1) list.splice(index, 1);
 	}
 	triggerRef(pendingMessages);
 	fullListRefresh(false);
+}
+
+/**
+ * Checks if it's a deleted chat message that is still on DB but not in memory.
+ * Other types of messages are fully removed when deleted
+ */
+function isDeletedOlderMessage(message: TwitchatDataTypes.ChatMessageTypes): boolean {
+	const first = storeChat.messages[0];
+	return (
+		message.type == TwitchatDataTypes.TwitchatMessageType.MESSAGE &&
+		message.deleted === true &&
+		!message.twitch_automod &&
+		!message.is_ad &&
+		first !== undefined &&
+		message.date < first.date
+	);
 }
 
 /**
@@ -1269,7 +1403,9 @@ function onDeleteMessage(e: GlobalEvent): void {
  * the group replaces it.
  */
 function deleteMessageInPlace(message: TwitchatDataTypes.ChatMessageTypes): void {
-	const inHistory = storeChat.messages.findLastIndex((v) => v.id == message.id) > -1;
+	const inHistory =
+		isDeletedOlderMessage(message) ||
+		storeChat.messages.findLastIndex((v) => v.id == message.id) > -1;
 	// is messages is still displayed and should show as deleted?
 	if (inHistory && shouldShowMessage(message)) return;
 
@@ -1326,7 +1462,7 @@ function onPublicApiEvent(e: Parameters<typeof publicApiEventHandler>[0]): void 
 	switch (e.type) {
 		case "SET_CHAT_FEED_READ": {
 			if (count === 0) count = 1;
-			const messageList = storeChat.messages;
+			const messageList = getColumnMessages();
 			let offset = messageList.length - 1;
 			if (readMark.value.date === 0) readMark.value = { id: "", date: Date.now() };
 			const { id: markId, date: markDate } = readMark.value;
@@ -1427,7 +1563,7 @@ function onPublicApiEvent(e: Parameters<typeof publicApiEventHandler>[0]): void 
 		}
 
 		case "SET_CHAT_FEED_SELECT": {
-			const messageList = storeChat.messages;
+			const messageList = getColumnMessages();
 			let offset = messageList.length - 1;
 			let currentMessageIndex = -1;
 			let add = 1;
@@ -1786,8 +1922,8 @@ function renderFrame(ts: number): void {
 	) {
 		gsap.killTweensOf(messageHolder);
 		showNextPendingMessage();
-		//Show older messages if near the top
-	} else if (messageHolder.scrollTop < scrollPageOffset) {
+		//Show older messages if near the top or if there's nothing to scroll
+	} else if (messageHolder.scrollTop < scrollPageOffset || maxScroll <= 0) {
 		gsap.killTweensOf(messageHolder);
 		showPrevMessage();
 	}
@@ -1799,8 +1935,7 @@ function renderFrame(ts: number): void {
 function showNextPendingMessage(): void {
 	if (pendingMessages.value.length == 0) return;
 
-	//Add 8 messages
-	let addCount = 8;
+	let addCount = SCROLL_PAGE_SIZE;
 	let messageCountToAdd = addCount;
 	let message!: TwitchatDataTypes.ChatMessageTypes | undefined;
 	let localArray: TwitchatDataTypes.ChatMessageTypes[] = [];
@@ -1825,9 +1960,6 @@ function showNextPendingMessage(): void {
 
 	filteredMessages.value.push(...localArray);
 
-	//Reset index so we can scroll upward again even if chat is still paused
-	scrollUpIndexOffset = -1;
-
 	//No message added, stop there
 	if (messageCountToAdd == addCount) return;
 
@@ -1838,68 +1970,68 @@ function showNextPendingMessage(): void {
  * Shows previous messages when scrolling upward
  */
 async function showPrevMessage(): Promise<void> {
-	if (!lockScroll.value) return;
-	if (loadingOldMessage || filteredMessages.value.length === 0) return;
+	if (!lockScroll.value || filteredMessages.value.length === 0) return;
+	if (loadingOldMessage || olderMessagesRequest) return;
+	if (filteredMessages.value[0]!.id === oldestMessageId) return;
 
-	const list = storeChat.messages;
 	loadingOldMessage = true;
+	let older = findOlderMessages(SCROLL_PAGE_SIZE);
+	//Start of the messages in memory reached, continue with the ones on DB
+	if (older.length === 0) older = (await fetchOlderMessages(SCROLL_PAGE_SIZE)) ?? [];
+	//List may have been unpaused while loading
+	if (older.length > 0 && lockScroll.value) await prependMessages(older);
+	loadingOldMessage = false;
+}
 
-	const lastId: string = filteredMessages.value[0]!.id;
-	if (scrollUpIndexOffset == -1) {
-		scrollUpIndexOffset = pendingMessages.value.length + filteredMessages.value.length;
+/**
+ * Finds the messages in memory to display before the current ones
+ */
+function findOlderMessages(count: number): TwitchatDataTypes.ChatMessageTypes[] {
+	const list = storeChat.messages;
+	const topId = filteredMessages.value[0]?.id;
+	const result: TwitchatDataTypes.ChatMessageTypes[] = [];
+	for (let i = list.findLastIndex((m) => m.id === topId) - 1; i >= 0; i--) {
+		if (!shouldShowMessage(list[i]!)) continue;
+		result.push(list[i]!);
+		if (result.length === count) break;
 	}
+	return result.reverse();
+}
 
+/**
+ * Adds messages at the top of the list without moving the ones on screen
+ */
+async function prependMessages(older: TwitchatDataTypes.ChatMessageTypes[]): Promise<void> {
 	// Record scroll anchor position before any DOM changes.
-	// This is used after the loop to compensate scrollTop for newly
+	// This is used after rendering to compensate scrollTop for newly
 	// prepended content, preventing a runaway scroll-to-top feedback loop.
 	const messageHolder = chatMessageHolder.value!;
 	const prevScrollTop = messageHolder.scrollTop;
-	const anchorDomId = "message_" + lastId + "_" + props.config.order;
+	const anchorDomId = "message_" + filteredMessages.value[0]?.id + "_" + props.config.order;
 	const anchorEl = document.getElementById(anchorDomId);
 	const anchorOffsetBefore = anchorEl ? anchorEl.offsetTop : 0;
 
-	//Add 8 messages
-	let addCount = 8;
-	let messageCountToAdd = addCount;
-	let addNext = false;
-	let messageAdded = false;
-	let i = list.length - scrollUpIndexOffset;
-	const removed: TwitchatDataTypes.ChatMessageTypes[] = [];
+	const list = older.concat(filteredMessages.value);
+	//Only remove last messages if there's enough of them to fill the column
+	const removeCount = Math.min(older.length, Math.max(0, list.length - maxMessages));
+	const removed = list.splice(list.length - removeCount, removeCount);
+	filteredMessages.value = list;
+	pendingMessages.value.unshift(...removed);
+	triggerRef(pendingMessages);
 
-	for (; i >= 0; i--) {
-		const m = list[i]!;
-		if (m.id == lastId) {
-			addNext = true;
-		} else if (addNext) {
-			if (await shouldShowMessage(m)) {
-				scrollUpIndexOffset = list.length - i;
-				removed.push(filteredMessages.value.pop()!);
-				filteredMessages.value.unshift(m);
-				messageAdded = true;
-				if (--messageCountToAdd == -1) break;
-			}
-		}
-	}
-
-	if (messageAdded) {
-		removed.forEach((v) => pendingMessages.value.unshift(v));
-		triggerRef(pendingMessages);
-
-		// Wait for DOM to reflect the prepended messages, then adjust
-		// scrollTop so the user's visual position stays stable.
-		// Without this, scrollTop stays near 0 after prepending, which
-		// triggers another showPrevMessage() on the next renderFrame(),
-		// creating a runaway loop that scrolls all the way to the first message.
-		await nextTick();
-		const anchorElAfter = document.getElementById(anchorDomId);
-		if (anchorElAfter && messageHolder) {
-			const delta = anchorElAfter.offsetTop - anchorOffsetBefore;
-			messageHolder.scrollTop = prevScrollTop + delta;
-			virtualScrollY = messageHolder.scrollTop;
-		}
+	// Wait for DOM to reflect the prepended messages, then adjust
+	// scrollTop so the user's visual position stays stable.
+	// Without this, scrollTop stays near 0 after prepending, which
+	// triggers another showPrevMessage() on the next renderFrame(),
+	// creating a runaway loop that scrolls all the way to the first message.
+	await nextTick();
+	const anchorElAfter = document.getElementById(anchorDomId);
+	if (anchorElAfter) {
+		const delta = anchorElAfter.offsetTop - anchorOffsetBefore;
+		messageHolder.scrollTop = prevScrollTop + delta;
+		virtualScrollY = messageHolder.scrollTop;
 	}
 	replaceReadMarkerAndSelector();
-	loadingOldMessage = false;
 }
 
 /**
@@ -1911,7 +2043,6 @@ async function showPrevMessage(): Promise<void> {
  * the browser to compute styles and layout for every single message.
  */
 function scrollToPrevMessage(wheelOrigin = false): void {
-	scrollUpIndexOffset = -1;
 	if (scrollAdjustFrame) return;
 	scrollAdjustFrame = requestAnimationFrame(() => {
 		scrollAdjustFrame = 0;
@@ -2129,6 +2260,7 @@ function toggleMarkRead(m: TwitchatDataTypes.ChatMessageTypes, event?: MouseEven
  * Sets a custom list of activities
  */
 function setCustomActivities(activities: TwitchatDataTypes.ChatMessageTypes[]): void {
+	resetOlderMessages();
 	filteredMessages.value = activities;
 	customActivitiesDisplayed.value = true;
 	virtualScrollY = -1; //Forces utoscroll to bottom
@@ -2140,7 +2272,7 @@ function setCustomActivities(activities: TwitchatDataTypes.ChatMessageTypes[]): 
 function unlockListRefresh(): void {
 	customActivitiesDisplayed.value = false;
 	virtualScrollY = -1; //Forces autoscroll to bottom
-	fullListRefresh();
+	onFiltersChange();
 	lockScroll.value = false;
 }
 

@@ -780,7 +780,7 @@ export interface IChatState {
 	/**
 	 * Number of messages to keep in memory
 	 */
-	realHistorySize: number;
+	messagesToKeepOnRAM: number;
 	/**
 	 * Message to reply to
 	 */
@@ -944,7 +944,7 @@ export interface IChatActions {
 	/**
 	 * Deletes the messages of a user
 	 */
-	delUserMessages(uid: string, channelId: string): void;
+	delUserMessages(uid: string, channelId: string): Promise<void>;
 	/**
 	 * Sets the emote cache for the emote selector for faster init
 	 * @param payload
@@ -1880,7 +1880,7 @@ export interface IStreamActions {
 	 * Set current hyper train info
 	 * @param data
 	 */
-	setHypeTrain(data: TwitchatDataTypes.HypeTrainStateData | undefined): void;
+	setHypeTrain(data: TwitchatDataTypes.HypeTrainStateData | undefined): Promise<void>;
 	/**
 	 * Set playback state (viewer count)
 	 * @param channelId

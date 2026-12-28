@@ -67,6 +67,15 @@ export function isRestoredMessage(message: TwitchatDataTypes.ChatMessageTypes): 
 }
 
 /**
+ * Makes sure this message instance is given back if it's requested again from DB
+ */
+export function registerMessageInstance(message: TwitchatDataTypes.ChatMessageTypes): void {
+	if (isRestoredMessage(message)) return;
+	restoredMessages.set(message.id, new WeakRef(message));
+	restoredMessagesCleaner.register(message, message.id);
+}
+
+/**
  * Checks if a message matches the given query
  */
 export function isMessageMatchingQuery(
@@ -240,8 +249,7 @@ function makeMessagesReactive(
 			override(liveUser);
 		}
 
-		restoredMessages.set(message.id, new WeakRef(message));
-		restoredMessagesCleaner.register(message, message.id);
+		registerMessageInstance(message);
 		restored.push(message);
 	}
 

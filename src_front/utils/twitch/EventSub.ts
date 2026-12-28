@@ -3391,7 +3391,7 @@ export default class EventSub {
 		}
 
 		if (isOwnChannel) {
-			StoreProxy.stream.setHypeTrain(train);
+			void StoreProxy.stream.setHypeTrain(train);
 
 			const eventMap: Record<
 				typeof train.state,

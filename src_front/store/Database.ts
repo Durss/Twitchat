@@ -148,30 +148,6 @@ export default class Database {
 	}
 
 	/**
-	 * Get all chat messages from the DB
-	 */
-	public async getMessageList(): Promise<TwitchatDataTypes.ChatMessageTypes[]> {
-		if (!this._db || !this._ready) return [];
-		return new Promise((resolve, _reject) => {
-			const query = this._db
-				.transaction(Database.MESSAGES_TABLE, "readonly")
-				.objectStore(Database.MESSAGES_TABLE)
-				.getAll();
-			query.addEventListener("success", (event) => {
-				const result =
-					((event.target as IDBRequest).result as TwitchatDataTypes.ChatMessageTypes[]) ||
-					[];
-				resolve(result);
-			});
-			query.addEventListener("error", (event) => {
-				console.error("Get message list error");
-				console.error(event);
-				resolve([]);
-			});
-		});
-	}
-
-	/**
 	 * Get raw messages matching a query, in no specific order.
 	 *
 	 * Don't use this directly, use StoreProxy.chat.getMessageHistory() that

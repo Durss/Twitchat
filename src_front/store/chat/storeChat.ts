@@ -28,6 +28,7 @@ import {
 	iterateMessageHistory,
 	queryMessageHistory,
 	queryStreamHistory,
+	registerMessageInstance,
 } from "./messageHistory";
 import { restoreEventLabels, updateGifLabels } from "./restoreEventLabels";
 import StoreProxy, { type IChatActions, type IChatGetters, type IChatState } from "../StoreProxy";
@@ -50,7 +51,7 @@ let parsedMessageIds = new Set<string>();
 let timeoutPinnedCheck = -1;
 let timeoutAutoUnpinCheck = -1;
 const SUBGIFT_MERGE_TIMEFRAME_MS = 10000;
-const HISTORY_INSERT_CHUNK_SIZE = 5000;
+const PRELOADED_MESSAGES_COUNT = 2000;
 let greetHistorySaveDebounce = -1;
 let mentionRegexpKey = "";
 let mentionRegexp: RegExp | null = null;
@@ -107,7 +108,7 @@ function broadcastDeletedMessages(messages: TwitchatDataTypes.GreetableMessages[
 export const storeChat = defineStore("chat", {
 	state: (): IChatState => ({
 		searchMessages: "",
-		realHistorySize: 50_000,
+		messagesToKeepOnRAM: 5_000,
 		whispersUnreadCount: 0,
 		savedMessages: [],
 		whispers: {},
@@ -950,9 +951,8 @@ export const storeChat = defineStore("chat", {
 				console.error("Failed restoring event labels");
 				console.error(error);
 			});
-			Database.instance
-				.getMessageList()
-				.then(async (res) => {
+			this.getMessageHistory({ limit: PRELOADED_MESSAGES_COUNT })
+				.then((res) => {
 					// filter out messages received during preload
 					const liveIds = new Set(messageList.map((m) => m.id));
 					res = res.filter((m) => !liveIds.has(m.id));
@@ -964,70 +964,9 @@ export const storeChat = defineStore("chat", {
 						type: TwitchatDataTypes.TwitchatMessageType.HISTORY_SPLITTER,
 						channel_id: StoreProxy.auth.twitch.user.id,
 					};
-					messageList.unshift(splitter);
-
-					//History is inserted in one go after the loop. Unshifting messages
-					//one by one moves the whole list for every single entry
-					const history = Array.from<TwitchatDataTypes.ChatMessageTypes>({
-						length: res.length,
-					});
-					//Parse all history
-					for (let i = res.length - 1; i >= 0; i--) {
-						const m = res[i]!;
-						//Force reactivity so merging feature works on old messages
-						history[i] = reactive(m);
-					}
-
-					//Insert history before the splitter, by chunks to avoid spreading
-					//too many params at once. Chunks are inserted back to front so
-					//the original order is preserved
-					for (let i = history.length; i > 0; i -= HISTORY_INSERT_CHUNK_SIZE) {
-						messageList.unshift(
-							...history.slice(Math.max(0, i - HISTORY_INSERT_CHUNK_SIZE), i),
-						);
-					}
+					messageList.unshift(...res, splitter);
 
 					EventBus.instance.dispatchEvent(new GlobalEvent(GlobalEvent.RELOAD_MESSAGES));
-
-					function restoreReactiveUsersBatch(offset: number) {
-						let i = offset;
-						let count = 0;
-						for (; i >= 0; i--) {
-							const m = history[i]!;
-							const userProps = TwitchatDataTypes.GetUserFromMessage(m);
-							if (userProps) {
-								const { user, override } = userProps;
-								// const mTyped = m as TwitchatDataTypes.GreetableMessage;
-								const colorOriginal = user.color;
-								// Make user reactive
-								const reactiveUser = StoreProxy.users.getUserFrom(
-									m.platform,
-									m.channel_id,
-									user.id,
-									user.login,
-									user.displayNameOriginal || user.displayName,
-									undefined,
-									undefined,
-									undefined,
-									undefined,
-									false,
-								);
-								// reactiveUser.channelInfo = user.channelInfo || reactiveUser.channelInfo;
-								if (reactiveUser.color !== colorOriginal) {
-									reactiveUser.color = colorOriginal;
-								}
-								override(reactiveUser);
-								if (++count === 100) break;
-							}
-						}
-
-						if (i > 0) {
-							setTimeout(() => {
-								restoreReactiveUsersBatch(i - 1);
-							}, 250);
-						}
-					}
-					restoreReactiveUsersBatch(res.length - 1);
 				})
 				.catch((error) => {
 					console.log("DATABASE ERROR");
@@ -2650,7 +2589,7 @@ export const storeChat = defineStore("chat", {
 
 					//Ban user
 					case TwitchatDataTypes.TwitchatMessageType.BAN: {
-						this.delUserMessages(
+						void this.delUserMessages(
 							(message as TwitchatDataTypes.MessageBanData).user.id,
 							(message as TwitchatDataTypes.MessageBanData).channel_id,
 						);
@@ -2960,9 +2899,12 @@ export const storeChat = defineStore("chat", {
 				}
 
 				//Limit history size. Removing items by chunks instead of after every message
-				if (messageList.length >= this.realHistorySize) {
-					const chunkSize = Math.min(500, Math.ceil(this.realHistorySize / 10));
-					messageList.splice(0, messageList.length - this.realHistorySize + chunkSize);
+				const maxSize = this.messagesToKeepOnRAM;
+				if (messageList.length >= maxSize) {
+					const chunkSize = Math.min(500, Math.ceil(maxSize / 10));
+					const removed = messageList.splice(0, messageList.length - maxSize + chunkSize);
+					//They may still be displayed somewhere or be loaded back from DB
+					removed.forEach((m) => registerMessageInstance(m));
 				}
 
 				const jumpscareID =
@@ -3254,27 +3196,40 @@ export const storeChat = defineStore("chat", {
 			PublicAPI.instance.broadcastGlobalStates();
 		},
 
-		delUserMessages(uid: string, channelId: string) {
-			const cleared: TwitchatDataTypes.GreetableMessages[] = [];
-			for (let i = messageList.length - 1; i >= 0; i--) {
-				const m = messageList[i]!;
-				//If we reached messages older than 2h, stop there, there's no much point in
-				//spending process for that old messages
-				if (Date.now() - m.date > 2 * 60 * 60_000) break;
+		async delUserMessages(uid: string, channelId: string): Promise<void> {
+			//There's no much point in spending process for messages older than 2h
+			const minDate = Date.now() - 2 * 60 * 60_000;
 
-				if (!TwitchatDataTypes.GreetableMessageTypesString.hasOwnProperty(m.type)) continue;
-				const mTyped = m as TwitchatDataTypes.GreetableMessages;
-				if (mTyped.user.id == uid && mTyped.channel_id == channelId && !mTyped.cleared) {
-					mTyped.cleared = true;
-					cleared.push(mTyped);
-					StoreProxy.qna.onDeleteMessage(m.id);
-					void Database.instance.updateMessage(m);
-					TTSUtils.instance.cancelMessage(m);
-					// mTyped.deleted = true;
-					// EventBus.instance.dispatchEvent(new GlobalEvent(GlobalEvent.DELETE_MESSAGE, {message:m, force:false}));
+			const clearMessages = (messages: TwitchatDataTypes.ChatMessageTypes[]) => {
+				const cleared: TwitchatDataTypes.GreetableMessages[] = [];
+				for (let i = messages.length - 1; i >= 0; i--) {
+					const m = messages[i]!;
+					if (m.date < minDate) break;
+
+					if (!TwitchatDataTypes.GreetableMessageTypesString.hasOwnProperty(m.type))
+						continue;
+					const mTyped = m as TwitchatDataTypes.GreetableMessages;
+					if (
+						mTyped.user.id == uid &&
+						mTyped.channel_id == channelId &&
+						!mTyped.cleared
+					) {
+						mTyped.cleared = true;
+						cleared.push(mTyped);
+						StoreProxy.qna.onDeleteMessage(m.id);
+						void Database.instance.updateMessage(m);
+						TTSUtils.instance.cancelMessage(m);
+					}
 				}
+				broadcastDeletedMessages(cleared);
+			};
+
+			clearMessages(messageList);
+
+			//On busy chats, messages in memory may not go 2h back
+			if (messageList.length > 0 && messageList[0]!.date > minDate) {
+				clearMessages(await this.getMessageHistory({ userId: uid, from: minDate }));
 			}
-			broadcastDeletedMessages(cleared);
 		},
 
 		delChannelMessages(channelId: string): void {
