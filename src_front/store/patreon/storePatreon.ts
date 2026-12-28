@@ -29,24 +29,48 @@ export const storePatreon = defineStore("patreon", {
 
 	actions: {
 		async populateData(): Promise<void> {
-			SSEHelper.instance.addEventListener("PATREON_MEMBER_CREATE", (event) => {
-				const data = event.data;
-				if (!data) return;
-				if (!StoreProxy.auth.isPremium) return false;
+			const getBaseMessage = () => ({
+				channel_id: StoreProxy.auth.twitch.user.id,
+				date: Date.now(),
+				id: Utils.getUUID(),
+				platform: "twitch" as const,
+				type: TwitchatDataTypes.TwitchatMessageType.PATREON,
+			});
+			const onEvent = (message: TwitchatDataTypes.MessagePatreonData) => {
+				if (!StoreProxy.auth.isPremium) return;
+				void StoreProxy.chat.addMessage(message);
+				void this.loadMemberList();
+			};
 
-				const message: TwitchatDataTypes.MessagePatreonData = {
-					channel_id: StoreProxy.auth.twitch.user.id,
-					date: Date.now(),
+			SSEHelper.instance.addEventListener("PATREON_MEMBER_CREATE", ({ data }) => {
+				if (!data) return;
+				onEvent({
+					...getBaseMessage(),
 					eventType: "new_member",
-					id: Utils.getUUID(),
-					platform: "twitch",
-					type: TwitchatDataTypes.TwitchatMessageType.PATREON,
 					tier: data.tier,
 					user: data.user,
-				};
-				void StoreProxy.chat.addMessage(message);
+				});
+			});
 
-				void this.loadMemberList();
+			SSEHelper.instance.addEventListener("PATREON_MEMBER_RESUB", ({ data }) => {
+				if (!data) return;
+				onEvent({
+					...getBaseMessage(),
+					eventType: "resub",
+					tier: data.tier,
+					user: data.user,
+				});
+			});
+
+			SSEHelper.instance.addEventListener("PATREON_MEMBER_TIER_CHANGE", ({ data }) => {
+				if (!data) return;
+				onEvent({
+					...getBaseMessage(),
+					eventType: "tier_change",
+					tier: data.tier,
+					previousTier: data.previousTier,
+					user: data.user,
+				});
 			});
 		},
 

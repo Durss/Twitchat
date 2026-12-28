@@ -30,6 +30,8 @@ export default class SSEEvent<T extends keyof EventTypeMap> extends Event {
 	public static LABELS_UPDATE = "LABELS_UPDATE" as const;
 	public static SPOIL_MESSAGE = "SPOIL_MESSAGE" as const;
 	public static PATREON_MEMBER_CREATE = "PATREON_MEMBER_CREATE" as const;
+	public static PATREON_MEMBER_RESUB = "PATREON_MEMBER_RESUB" as const;
+	public static PATREON_MEMBER_TIER_CHANGE = "PATREON_MEMBER_TIER_CHANGE" as const;
 	public static PRIVATE_MOD_MESSAGE = "PRIVATE_MOD_MESSAGE" as const;
 	public static PRIVATE_MOD_MESSAGE_ANSWER = "PRIVATE_MOD_MESSAGE_ANSWER" as const;
 	public static SERVER_UPDATE = "SERVER_UPDATE" as const;
@@ -154,6 +156,36 @@ export type EventTypeMap = {
 			amount: number;
 			title: string;
 			description: string;
+		};
+	};
+	PATREON_MEMBER_RESUB: {
+		uid: string;
+		user: {
+			username: string;
+			avatar: string;
+			url: string;
+		};
+		tier: {
+			amount: number;
+			title: string;
+			description: string;
+		};
+	};
+	PATREON_MEMBER_TIER_CHANGE: {
+		uid: string;
+		user: {
+			username: string;
+			avatar: string;
+			url: string;
+		};
+		tier: {
+			amount: number;
+			title: string;
+			description: string;
+		};
+		previousTier: {
+			amount: number;
+			title: string;
 		};
 	};
 	PRIVATE_MOD_MESSAGE: {

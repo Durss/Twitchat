@@ -9,7 +9,7 @@
 			<i18n-t
 				scope="global"
 				tag="span"
-				keypath="chat.patreon.new_member"
+				:keypath="`chat.patreon.${messageData.eventType}`"
 				class="messageWithTime"
 			>
 				<template #USER>
@@ -21,11 +21,14 @@
 						></a
 					>
 				</template>
-				<template #AMOUNT v-if="messageData.eventType == 'new_member'">
+				<template #AMOUNT>
 					<strong>{{ messageData.tier.amount }}</strong>
 				</template>
-				<template #TIER v-if="messageData.eventType == 'new_member'">
+				<template #TIER>
 					<strong>{{ messageData.tier.title }}</strong>
+				</template>
+				<template #PREVIOUS_TIER v-if="messageData.eventType == 'tier_change'">
+					<strong>{{ messageData.previousTier.title }}</strong>
 				</template>
 			</i18n-t>
 		</div>

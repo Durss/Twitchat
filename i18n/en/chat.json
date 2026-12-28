@@ -580,7 +580,9 @@
 			"donation": "{USER} donated {AMOUNT} to {CAMPAIGN}"
 		},
 		"patreon": {
-			"new_member": "{USER} subscribed on Patreon with membership {TIER}"
+			"new_member": "{USER} subscribed on Patreon with membership {TIER}",
+			"resub": "{USER} resubscribed on Patreon with membership {TIER}",
+			"tier_change": "{USER} changed their Patreon membership from {PREVIOUS_TIER} to {TIER}"
 		},
 		"streamloots": {
 			"card": "{USER} redeemed the {RARITY} {TROLL} card {CARD}",

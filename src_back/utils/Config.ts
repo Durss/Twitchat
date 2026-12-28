@@ -64,6 +64,12 @@ export default class Config {
 		return this.PATREON_DATA_FOLDER + "patreon2Twitch.json";
 	}
 	/**
+	 * Last known membership state of the streamers' patreon members
+	 */
+	public static get patreonMembershipStates(): string {
+		return this.PATREON_DATA_FOLDER + "membershipStates.json";
+	}
+	/**
 	 * Links a patreon user ID to their webhook secret
 	 */
 	public static get patreonUid2WebhookSecret(): string {

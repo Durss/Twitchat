@@ -360,6 +360,18 @@
 			<TTButton small @click="simulateEvent($event, 'patreon')" icon="patreon"
 				>Patreon new member</TTButton
 			>
+			<TTButton
+				small
+				@click="simulateEvent($event, 'patreon', 'patreon_resub')"
+				icon="patreon"
+				>Patreon resub</TTButton
+			>
+			<TTButton
+				small
+				@click="simulateEvent($event, 'patreon', 'patreon_tier_change')"
+				icon="patreon"
+				>Patreon tier change</TTButton
+			>
 			<TTButton small @click="simulateEvent($event, 'streamloots_card')" icon="streamloots"
 				>Streamloots card</TTButton
 			>
@@ -556,6 +568,8 @@ type Subaction =
 	| "sl_merch"
 	| "sl_patreon"
 	| "sl_charity"
+	| "patreon_resub"
+	| "patreon_tier_change"
 	| "kofi_donation"
 	| "kofi_merch"
 	| "kofi_sub"
@@ -785,6 +799,16 @@ async function simulateEvent(
 					(message as TwitchatDataTypes.StreamlabsCharityData).amountFormatted = "$13";
 					break;
 				}
+				case "patreon_resub":
+					(message as TwitchatDataTypes.PatreonResubData).eventType = "resub";
+					break;
+				case "patreon_tier_change":
+					(message as TwitchatDataTypes.PatreonTierChangeData).eventType = "tier_change";
+					(message as TwitchatDataTypes.PatreonTierChangeData).previousTier = {
+						amount: 3,
+						title: "My previous pledge",
+					};
+					break;
 				case "kofi_donation":
 					(message as TwitchatDataTypes.KofiDonationData).eventType = "donation";
 					break;

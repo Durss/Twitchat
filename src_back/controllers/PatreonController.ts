@@ -4,6 +4,7 @@ import * as fs from "fs";
 import fetch, { Response } from "node-fetch";
 import Config from "../utils/Config.js";
 import Logger from "../utils/Logger.js";
+import PatreonMembershipTracker from "../utils/PatreonMembershipTracker.js";
 import { TwitchToken } from "../utils/TwitchUtils.js";
 import Utils from "../utils/Utils.js";
 import AbstractController from "./AbstractController.js";
@@ -21,7 +22,7 @@ export default class PatreonController extends AbstractController {
 	private patreonApiDown: boolean = false;
 	private webhookDebounce: NodeJS.Timeout | null = null;
 	private userAgent = "Twitchat.fr server service";
-	private uidToFirstPayment: { [uid: string]: boolean } = {};
+	private membershipTracker = new PatreonMembershipTracker();
 	private campaignCache: Record<string, Awaited<ReturnType<typeof this.getCampaignID>>> = {};
 	private pendingServerAuthStates: Map<string, number> = new Map();
 	//All users encrypted patreon tokens, indexed by twitch user ID. This file
@@ -860,60 +861,50 @@ export default class PatreonController extends AbstractController {
 
 			Utils.logToFile("patreon", JSON.stringify({ type: event, data: request.body }));
 
-			if (event === "members:create") {
-				const message = request.body as WebhookMemberCreateEvent;
-				this.uidToFirstPayment[message.data.relationships.user.data.id] = true;
-			} else if (event === "members:update") {
-				const message = request.body as WebhookMemberUpdateEvent;
-				//Only accept "paid" status
-				if (
-					message.data.attributes.last_charge_status?.toLowerCase() == "paid" &&
-					message.data.attributes.patron_status == "active_patron"
-				) {
-					const membershipDuration = Math.abs(
-						new Date(message.data.attributes.pledge_relationship_start).getTime() -
-							new Date(message.data.attributes.last_charge_date).getTime(),
-					);
-					if (
-						this.uidToFirstPayment[message.data.relationships.user.data.id] === true ||
-						(membershipDuration < 20 * 24 * 60 * 60 * 1000 &&
-							this.uidToFirstPayment[message.data.relationships.user.data.id] !==
-								false)
-					) {
-						this.uidToFirstPayment[message.data.relationships.user.data.id] = false;
-						const user = message.included.find((v) => v.type == "user");
-						const tier = message.included.find((v) => v.type == "tier");
-						const username =
-							user?.attributes.full_name || message.data.attributes.full_name;
-						Logger.info(
-							"[PATREON] User " +
-								uid +
-								' subscribed with tier "' +
-								tier?.attributes.title +
-								'" on channel #' +
-								twitchId,
-						);
-						//Broadcast to client
-						SSEController.sendToUser(twitchId, "PATREON_MEMBER_CREATE", {
-							uid,
-							user: {
-								username,
-								avatar:
-									user?.attributes.image_small_url ||
-									user?.attributes.image_url ||
-									user?.attributes.thumb_url,
-								url: user?.attributes.url,
-							},
-							tier: {
-								amount:
-									(tier?.attributes.amount_cents ||
-										message.data.attributes.currently_entitled_amount_cents ||
-										0) / 100,
-								title: tier?.attributes.title || "",
-								description: tier?.attributes.description || "",
+			await this.membershipTracker.load();
+			const message = request.body as WebhookMemberUpdateEvent;
+			const change = this.membershipTracker.processEvent(event as string, message);
+			if (change) {
+				const user = message.included.find((v) => v.type == "user");
+				const username = user?.attributes.full_name || message.data.attributes.full_name;
+				Logger.info(
+					`[PATREON] User ${uid} membership change "${change.type}" with tier "${change.tier?.title}" on channel #${twitchId}`,
+				);
+				const data = {
+					uid,
+					user: {
+						username,
+						avatar:
+							user?.attributes.image_small_url ||
+							user?.attributes.image_url ||
+							user?.attributes.thumb_url,
+						url: user?.attributes.url,
+					},
+					tier: {
+						amount:
+							change.tier?.amount ??
+							(message.data.attributes.currently_entitled_amount_cents || 0) / 100,
+						title: change.tier?.title || "",
+						description: change.tier?.description || "",
+					},
+				};
+				//Broadcast to client
+				switch (change.type) {
+					case "new":
+						SSEController.sendToUser(twitchId, "PATREON_MEMBER_CREATE", data);
+						break;
+					case "resub":
+						SSEController.sendToUser(twitchId, "PATREON_MEMBER_RESUB", data);
+						break;
+					case "tier_change":
+						SSEController.sendToUser(twitchId, "PATREON_MEMBER_TIER_CHANGE", {
+							...data,
+							previousTier: {
+								amount: change.previousTier.amount,
+								title: change.previousTier.title,
 							},
 						});
-					}
+						break;
 				}
 			}
 		} catch (error) {
@@ -1924,128 +1915,6 @@ interface WebhookEntry {
 	};
 	id: string;
 	type: string;
-}
-
-interface WebhookMemberCreateEvent {
-	data: {
-		attributes: {
-			campaign_lifetime_support_cents: number;
-			currently_entitled_amount_cents: number;
-			email: string;
-			full_name: string;
-			is_follower: boolean;
-			is_free_trial: boolean;
-			last_charge_date: string;
-			last_charge_status: string;
-			lifetime_support_cents: number;
-			next_charge_date: string;
-			note: string;
-			patron_status: string;
-			pledge_cadence: number;
-			pledge_relationship_start: string;
-			will_pay_amount_cents: number;
-		};
-		id: string;
-		relationships: {
-			address: {
-				data: any;
-			};
-			campaign: {
-				data: {
-					id: string;
-					type: string;
-				};
-				links: {
-					related: string;
-				};
-			};
-			currently_entitled_tiers: {
-				data: any[];
-			};
-			user: {
-				data: {
-					id: string;
-					type: string;
-				};
-				links: {
-					related: string;
-				};
-			};
-		};
-		type: string;
-	};
-	included: {
-		attributes: {
-			created_at?: string;
-			creation_name?: string;
-			discord_server_id?: string;
-			google_analytics_id: any;
-			has_rss?: boolean;
-			has_sent_rss_notify?: boolean;
-			image_small_url?: string;
-			image_url: string;
-			is_charged_immediately?: boolean;
-			is_monthly?: boolean;
-			is_nsfw?: boolean;
-			main_video_embed: any;
-			main_video_url: any;
-			one_liner: any;
-			patron_count?: number;
-			pay_per_name?: string;
-			pledge_url?: string;
-			published_at?: string;
-			rss_artwork_url: any;
-			rss_feed_title: any;
-			summary?: string;
-			thanks_embed?: string;
-			thanks_msg?: string;
-			thanks_video_url: any;
-			url: string;
-			vanity?: string;
-			about?: string;
-			created?: string;
-			first_name?: string;
-			full_name?: string;
-			hide_pledges?: boolean;
-			is_creator?: boolean;
-			last_name?: string;
-			like_count?: number;
-			title?: string;
-			amount_cents?: number;
-			description?: string;
-			discord_role_ids?: unknown[];
-			edited_at?: string;
-			post_count?: number;
-			published?: true;
-			remaining?: null;
-			requires_shipping?: false;
-			unpublished_at?: null;
-			user_limit?: unknown;
-			social_connections?: {
-				discord: {
-					user_id: string;
-				};
-				facebook: any;
-				google: any;
-				instagram: any;
-				reddit: any;
-				spotify: any;
-				spotify_open_access: any;
-				tiktok: any;
-				twitch: any;
-				twitter: any;
-				twitter2: any;
-				vimeo: any;
-				youtube: any;
-			};
-			thumb_url?: string;
-		};
-		id: string;
-		type: "campaign" | "user" | "tier";
-	}[];
-	links: {
-		self: string;
-	};
 }
 
 interface WebhookMemberUpdateEvent {

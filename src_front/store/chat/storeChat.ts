@@ -2139,8 +2139,10 @@ export const storeChat = defineStore("chat", {
 						break;
 					}
 
-					//New patreon member
+					//New or returning patreon member
 					case TwitchatDataTypes.TwitchatMessageType.PATREON: {
+						// ignore tier change
+						if (message.eventType === "tier_change") break;
 						StoreProxy.labels.updateLabelValue("PATREON_USER", message.user.username);
 						StoreProxy.labels.updateLabelValue("PATREON_AVATAR", message.user.avatar);
 						StoreProxy.labels.updateLabelValue("PATREON_TITLE", message.tier.title);

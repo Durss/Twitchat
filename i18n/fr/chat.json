@@ -580,7 +580,9 @@
 			"donation": "{USER} a donné {AMOUNT} pour {CAMPAIGN}"
 		},
 		"patreon": {
-			"new_member": "{USER} a pris l'abonnement {TIER} sur Patreon"
+			"new_member": "{USER} a pris l'abonnement {TIER} sur Patreon",
+			"resub": "{USER} s'est réabonné·e sur Patreon avec l'abonnement {TIER}",
+			"tier_change": "{USER} est passé·e de l'abonnement Patreon {PREVIOUS_TIER} à {TIER}"
 		},
 		"streamloots": {
 			"card": "{USER} a utilisé la carte {TROLL} {RARITY}, {CARD}",
