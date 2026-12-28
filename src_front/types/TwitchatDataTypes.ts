@@ -9159,16 +9159,13 @@ export namespace TwitchatDataTypes {
 	/**
 	 * Represents a Patreon event
 	 */
-	export type MessagePatreonData = PatreonNewMemberData;
+	export type MessagePatreonData =
+		| PatreonNewMemberData
+		| PatreonResubData
+		| PatreonTierChangeData;
 	interface MessagePatreonBaseData extends AbstractTwitchatMessage {
 		type: "patreon";
-		eventType: "new_member";
-	}
-	/**
-	 * Represents a streamelements donation event
-	 */
-	export interface PatreonNewMemberData extends MessagePatreonBaseData {
-		eventType: "new_member";
+		eventType: "new_member" | "resub" | "tier_change";
 		user: {
 			username: string;
 			avatar: string;
@@ -9178,6 +9175,28 @@ export namespace TwitchatDataTypes {
 			amount: number;
 			title: string;
 			description: string;
+		};
+	}
+	/**
+	 * Represents someone subscribing for the first time
+	 */
+	export interface PatreonNewMemberData extends MessagePatreonBaseData {
+		eventType: "new_member";
+	}
+	/**
+	 * Represents someone subscribing again after having stopped their subscription
+	 */
+	export interface PatreonResubData extends MessagePatreonBaseData {
+		eventType: "resub";
+	}
+	/**
+	 * Represents an active member moving to a higher or lower tier
+	 */
+	export interface PatreonTierChangeData extends MessagePatreonBaseData {
+		eventType: "tier_change";
+		previousTier: {
+			amount: number;
+			title: string;
 		};
 	}
 

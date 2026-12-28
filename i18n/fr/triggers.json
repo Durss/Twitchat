@@ -1274,6 +1274,9 @@
 			"merch_amount": "Montant de l'achat",
 			"merch_amount_formatted": "Montant de l'achat formaté",
 			"subscription_amount": "Montant de l'abonnement",
+			"subscription_title": "Nom de l'abonnement",
+			"subscription_previous_amount": "Montant de l'abonnement précédent",
+			"subscription_previous_title": "Nom de l'abonnement précédent",
 			"kofi_tier": "Nom de l'abonnement (peut être vide)",
 			"kofi_product_names": "Nom des produits achetés (peut être vide)",
 			"kofi_product_ids": "ID des produits achetés",
@@ -2107,6 +2110,14 @@
 			"PATREON_NEW_MEMBER": {
 				"label": "Nouveau membre sur Patreon",
 				"description": "Actions à exécuter lorsqu'un nouveau membre s'abonne sur Patreon"
+			},
+			"PATREON_RESUB": {
+				"label": "Réabonnement d'un·e membre sur Patreon",
+				"description": "Actions à exécuter lorsqu'une personne se réabonne sur Patreon après avoir arrêté son abonnement"
+			},
+			"PATREON_TIER_CHANGE": {
+				"label": "Changement d'abonnement sur Patreon",
+				"description": "Actions à exécuter lorsqu'un membre change d'abonnement sur Patreon."
 			},
 			"TIKTOK_SUB": {
 				"label": "Nouvel·le abonné·e TikTok",

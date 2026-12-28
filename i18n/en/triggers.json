@@ -1270,6 +1270,9 @@
 			"merch_amount": "Amount paid",
 			"merch_amount_formatted": "Amount paid formatted",
 			"subscription_amount": "Subscription amount",
+			"subscription_title": "Subscription name",
+			"subscription_previous_amount": "Previous subscription amount",
+			"subscription_previous_title": "Previous subscription name",
 			"kofi_tier": "Tier name (might be empty)",
 			"kofi_product_names": "Product names (might be empty)",
 			"kofi_product_ids": "Product IDs",
@@ -2107,6 +2110,14 @@
 			"PATREON_NEW_MEMBER": {
 				"label": "New member on Patreon",
 				"description": "Actions to execute when a new member subscribes on Patreon"
+			},
+			"PATREON_RESUB": {
+				"label": "Member resubscribed on Patreon",
+				"description": "Actions to execute when someone subscribes again on Patreon after having stopped their subscription"
+			},
+			"PATREON_TIER_CHANGE": {
+				"label": "Membership change on Patreon",
+				"description": "Actions to execute when a member changes their membership tier on Patreon."
 			},
 			"TIKTOK_SUB": {
 				"label": "TikTok subscriber",

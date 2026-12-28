@@ -940,6 +940,16 @@ function testTrigger(trigger: TriggerData): void {
 						(m as TwitchatDataTypes.StreamlabsPatreonPledgeData).amount = amount;
 						(m as TwitchatDataTypes.StreamlabsPatreonPledgeData).amountFormatted =
 							amountFormatted;
+					} else if (triggerEvent.value == TriggerTypes.PATREON_NEW_MEMBER) {
+						(m as TwitchatDataTypes.PatreonNewMemberData).eventType = "new_member";
+					} else if (triggerEvent.value == TriggerTypes.PATREON_RESUB) {
+						(m as TwitchatDataTypes.PatreonResubData).eventType = "resub";
+					} else if (triggerEvent.value == TriggerTypes.PATREON_TIER_CHANGE) {
+						(m as TwitchatDataTypes.PatreonTierChangeData).eventType = "tier_change";
+						(m as TwitchatDataTypes.PatreonTierChangeData).previousTier = {
+							amount: 3,
+							title: "My previous pledge",
+						};
 					} else if (triggerEvent.value == TriggerTypes.STREAMLABS_CHARITY_TIP) {
 						(m as TwitchatDataTypes.StreamlabsCharityData).eventType = "charity";
 						(m as TwitchatDataTypes.StreamlabsCharityData).amount = amount;

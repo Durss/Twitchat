@@ -1582,6 +1582,8 @@ export default class TriggerActionHandler {
 					[key in TwitchatDataTypes.MessagePatreonData["eventType"]]: TriggerTypesValue;
 				} = {
 					new_member: TriggerTypes.PATREON_NEW_MEMBER,
+					resub: TriggerTypes.PATREON_RESUB,
+					tier_change: TriggerTypes.PATREON_TIER_CHANGE,
 				} as const;
 				this.executeTriggersByType(
 					eventType[message.eventType],

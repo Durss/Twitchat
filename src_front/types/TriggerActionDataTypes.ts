@@ -7753,10 +7753,10 @@ export function TriggerEventPlaceholders(key: TriggerTypesValue): ITriggerPlaceh
 		{
 			tag: "USER_URL",
 			descKey: "triggers.placeholders.user_url",
-			pointer: "user.avatar",
+			pointer: "user.url",
 			numberParsable: false,
 			isUserID: false,
-			example: StoreProxy.asset("img/musicExampleCover.jpg"),
+			example: "https://www.patreon.com/user?u=123456",
 		} as ITriggerPlaceholder<TwitchatDataTypes.MessagePatreonData>,
 		{
 			tag: "AMOUNT",
@@ -7768,12 +7768,34 @@ export function TriggerEventPlaceholders(key: TriggerTypesValue): ITriggerPlaceh
 		} as ITriggerPlaceholder<TwitchatDataTypes.MessagePatreonData>,
 		{
 			tag: "TIER_TITLE",
-			descKey: "triggers.placeholders.user_url",
+			descKey: "triggers.placeholders.subscription_title",
 			pointer: "tier.title",
 			numberParsable: false,
 			isUserID: false,
 			example: "Gold tier",
 		} as ITriggerPlaceholder<TwitchatDataTypes.MessagePatreonData>,
+	];
+
+	map[TriggerTypes.PATREON_RESUB] = [...map[TriggerTypes.PATREON_NEW_MEMBER]!];
+
+	map[TriggerTypes.PATREON_TIER_CHANGE] = [
+		...map[TriggerTypes.PATREON_NEW_MEMBER]!,
+		{
+			tag: "PREVIOUS_AMOUNT",
+			descKey: "triggers.placeholders.subscription_previous_amount",
+			pointer: "previousTier.amount",
+			numberParsable: true,
+			isUserID: false,
+			example: "2.99",
+		} as ITriggerPlaceholder<TwitchatDataTypes.PatreonTierChangeData>,
+		{
+			tag: "PREVIOUS_TIER_TITLE",
+			descKey: "triggers.placeholders.subscription_previous_title",
+			pointer: "previousTier.title",
+			numberParsable: false,
+			isUserID: false,
+			example: "Silver tier",
+		} as ITriggerPlaceholder<TwitchatDataTypes.PatreonTierChangeData>,
 	];
 
 	map[TriggerTypes.TIKTOK_GIFT] = [
@@ -11275,6 +11297,26 @@ export function TriggerTypesDefinitionList(): TriggerTypeDefinition[] {
 			labelKey: "triggers.events.PATREON_NEW_MEMBER.label",
 			value: TriggerTypes.PATREON_NEW_MEMBER,
 			descriptionKey: "triggers.events.PATREON_NEW_MEMBER.description",
+			testMessageType: TwitchatDataTypes.TwitchatMessageType.PATREON,
+		},
+		{
+			newDate: Config.instance.NEW_FLAGS_DATE_V17,
+			premium: true,
+			category: TriggerEventTypeCategories.PATREON,
+			icon: "patreon",
+			labelKey: "triggers.events.PATREON_RESUB.label",
+			value: TriggerTypes.PATREON_RESUB,
+			descriptionKey: "triggers.events.PATREON_RESUB.description",
+			testMessageType: TwitchatDataTypes.TwitchatMessageType.PATREON,
+		},
+		{
+			newDate: Config.instance.NEW_FLAGS_DATE_V17,
+			premium: true,
+			category: TriggerEventTypeCategories.PATREON,
+			icon: "patreon",
+			labelKey: "triggers.events.PATREON_TIER_CHANGE.label",
+			value: TriggerTypes.PATREON_TIER_CHANGE,
+			descriptionKey: "triggers.events.PATREON_TIER_CHANGE.description",
 			testMessageType: TwitchatDataTypes.TwitchatMessageType.PATREON,
 		},
 
