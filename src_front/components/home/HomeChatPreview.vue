@@ -125,6 +125,7 @@
 					<Icon :name="bt.icon" />
 				</button>
 				<input
+					ref="inputEl"
 					class="formInput"
 					type="text"
 					v-model="draft"
@@ -145,7 +146,6 @@
 					type="button"
 					class="formBt emergencyBt"
 					ref="emergencyBtEl"
-					:aria-pressed="emergencyEnabled"
 					:aria-label="emergencyLabel"
 					v-tooltip="emergencyLabel"
 					@click="toggleEmergency()"
@@ -294,6 +294,7 @@ const greetPanelEl = useTemplateRef("greetPanelEl");
 const greetHeaderEl = useTemplateRef("greetHeaderEl");
 const greetTitleEl = useTemplateRef("greetTitleEl");
 const emergencyBtEl = useTemplateRef("emergencyBtEl");
+const inputEl = useTemplateRef("inputEl");
 
 const leftFormButtons = [
 	{ icon: "params", label: "chat.form.paramsBt_aria" },
@@ -458,16 +459,29 @@ async function pushGreet(entry: ChatEntry): Promise<void> {
  * remove "greet them" message at given index
  */
 function readGreet(index: number): void {
+	const hadFocus = greetPanelEl.value?.contains(document.activeElement);
 	greetList.value.splice(0, index + 1);
 	greetOverIndex.value = -1;
+	if (hadFocus) void keepGreetFocus();
 }
 
 /**
  * Clears Greet Them panel
  */
 function clearGreet(): void {
+	const hadFocus = greetPanelEl.value?.contains(document.activeElement);
 	greetList.value = [];
 	greetOverIndex.value = -1;
+	if (hadFocus) void keepGreetFocus();
+}
+
+/**
+ * The focused message is gone: focus the next one, or the input if the panel is now hidden
+ */
+async function keepGreetFocus(): Promise<void> {
+	await nextTick();
+	const next = greetListEl.value?.querySelector<HTMLElement>(".greetItem");
+	(next ?? inputEl.value)?.focus();
 }
 
 /**
