@@ -1,8 +1,18 @@
 <template>
-	<span :class="classes" v-svg="svg" v-if="svg"></span>
+	<span
+		:class="classes"
+		v-svg="svg"
+		v-if="svg"
+		:role="label ? 'img' : undefined"
+		:aria-label="label || undefined"
+		:aria-hidden="label ? undefined : 'true'"
+	></span>
 	<svg
 		class="icon"
 		v-else-if="error"
+		:role="label ? 'img' : undefined"
+		:aria-label="label || undefined"
+		:aria-hidden="label ? undefined : 'true'"
 		version="1.1"
 		xmlns="http://www.w3.org/2000/svg"
 		xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -54,6 +64,11 @@ const props = withDefaults(
 			| "kick"
 			| "bluesky";
 		forceFill?: boolean;
+		/**
+		 * Text for screen readers. Use it only if the icon has a meaning.
+		 * Without a label, screen readers skip the icon.
+		 */
+		label?: string;
 	}>(),
 	{
 		theme: "",
