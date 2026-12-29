@@ -150,6 +150,7 @@ const props = withDefaults(
 		primary?: boolean;
 		secondary?: boolean;
 		premium?: boolean;
+		twitch?: boolean;
 		premiumLock?: boolean;
 		light?: boolean;
 		small?: boolean;
@@ -212,10 +213,9 @@ const hasThemedHeader = computed(
 );
 
 const iconTheme = computed(() => {
-	if (props.noTitleColor) return "";
+	if (props.noTitleColor) return undefined;
 	if (hasThemedHeader.value) return "light";
-	if (props.small) return "secondary";
-	return "";
+	return undefined;
 });
 
 const displayIcons = computed(() => {
@@ -245,6 +245,7 @@ const rootClasses = computed(() => [
 		error: props.error,
 		alert: props.alert,
 		primary: props.primary,
+		twitch: props.twitch,
 		secondary: props.secondary,
 		premium: props.premium,
 		light: props.light,
@@ -474,10 +475,24 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="less">
+.accent(@name) {
+	--accent: ~"var(--color-@{name})";
+	--accent-light: ~"var(--color-@{name}-light)";
+	--accent-fader: ~"var(--color-@{name}-fader)";
+	--accent-fadest: ~"var(--color-@{name}-fadest)";
+}
+
 .toggleblock {
+	.accent(secondary);
+	--block-bg: var(--background-color-fadest);
+	--header-bg: var(--toggle-block-header-background);
+	--header-bg-hover: var(--toggle-block-header-background-hover);
+	--header-color: var(--color-text);
+	--collapse-bg-hover: var(--color-dark-fadest);
+
 	position: relative;
 	border-radius: var(--border-radius);
-	background-color: var(--background-color-fadest);
+	background-color: var(--block-bg);
 
 	// Header
 	.header {
@@ -490,8 +505,8 @@ onUnmounted(() => {
 		overflow: hidden;
 		border-radius: var(--border-radius) var(--border-radius) 0 0;
 		border-bottom: 2px solid var(--color-dark-fader);
-		background-color: var(--toggle-block-header-background);
-		color: var(--color-text);
+		background-color: var(--header-bg);
+		color: var(--header-color);
 		transition: background-color 0.25s;
 
 		&.clickable {
@@ -499,7 +514,7 @@ onUnmounted(() => {
 		}
 
 		&.clickable:hover {
-			background-color: var(--toggle-block-header-background-hover);
+			background-color: var(--header-bg-hover);
 		}
 	}
 
@@ -682,7 +697,7 @@ onUnmounted(() => {
 		color: inherit;
 
 		&:hover {
-			background-color: var(--color-dark-fadest);
+			background-color: var(--collapse-bg-hover);
 		}
 
 		.icon {
@@ -738,82 +753,53 @@ onUnmounted(() => {
 	// ===== Themes =====
 	&.error,
 	&.alert {
-		background-color: var(--color-alert-fadest);
-		.header {
-			color: var(--color-light);
-			background-color: var(--color-alert);
-			&.clickable:hover {
-				background-color: var(--color-alert-light);
-			}
-		}
-		.collapseToggle:hover {
-			background-color: var(--color-alert);
-		}
+		.accent(alert);
+	}
+	&.primary {
+		.accent(primary);
+	}
+	&.secondary {
+		.accent(secondary);
+	}
+	&.premium {
+		.accent(premium);
+	}
+	&.twitch {
+		.accent(twitch);
 	}
 
-	&.primary {
-		background-color: var(--color-primary-fadest);
-		.header {
-			color: var(--color-light);
-			background-color: var(--color-primary);
-			&.clickable:hover {
-				background-color: var(--color-primary-light);
-			}
-		}
-		.collapseToggle:hover {
-			background-color: var(--color-primary);
-		}
+	&.error,
+	&.alert,
+	&.primary,
+	&.twitch,
+	&.secondary,
+	&.premium {
+		--block-bg: var(--accent-fadest);
+		--header-bg: var(--accent);
+		--header-bg-hover: var(--accent-light);
+		--header-color: var(--color-light);
+		--collapse-bg-hover: var(--accent);
 	}
 
 	&.secondary {
-		background-color: var(--grayout-fadest);
-		.header {
-			color: var(--color-light);
-			background-color: var(--color-secondary);
-			&.clickable:hover {
-				background-color: var(--color-secondary-light);
-			}
-		}
-		.collapseToggle:hover {
-			background-color: var(--color-secondary);
-		}
-	}
-
-	&.premium {
-		background-color: var(--color-premium-fadest);
-		.header {
-			color: var(--color-light);
-			background-color: var(--color-premium);
-			&.clickable:hover {
-				background-color: var(--color-premium-light);
-			}
-		}
-		.collapseToggle:hover {
-			background-color: var(--color-premium);
-		}
+		--block-bg: var(--grayout-fadest);
 	}
 
 	&.premiumLocked {
+		--block-bg: var(--color-premium-fadest);
+		--header-bg: transparent;
 		overflow: hidden;
-		background-color: var(--color-premium-fadest);
-		.header {
-			background-color: transparent;
+		& > .header {
 			opacity: 0.5;
 		}
 	}
 
 	&.light {
-		background-color: var(--grayout-fadest);
-		.header {
-			color: var(--color-dark);
-			background-color: var(--color-light);
-			&.clickable:hover {
-				background-color: var(--color-light-dark);
-			}
-		}
-		.collapseToggle:hover {
-			background-color: var(--color-text);
-		}
+		--block-bg: var(--grayout-fadest);
+		--header-bg: var(--color-light);
+		--header-bg-hover: var(--color-light-dark);
+		--header-color: var(--color-dark);
+		--collapse-bg-hover: var(--color-text);
 	}
 
 	// ===== Sizes =====
@@ -830,72 +816,38 @@ onUnmounted(() => {
 		}
 	}
 
+	// Small blocks have no header background, the accent is on the text and left border
 	&.small {
-		background-color: transparent;
-		border-left: 2px solid var(--color-secondary-fader);
+		--block-bg: var(--accent-fadest);
+		--header-bg: transparent;
+		--header-bg-hover: var(--color-dark-fadest);
+		--header-color: var(--accent-light);
+		border-left: 2px solid var(--accent-fader);
 
-		.header {
-			padding: 0;
+		& > .header {
 			font-size: 0.7em;
-			background-color: transparent;
 			border-bottom: none;
 			border-radius: var(--border-radius);
-			color: var(--color-secondary);
-			padding-left: 0.5em;
 
-			&.clickable:hover {
-				background-color: var(--color-dark-fadest);
+			.titleSection {
+				text-align: left;
+				align-items: flex-start;
+				line-height: 1.25em;
+				text-shadow: var(--text-shadow-contrast);
+			}
+			.icon {
+				filter: drop-shadow(var(--text-shadow-contrast));
 			}
 		}
 
-		.titleSection {
-			text-align: left;
-			align-items: flex-start;
-			line-height: 1.25em;
-			text-shadow: var(--text-shadow-contrast);
-		}
-
-		.arrow {
-			background-color: transparent;
-		}
-
-		.content {
-			padding: 0.5em;
-		}
-
-		// Small + theme = colored text only
-		&.primary .header {
-			color: var(--color-primary);
-			background-color: transparent;
-			&.clickable:hover {
-				background-color: var(--color-dark-fadest);
-			}
-		}
-		&.premium .header {
-			color: var(--color-premium);
-			background-color: transparent;
-			&.clickable:hover {
-				background-color: var(--color-dark-fadest);
-			}
-		}
-		&.error .header,
-		&.alert .header {
-			color: var(--color-alert);
-			background-color: transparent;
-			&.clickable:hover {
-				background-color: var(--color-dark-fadest);
-			}
-		}
 		&.noTitleColor {
+			--header-color: var(--color-text);
 			border-color: var(--color-text-fader);
-			.header {
-				color: var(--color-text);
-			}
 		}
 	}
 
 	&.noBackground {
-		background-color: transparent;
+		--block-bg: transparent;
 	}
 
 	&:not(.small) {
