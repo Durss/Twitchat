@@ -19,7 +19,7 @@
 
 			<Icon v-if="icon && loading" name="loader" />
 
-			<Icon class="icon" v-if="icon && !loading" :name="icon" alt="icon" />
+			<Icon class="icon" v-if="icon && !loading" :name="icon" />
 			<span class="icon" v-if="!isEmptySlot(slots.icon)"><slot name="icon" /></span>
 			<span class="label" ref="label" v-if="!isEmptySlot(slots.default)"><slot /></span>
 
