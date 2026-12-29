@@ -1,6 +1,6 @@
 <template>
 	<div class="placeholderfield" @click.stop="focusInput">
-		<span>{</span>
+		<span class="bracket">{</span>
 		<span class="prefix" v-if="prefix">{{ prefix }}</span>
 		<ContentEditable
 			tag="p"
@@ -12,10 +12,10 @@
 			:no-html="true"
 			v-model="localValue"
 			@input="limitPlaceholderSize()"
-			@blur="$emit('blur')"
+			@blur="onBlur()"
 		/>
 		<span class="suffix" v-if="suffix">{{ suffix }}</span>
-		<span>}</span>
+		<span class="bracket">}</span>
 	</div>
 </template>
 
@@ -89,6 +89,15 @@ function focusInput(): void {
 	input.value?.$el?.focus();
 }
 
+function onBlur() {
+	const p = input.value?.$el as HTMLParagraphElement;
+	// for some reason when caret is at the very end and content overflows+ellipsis,
+	// when bluring the field it leaves blank space at the right of the ellipsis.
+	// this makes sure we go back to the start of the field to avoid that
+	p?.scrollTo(0, 0);
+	emit("blur");
+}
+
 onMounted(() => {
 	localValue.value = props.modelValue;
 
@@ -109,7 +118,12 @@ onMounted(() => {
 	justify-content: center;
 	text-transform: uppercase;
 	.inputHolder {
+		flex: 1;
+		text-align: center;
 		margin: 0 3px;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		.input {
 			margin: 0;
 		}
@@ -132,6 +146,10 @@ onMounted(() => {
 	}
 	&.error {
 		background-color: var(--color-alert-fader);
+	}
+
+	.bracket {
+		flex-shrink: 0;
 	}
 }
 </style>

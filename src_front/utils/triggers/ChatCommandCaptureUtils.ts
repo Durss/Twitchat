@@ -11,6 +11,7 @@ export interface CaptureMatchResult {
 export type CaptureValidationError =
 	| "duplicate_tag"
 	| "adjacent_greedy"
+	| "invalid_tag"
 	| "invalid_regex"
 	| "regex_too_long"
 	| "no_tag";
@@ -64,6 +65,19 @@ export default class ChatCommandCaptureUtils {
 			tokens.push({ type: "literal", value: pattern.substring(lastIndex) });
 		}
 		return tokens;
+	}
+
+	/**
+	 * Converts tokens back to a pattern
+	 */
+	public static stringifyPattern(tokens: CapturePatternToken[]): string {
+		return tokens
+			.map((token) =>
+				token.type == "tag"
+					? "{" + token.tag + (token.greedy ? "..." : "") + "}"
+					: token.value,
+			)
+			.join("");
 	}
 
 	/**
@@ -227,6 +241,10 @@ export default class ChatCommandCaptureUtils {
 					errors.push("duplicate_tag");
 				}
 				tags.push(token.tag);
+				//A regex named group can't start with a digit
+				if (/^[0-9]/.test(token.tag) && !errors.includes("invalid_tag")) {
+					errors.push("invalid_tag");
+				}
 				if (token.greedy && prevWasGreedy && !errors.includes("adjacent_greedy")) {
 					errors.push("adjacent_greedy");
 				}
