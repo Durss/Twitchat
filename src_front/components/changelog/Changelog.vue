@@ -73,13 +73,13 @@
 						:key="index"
 						:class="currentSlide == index ? 'item current' : 'item'"
 					>
-						<div v-if="item.i == 'toc'" class="inner">
+						<div v-if="item.icon == 'toc'" class="inner">
 							<div class="head">
 								<Icon
 									name="firstTime"
 									class="icon"
 									:forceFill="false"
-									:theme="currentItem.i === 'premium' ? 'light' : undefined"
+									:theme="currentItem.icon === 'premium' ? 'light' : undefined"
 								/>
 								<span class="title">{{ t("changelog.title") }}</span>
 								<div class="version">
@@ -94,12 +94,12 @@
 								</div>
 							</div>
 							<ul class="toc">
-								<li v-for="(item, index) in items.filter((v) => v.l)">
+								<li v-for="(item, index) in items.filter((v) => v.title)">
 									<TTButton
-										:icon="item.i"
-										:premium="item.p"
+										:icon="item.icon"
+										:premium="item.premium"
 										@click="selectSlide(index + 1)"
-										>{{ item.l }}
+										>{{ item.title }}
 									</TTButton>
 								</li>
 								<li>
@@ -110,95 +110,30 @@
 							</ul>
 						</div>
 						<div v-else-if="buildIndex >= index" class="inner">
-							<div class="emoji" v-if="item.i == 'donate'">🥺</div>
+							<div class="emoji" v-if="item.icon == 'donate'">🥺</div>
 							<Icon
-								v-else-if="item.i"
-								:name="item.i"
+								v-else-if="item.icon"
+								:name="item.icon"
 								class="icon"
-								:forceFill="item.i != 'youtube_jewels'"
+								:forceFill="item.icon != 'youtube_jewels'"
 							/>
 
-							<p class="title" v-html="item.l"></p>
+							<p class="title" v-html="item.title"></p>
 
-							<div class="description" v-html="item.html"></div>
-
-							<TTButton
-								v-if="item.a"
-								:icon="item.a.i ?? 'test'"
-								:light="item.p === true"
-								:premium="item.p === true"
-								@click="
-									if (item.a.modal) storeParams.openModal(item.a.modal);
-									else if (item.a.param)
-										storeParams.openParamsPage(item.a.param, item.a.subparam);
-								"
-							>
-								{{ item.a.l }}</TTButton
-							>
-
-							<div class="demo" v-if="(item.v || item.g) && currentSlide == index">
-								<img v-if="item.g" :src="item.g" lazy />
-								<div v-if="item.v" class="placeholder">
-									<Icon name="play" />
-								</div>
-								<video
-									@click="($event) => ($event.target as HTMLVideoElement).play()"
-									v-if="item.v"
-									lazy
-									:src="item.v"
-									autoplay
-									loop
-									controls
-								></video>
-							</div>
-
-							<ChangelogBidwar
-								v-if="currentItem.i == 'bidwar' && item.i == 'bidwar'"
+							<ChangelogSection
+								v-for="(section, sectionIndex) in item.sections"
+								:key="sectionIndex"
+								:section="section"
+								:active="currentSlide == index"
+								:premium="item.premium === true"
 							/>
 
-							<ChangelogStreamloots
-								v-if="currentItem.i == 'streamloots' && item.i == 'streamloots'"
-							/>
-
-							<ChangelogStreamPrefix
-								v-if="currentItem.i == 'edit' && item.i == 'edit'"
-							/>
-
-							<RewardListItem
-								v-if="item.i == 'fear'"
-								class="reward"
-								:reward="fakeReward"
-								:manageable="true"
-								inert
-							/>
-
-							<TTButton
-								type="link"
-								class="elgato"
-								v-if="item.i == 'elgato'"
-								big
-								target="_blank"
-								href="https://apps.elgato.com/plugins/fr.twitchat"
-								icon="elgato"
-								>{{ t("changelog.streamdeck_plugin") }}</TTButton
-							>
-
-							<MessageItem
-								class="messageExample"
-								v-if="
-									currentItem.i == 'youtube_jewels' &&
-									item.i == 'youtube_jewels' &&
-									jewelMessage
-								"
-								:messageData="jewelMessage"
-							/>
-
-							<template v-if="item.p === true || item.i == 'donate'">
+							<template v-if="item.premium === true || item.icon == 'donate'">
 								<TTButton
 									secondary
 									icon="coin"
 									@click="storeParams.openParamsPage(contentDonate)"
-									v-if="item.i == 'donate'"
+									v-if="item.icon == 'donate'"
 									>{{ t("params.categories.donate") }}</TTButton
 								>
 								<TTButton
@@ -222,8 +157,8 @@
 								/>
 							</template>
 
-							<template v-if="item.y">
-								<a :href="item.y" target="_blank" class="youtubeBt">
+							<template v-if="item.youtubeUrl">
+								<a :href="item.youtubeUrl" target="_blank" class="youtubeBt">
 									<Icon name="youtube" theme="light" />
 									<span>{{ t("overlay.youtube_demo_tt") }}</span>
 									<Icon name="newtab" theme="light" />
@@ -241,7 +176,6 @@
 import DataStore from "@/store/DataStore";
 import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth";
 import { storeChat as useStoreChat } from "@/store/chat/storeChat";
-import { storeDebug as useSstoreDebug } from "@/store/debug/storeDebug.js";
 import { storeParams as useStoreParams } from "@/store/params/storeParams";
 import { storeMain as useStoreMain } from "@/store/storeMain";
 import { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
@@ -255,14 +189,8 @@ import "vue3-carousel/dist/carousel.css";
 import ClearButton from "../ClearButton.vue";
 import Icon from "../Icon.vue";
 import TTButton from "../TTButton.vue";
-import MessageItem from "../messages/MessageItem.vue";
 import SponsorTable from "../premium/SponsorTable.vue";
-import RewardListItem from "../chatform/RewardListItem.vue";
-import type { TwitchDataTypes } from "@/types/twitch/TwitchDataTypes.js";
-import { asset } from "@/composables/useAsset.js";
-import ChangelogBidwar from "./ChangelogBidwar.vue";
-import ChangelogStreamloots from "./ChangelogStreamloots.vue";
-import ChangelogStreamPrefix from "./ChangelogStreamPrefix.vue";
+import ChangelogSection from "./ChangelogSection.vue";
 
 const emit = defineEmits<{
 	close: [];
@@ -273,7 +201,6 @@ const storeAuth = useStoreAuth();
 const storeParams = useStoreParams();
 const storeMain = useStoreMain();
 const storeChat = useStoreChat();
-const storeDebug = useSstoreDebug();
 
 const rootEl = useTemplateRef<HTMLDivElement>("rootEl");
 const dimmerRef = useTemplateRef<HTMLDivElement>("dimmer");
@@ -289,46 +216,32 @@ const showPremiumFeatures = ref<boolean>(false);
 const readAtSpeedOfLight = ref<boolean>(false);
 const currentSlide = ref<number>(0);
 const buildIndex = ref<number>(0);
-const jewelMessage = ref<TwitchatDataTypes.ChatMessageTypes | null>(null);
-const defaultRewardImg = asset().getAsset("icons/channelPoints.svg");
-const fakeReward: TwitchDataTypes.Reward = {
-	background_color: "#008667",
-	broadcaster_id: "",
-	broadcaster_login: "",
-	broadcaster_name: "",
-	cost: 666,
-	id: "",
-	is_enabled: true,
-	is_in_stock: true,
-	is_paused: false,
-	is_user_input_required: false,
-	global_cooldown_setting: { is_enabled: false, global_cooldown_seconds: 0 },
-	max_per_user_per_stream_setting: { is_enabled: false, max_per_user_per_stream: 0 },
-	max_per_stream_setting: { is_enabled: false, max_per_stream: 0 },
-	should_redemptions_skip_request_queue: false,
-	title: "HEY 😠 !!!",
-	prompt: "",
-	default_image: {
-		url_1x: defaultRewardImg,
-		url_2x: defaultRewardImg,
-		url_4x: defaultRewardImg,
-	},
-};
 
 /**
  * Build the slides from the locale messages.
+ * A slide either defines multiple "sections" or directly holds the content
+ * of a single one, in which case it's converted to a one section list.
  * Computed so labels update when switching language
  */
-const items = computed<(TwitchatDataTypes.ChangelogEntry & { html: string })[]>(() => {
-	const list = (tm("changelog.highlights") as TwitchatDataTypes.ChangelogEntry[]).map((v) => ({
-		...v,
-		html: parseCommonPlaceholders(v.d || ""),
-	}));
+const items = computed<
+	(TwitchatDataTypes.ChangelogEntry & { sections: TwitchatDataTypes.ChangelogSection[] })[]
+>(() => {
+	const list = (tm("changelog.highlights") as TwitchatDataTypes.ChangelogEntry[]).map((slide) => {
+		const { description, image, video, action, demo } = slide;
+		const sections = slide.sections ?? [{ description, image, video, action, demo }];
+		return {
+			...slide,
+			sections: sections.map((section) => ({
+				...section,
+				description: parseCommonPlaceholders(section.description || ""),
+			})),
+		};
+	});
 	if (list.length > 1) {
 		list.unshift({
-			l: "",
-			i: "toc",
-			html: "",
+			title: "",
+			icon: "toc",
+			sections: [],
 		});
 	}
 	return list;
@@ -351,7 +264,8 @@ const isPremium = computed((): boolean => {
 const classes = computed((): string[] => {
 	const res: string[] = ["changelog", "modal"];
 	if (showCode.value) res.push("showCode");
-	if (currentItem.value.p === true && !showReadAlert.value && !showFu.value) res.push("premium");
+	if (currentItem.value.premium === true && !showReadAlert.value && !showFu.value)
+		res.push("premium");
 	return res;
 });
 
@@ -411,15 +325,6 @@ onMounted(() => {
 			showCode.value = true;
 		}
 	}, 250);
-
-	storeDebug.simulateMessage(
-		"youtube_jewels_gift",
-		(message) => {
-			jewelMessage.value = message;
-			return true;
-		},
-		false,
-	);
 });
 
 onBeforeUnmount(() => {
@@ -560,10 +465,10 @@ function skinPagination(): void {
 	nextTick().then(() => {
 		const list = document.getElementsByClassName("carousel__pagination-item");
 		for (let i = 0; i < list.length; i++) {
-			if (items.value[i]!.p === true) {
+			if (items.value[i]!.premium === true) {
 				list[i]!.classList.add("premium");
 			}
-			if (items.value[i]!.i === "donate") {
+			if (items.value[i]!.icon === "donate") {
 				list[i]!.classList.add("rainbow");
 			}
 		}
@@ -695,58 +600,10 @@ function selectSlide(index: number) {
 					white-space: pre-line;
 				}
 
-				.description {
-					text-align: left;
-					font-size: 1em;
-					line-height: 1.5em;
-					white-space: pre-line;
-
-					max-width: 100%;
-				}
-
 				.messagePreview {
 					width: 100%;
 					text-align: left;
 					pointer-events: none;
-				}
-
-				.demo {
-					max-width: calc(100% - 2em);
-					// max-height: 400px;
-					transition: all 0.5s;
-					overflow: hidden;
-					border-radius: var(--border-radius);
-					position: relative;
-					&:hover {
-						max-height: 550px;
-						max-width: 100%;
-					}
-
-					video,
-					img {
-						z-index: 1;
-						width: 100%;
-						position: relative;
-					}
-
-					video {
-						cursor: pointer;
-					}
-
-					.placeholder {
-						position: absolute;
-						z-index: 0;
-						width: 100%;
-						height: 100%;
-						display: flex;
-						align-items: center;
-						justify-content: center;
-						background-color: var(--grayout);
-
-						.icon {
-							height: 4em;
-						}
-					}
 				}
 
 				.emoji {
@@ -983,30 +840,6 @@ function selectSlide(index: number) {
 		&:hover {
 			background-color: #ee0000;
 		}
-	}
-
-	.elgato {
-		:deep(.background) {
-			background-color: #1c40ff !important;
-		}
-
-		&:hover {
-			:deep(.background) {
-				background-color: lighten(#1c40ff, 10%) !important;
-			}
-		}
-	}
-
-	.reward {
-		:deep(.jumpscare) {
-			outline: 2px solid red;
-			padding: 0.25em 0.5em;
-			border-radius: 0.25em;
-		}
-	}
-
-	.messageExample {
-		max-width: 300px;
 	}
 }
 

@@ -2879,62 +2879,94 @@ export namespace TwitchatDataTypes {
 	}
 
 	/**
-	 * Represents a change log encry
+	 * Interactive demos that can be displayed on a changelog section
 	 */
-	export interface ChangelogEntry {
+	export type ChangelogDemo =
+		| "bidWar"
+		| "commandParams"
+		| "jumpScare"
+		| "placeholders"
+		| "streamDeck"
+		| "streamloots"
+		| "streamPrefix"
+		| "youtubeJewels";
+
+	/**
+	 * Represents a changelog call to action
+	 */
+	export interface ChangelogAction {
 		/**
-		 * Title
+		 * Button label
 		 */
-		l: string;
+		label: string;
 		/**
-		 * Icon name
+		 * Button icon
 		 */
-		i?: string;
+		icon?: string;
 		/**
-		 * Image
+		 * Parameter page to go to
 		 */
-		g?: string;
+		param?: TwitchatDataTypes.ParameterPagesStringType;
 		/**
-		 * Video
+		 * Parameter sub section to go to
 		 */
-		v?: string;
+		subparam?: TwitchatDataTypes.ParamDeepSectionsStringType;
 		/**
-		 * Description
+		 * Modal type to open
 		 */
-		d?: string;
+		modal?: TwitchatDataTypes.ModalTypes;
+	}
+
+	/**
+	 * Represents a content block of a changelog slide
+	 */
+	export interface ChangelogSection {
+		title?: string;
 		/**
-		 * Is premium feautre?
+		 * Icon name, displayed next to the title
 		 */
-		p?: boolean;
+		icon?: string;
 		/**
-		 * Youtube video URL
+		 * HTML description
 		 */
-		y?: string;
+		description?: string;
+		/**
+		 * Image URL
+		 */
+		image?: string;
+		/**
+		 * Video URL
+		 */
+		video?: string;
 		/**
 		 * Call to action
 		 */
-		a?: {
-			/**
-			 * Button label
-			 */
-			l: string;
-			/**
-			 * Button icon
-			 */
-			i?: string;
-			/**
-			 * Parameter page to go to
-			 */
-			param?: TwitchatDataTypes.ParameterPagesStringType;
-			/**
-			 * Parameter sub section to go to
-			 */
-			subparam?: TwitchatDataTypes.ParamDeepSectionsStringType;
-			/**
-			 * Modal type to open
-			 */
-			modal?: TwitchatDataTypes.ModalTypes;
-		};
+		action?: ChangelogAction;
+		/**
+		 * Interactive demo to display
+		 */
+		demo?: ChangelogDemo;
+	}
+
+	/**
+	 * Represents a changelog slide.
+	 * Contents can be directly defined on the slide if there's only one,
+	 * or within "sections" if there are many.
+	 */
+	export interface ChangelogEntry extends ChangelogSection {
+		/**
+		 * Is premium feature?
+		 */
+		premium?: boolean;
+		/**
+		 * Youtube video URL
+		 */
+		youtubeUrl?: string;
+		/**
+		 * Contents of the slide.
+		 * If defined, description, image, video, action and demo of the slide are ignored
+		 */
+		sections?: ChangelogSection[];
 	}
 
 	/**
