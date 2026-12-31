@@ -50,7 +50,7 @@
 					:paramData="param_title"
 					v-model="title"
 					:autofocus="title == ''"
-					:tabindex="1"
+					data-voice-input
 					@change="onValueChange()"
 				/>
 
@@ -64,7 +64,7 @@
 							v-model="answers[index]"
 							:maxlength="answerMaxLength"
 							v-autofocus="index == 0 && title != ''"
-							:tabindex="index + 2"
+							data-voice-input
 							@change="onValueChange()"
 						/>
 						<div

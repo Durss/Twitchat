@@ -3,6 +3,8 @@ import PublicAPI from "@/utils/PublicAPI";
 import VoiceAction from "@/utils/voice/VoiceAction";
 import { gsap } from "gsap/gsap-core";
 
+type VoiceField = HTMLInputElement | HTMLTextAreaElement;
+
 /**
  * There's a VERY strange issue I couldn't figure out so far.
  * If instanciating this class on the Confirm view in its mounted()
@@ -14,13 +16,14 @@ import { gsap } from "gsap/gsap-core";
 export default class FormVoiceControllHelper {
 	public enabled: boolean = true;
 
-	public tabIndex: number = 1;
-	private originalTabIndex: number = 1;
-	private voiceInputs: HTMLInputElement[] = [];
-	private prevField: HTMLInputElement | null = null;
+	private fieldIndex: number = 0;
+	private originalFieldIndex: number = 0;
+	private voiceInputs: VoiceField[] = [];
+	private prevField: VoiceField | null = null;
 	private prevFieldValue: string = "";
 	private voiceActionHandler!: (e: unknown) => void;
 	private batchVoiceActionHandler!: (e: unknown) => void;
+	private focusHandler!: (e: FocusEvent) => void;
 
 	constructor(
 		private target: HTMLDivElement,
@@ -30,8 +33,8 @@ export default class FormVoiceControllHelper {
 		this.initialize();
 	}
 
-	private get currentInput(): HTMLInputElement | null {
-		return this.voiceInputs[this.tabIndex - 1]!;
+	private get currentInput(): VoiceField | null {
+		return this.voiceInputs[this.fieldIndex] ?? null;
 	}
 
 	public dispose(): void {
@@ -43,11 +46,13 @@ export default class FormVoiceControllHelper {
 		PublicAPI.instance.removeEventListener("ON_STT_TEXT_UPDATE", this.voiceActionHandler);
 		PublicAPI.instance.removeEventListener("ON_STT_SPEECH_END", this.voiceActionHandler);
 		PublicAPI.instance.removeEventListener("ON_STT_ACTION_BATCH", this.batchVoiceActionHandler);
+		this.target.removeEventListener("focusin", this.focusHandler);
 	}
 
 	private initialize(): void {
 		this.voiceActionHandler = (e) => this.onVoiceAction(e as any);
 		this.batchVoiceActionHandler = (e) => this.onBatchVoiceAction(e as any);
+		this.focusHandler = (e) => this.onFocus(e);
 		PublicAPI.instance.addEventListener("ON_STT_ERASE", this.voiceActionHandler);
 		PublicAPI.instance.addEventListener("ON_STT_SUBMIT", this.voiceActionHandler);
 		PublicAPI.instance.addEventListener("ON_STT_PREVIOUS", this.voiceActionHandler);
@@ -57,18 +62,30 @@ export default class FormVoiceControllHelper {
 		PublicAPI.instance.addEventListener("ON_STT_SPEECH_END", this.voiceActionHandler);
 		PublicAPI.instance.addEventListener("ON_STT_ACTION_BATCH", this.batchVoiceActionHandler);
 
+		//Listening on the container so fields added later are also handled
+		this.target.addEventListener("focusin", this.focusHandler);
+
 		this.updateVoiceInputList();
-		this.voiceInputs.forEach((v) => {
-			v.addEventListener("focus", () => {
-				this.tabIndex = v.tabIndex;
-				this.setFocus();
-			});
-		});
 	}
 
 	private updateVoiceInputList(): void {
-		const inputs = this.target.querySelectorAll("input[tabindex]");
-		this.voiceInputs = [...inputs] as HTMLInputElement[];
+		const selector = "input, textarea";
+		this.voiceInputs = [...this.target.querySelectorAll("[data-voice-input]")]
+			.map((v) =>
+				v.matches(selector) ? (v as VoiceField) : v.querySelector<VoiceField>(selector),
+			)
+			.filter((v) => v != null);
+	}
+
+	/**
+	 * Makes the field focused by the user the current one
+	 */
+	private onFocus(e: FocusEvent): void {
+		this.updateVoiceInputList();
+		const index = this.voiceInputs.indexOf(e.target as VoiceField);
+		if (index == -1) return;
+		this.fieldIndex = index;
+		this.setFocus();
 	}
 
 	private onText(text: string = ""): void {
@@ -105,7 +122,7 @@ export default class FormVoiceControllHelper {
 				this.closeCallback();
 				break;
 			case "ON_STT_SPEECH_END": {
-				this.originalTabIndex = this.tabIndex;
+				this.originalFieldIndex = this.fieldIndex;
 				break;
 			}
 			case "ON_STT_ERASE": {
@@ -119,10 +136,10 @@ export default class FormVoiceControllHelper {
 				this.submitCallback();
 				break;
 			case "ON_STT_PREVIOUS":
-				this.tabIndex--;
+				this.fieldIndex--;
 				break;
 			case "ON_STT_NEXT":
-				this.tabIndex++;
+				this.fieldIndex++;
 				break;
 			case "ON_STT_TEXT_UPDATE": {
 				const text = (e.data as { text: string }).text as string;
@@ -133,8 +150,8 @@ export default class FormVoiceControllHelper {
 
 		this.updateVoiceInputList();
 
-		if (this.tabIndex < 1) this.tabIndex = this.voiceInputs.length;
-		if (this.tabIndex > this.voiceInputs.length) this.tabIndex = 1;
+		if (this.fieldIndex < 0) this.fieldIndex = Math.max(0, this.voiceInputs.length - 1);
+		if (this.fieldIndex >= this.voiceInputs.length) this.fieldIndex = 0;
 		this.setFocus();
 
 		if (e.type != VoiceAction.SPEECH_END && e.type != VoiceAction.ERASE && this.prevField) {
@@ -151,7 +168,7 @@ export default class FormVoiceControllHelper {
 
 	private onBatchVoiceAction(e: TwitchatEvent<"ON_STT_ACTION_BATCH">): void {
 		const actionList = e.data;
-		this.tabIndex = this.originalTabIndex;
+		this.fieldIndex = this.originalFieldIndex;
 		this.setFocus();
 		for (const a of actionList) {
 			// @ts-ignore gave up on typing this in the middle of massive refactoring T_T
@@ -161,8 +178,8 @@ export default class FormVoiceControllHelper {
 
 	private setFocus(): void {
 		//Set focus to the current input and remove it from the others
-		this.voiceInputs.forEach((v) => {
-			if (v.tabIndex == this.tabIndex) {
+		this.voiceInputs.forEach((v, index) => {
+			if (index == this.fieldIndex) {
 				v.focus();
 				v.scrollIntoView({ behavior: "auto", block: "center" });
 				v.classList.add("voiceFocus");

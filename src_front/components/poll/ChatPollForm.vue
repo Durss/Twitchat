@@ -7,6 +7,8 @@
 		</div>
 
 		<div class="content">
+			<VoiceGlobalCommandsHelper v-if="voiceController" class="voiceHelper" />
+
 			<div
 				class="presets"
 				v-if="storeChatPoll.presets.history.length > 0 && triggerMode === false"
@@ -38,7 +40,7 @@
 					:paramData="param_title"
 					v-model="title"
 					:autofocus="title == ''"
-					:tabindex="1"
+					data-voice-input
 					@change="onValueChange()"
 				/>
 
@@ -52,7 +54,7 @@
 							v-model="choices[index]!.label"
 							maxlength="50"
 							v-autofocus="index == 0 && title != ''"
-							:tabindex="index + 2"
+							data-voice-input
 							@change="onValueChange()"
 						/>
 						<div class="len">{{ choices[index]!.label.length }}/50</div>
@@ -91,12 +93,9 @@
 					<PermissionsForm v-model="permissions" @change="onValueChange()" />
 				</ToggleBlock>
 
-				<TTButton
-					type="submit"
-					v-if="triggerMode === false"
-					:disabled="choices.filter((v) => v.label.trim().length > 0).length < 2"
-					>{{ t("global.start") }}</TTButton
-				>
+				<TTButton type="submit" v-if="triggerMode === false" :disabled="!canSubmit">{{
+					t("global.start")
+				}}</TTButton>
 			</form>
 
 			<OverlayPresenceChecker
@@ -122,7 +121,16 @@ import {
 import { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
 import Config from "@/utils/Config";
 import Utils from "@/utils/Utils";
-import { onBeforeMount, onMounted, ref, useTemplateRef, watch } from "vue";
+import VoiceController from "@/utils/voice/VoiceController";
+import {
+	computed,
+	onBeforeMount,
+	onBeforeUnmount,
+	onMounted,
+	ref,
+	useTemplateRef,
+	watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import ClearButton from "../ClearButton.vue";
 import PermissionsForm from "../PermissionsForm.vue";
@@ -131,6 +139,8 @@ import ToggleBlock from "../ToggleBlock.vue";
 import ParamItem from "../params/ParamItem.vue";
 import PlaceholderSelector from "../params/PlaceholderSelector.vue";
 import OverlayPresenceChecker from "../channelnotifications/OverlayPresenceChecker.vue";
+import FormVoiceControllHelper from "../voice/FormVoiceControllHelper";
+import VoiceGlobalCommandsHelper from "../voice/VoiceGlobalCommandsHelper.vue";
 
 const props = withDefaults(
 	defineProps<{
@@ -182,6 +192,11 @@ const param_allowMultiVote = ref<TwitchatDataTypes.ParameterData<number>>({
 });
 const placeholderList = ref<ITriggerPlaceholder<any>[]>([]);
 const permissions = ref<TwitchatDataTypes.PermissionsData>(Utils.getDefaultPermissions());
+const voiceController = ref<FormVoiceControllHelper>();
+
+const canSubmit = computed(
+	() => choices.value.filter((v) => v.label.trim().length > 0).length >= 2,
+);
 
 onBeforeMount(() => {
 	if (storeMain.tempStoreValue) {
@@ -256,9 +271,34 @@ onMounted(() => {
 		},
 		{ deep: true },
 	);
+
+	//No voice control when editing a trigger, submitting would start an actual poll
+	if (props.triggerMode === false) {
+		watch(
+			() => VoiceController.instance.started.value,
+			(started) => {
+				if (started && !voiceController.value) {
+					voiceController.value = new FormVoiceControllHelper(
+						rootEl.value!,
+						close,
+						submitForm,
+					);
+				}
+			},
+			//Voice control is usually already started when opening the form
+			{ immediate: true },
+		);
+	}
+});
+
+onBeforeUnmount(() => {
+	if (voiceController.value) voiceController.value.dispose();
 });
 
 async function submitForm(): Promise<void> {
+	//Voice control calls this without going through the submit button
+	if (!canSubmit.value) return;
+
 	storeChatPoll.setCurrentPoll(
 		{
 			title: title.value,

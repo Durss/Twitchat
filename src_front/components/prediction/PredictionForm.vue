@@ -26,7 +26,7 @@
 						noBackground
 						v-model="title"
 						:autofocus="title == ''"
-						:tabindex="1"
+						data-voice-input
 						@change="onValueChange()"
 					/>
 				</div>
@@ -44,7 +44,7 @@
 								maxlength="25"
 								v-model="answers[index]"
 								v-autofocus="index == 0 && title != ''"
-								:tabindex="index + 2"
+								data-voice-input
 								:placeholder="t('prediction.form.answer_placeholder')"
 								@change="onValueChange()"
 							/>
