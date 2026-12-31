@@ -8,7 +8,8 @@
 			"question": "Question",
 			"answers": "Réponses (minimum 2)",
 			"voteDuration": "Durée du vote (minutes)",
-			"allowMultiVote": "Permettre aux viewers de voter pour {VALUE} réponse maximum|Permettre aux viewers de voter pour {VALUE} réponses maximum"
+			"allowMultiVote": "Permettre aux viewers de voter pour {VALUE} réponse maximum|Permettre aux viewers de voter pour {VALUE} réponses maximum",
+			"overlay_name": "de sondages de tchat"
 		},
 		"state": {
 			"endBt": "Terminer le sondage",

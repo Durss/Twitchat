@@ -665,6 +665,8 @@
 					</i18n-t>
 				</div>
 			</ParamItem>
+
+			<OverlayPresenceChecker :overlayName="$t('raffle.overlay_name')" overlayType="wheel" />
 		</div>
 	</div>
 </template>
@@ -704,6 +706,7 @@ import ParamItem from "../params/ParamItem.vue";
 import PostOnChatParam from "../params/PostOnChatParam.vue";
 import FormVoiceControllHelper from "../voice/FormVoiceControllHelper";
 import VoiceGlobalCommandsHelper from "../voice/VoiceGlobalCommandsHelper.vue";
+import OverlayPresenceChecker from "../channelnotifications/OverlayPresenceChecker.vue";
 
 const props = withDefaults(
 	defineProps<{

@@ -121,6 +121,7 @@ checkOverlay();
 	flex-direction: column;
 	align-items: center;
 	position: relative;
+	flex-shrink: 0;
 
 	.loader {
 		position: absolute;

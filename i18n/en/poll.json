@@ -10,7 +10,8 @@
 			"additional_votes_amount": "Points per vote",
 			"vote_duration": "Vote duration (minutes)",
 			"youtube_duration": "YouTube polls have no duration. Twitchat will stop it once duration is over.",
-			"already_running": "A poll is already running.\nIt will be stopped before starting the new one."
+			"already_running": "A poll is already running.\nIt will be stopped before starting the new one.",
+			"overlay_name": "Poll"
 		},
 		"state": {
 			"endBt": "End poll",

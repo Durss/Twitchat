@@ -92,6 +92,11 @@
 				>
 				<div class="errorCard" v-if="error" @click="error = ''">{{ error }}</div>
 			</form>
+
+			<OverlayPresenceChecker
+				:overlayName="$t('prediction.form.overlay_name')"
+				overlayType="predictions"
+			/>
 		</div>
 	</div>
 </template>
@@ -120,6 +125,7 @@ import ParamItem from "../params/ParamItem.vue";
 import PlaceholderSelector from "../params/PlaceholderSelector.vue";
 import FormVoiceControllHelper from "../voice/FormVoiceControllHelper";
 import VoiceGlobalCommandsHelper from "../voice/VoiceGlobalCommandsHelper.vue";
+import OverlayPresenceChecker from "../channelnotifications/OverlayPresenceChecker.vue";
 
 const props = withDefaults(
 	defineProps<{

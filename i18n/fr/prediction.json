@@ -9,7 +9,8 @@
 			"vote_duration": "Durée (minutes)",
 			"question_placeholder": "question...",
 			"answer_placeholder": "option...",
-			"already_running": "Une prédiction est déjà en cours.\nElle sera coupée avant de démarrer la nouvelle."
+			"already_running": "Une prédiction est déjà en cours.\nElle sera coupée avant de démarrer la nouvelle.",
+			"overlay_name": "de prédiction"
 		},
 		"state": {
 			"choose_outcome": "Choisissez le résultat",

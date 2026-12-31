@@ -9,7 +9,8 @@
 			"vote_duration": "Vote duration (minutes)",
 			"question_placeholder": "question...",
 			"answer_placeholder": "option...",
-			"already_running": "A prediction is already running.\nIt will be stopped before starting the new one."
+			"already_running": "A prediction is already running.\nIt will be stopped before starting the new one.",
+			"overlay_name": "Prediction"
 		},
 		"state": {
 			"choose_outcome": "Choose outcome",

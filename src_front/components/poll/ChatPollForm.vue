@@ -98,6 +98,11 @@
 					>{{ t("global.start") }}</TTButton
 				>
 			</form>
+
+			<OverlayPresenceChecker
+				:overlayName="$t('chatPoll.form.overlay_name')"
+				overlayType="chatPoll"
+			/>
 		</div>
 	</div>
 </template>
@@ -125,6 +130,7 @@ import TTButton from "../TTButton.vue";
 import ToggleBlock from "../ToggleBlock.vue";
 import ParamItem from "../params/ParamItem.vue";
 import PlaceholderSelector from "../params/PlaceholderSelector.vue";
+import OverlayPresenceChecker from "../channelnotifications/OverlayPresenceChecker.vue";
 
 const props = withDefaults(
 	defineProps<{

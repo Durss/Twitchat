@@ -106,6 +106,11 @@
 				>
 				<div class="errorCard" v-if="error" @click="error = ''">{{ error }}</div>
 			</form>
+
+			<OverlayPresenceChecker
+				:overlayName="$t('poll.form.overlay_name')"
+				overlayType="polls"
+			/>
 		</div>
 	</div>
 </template>
@@ -113,6 +118,8 @@
 <script setup lang="ts">
 import { useSidePanel } from "@/composables/useSidePanel";
 import DataStore from "@/store/DataStore";
+import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth.js";
+import { storePoll as useStorePoll } from "@/store/poll/storePoll.js";
 import { storeMain as useStoreMain } from "@/store/storeMain";
 import {
 	TriggerEventPlaceholders,
@@ -136,12 +143,11 @@ import {
 import { useI18n } from "vue-i18n";
 import ClearButton from "../ClearButton.vue";
 import TTButton from "../TTButton.vue";
+import OverlayPresenceChecker from "../channelnotifications/OverlayPresenceChecker.vue";
 import ParamItem from "../params/ParamItem.vue";
 import PlaceholderSelector from "../params/PlaceholderSelector.vue";
 import FormVoiceControllHelper from "../voice/FormVoiceControllHelper";
 import VoiceGlobalCommandsHelper from "../voice/VoiceGlobalCommandsHelper.vue";
-import { storePoll as useStorePoll } from "@/store/poll/storePoll.js";
-import { storeAuth as useStoreAuth } from "@/store/auth/storeAuth.js";
 
 const props = withDefaults(
 	defineProps<{
