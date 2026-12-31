@@ -94,7 +94,11 @@
 									<Icon name="channelPoints" /> {{ t("rewards.manage.title") }}
 								</h1>
 							</div> -->
-							<button @click="createReward = true" class="createRewardBt">
+							<button
+								@click="createReward = true"
+								class="createRewardBt"
+								:aria-label="t('rewards.manage.create_title')"
+							>
 								<Icon name="add" />
 							</button>
 							<RewardListItem
@@ -134,7 +138,11 @@
 									<Icon name="bits" /> {{ t("rewards.manage.powerups_title") }}
 								</h1>
 							</div> -->
-							<button @click="openPowerUpCreation()" class="createRewardBt">
+							<button
+								@click="openPowerUpCreation()"
+								class="createRewardBt"
+								:aria-label="t('rewards.manage.powerup.create_title')"
+							>
 								<Icon name="add" />
 							</button>
 							<RewardListItem

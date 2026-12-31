@@ -32,6 +32,7 @@
 			transparent
 			icon="id"
 			v-tooltip="t('tiltify.copy_id_tt')"
+			:aria-label="t('tiltify.copy_id_aria', { NAME: campaign.name })"
 			:copy="campaign.id"
 		/>
 	</div>

@@ -56,6 +56,7 @@
 									class="resetBt"
 									icon="refresh"
 									v-tooltip="t('triggers.actions.chat.reset_cooldown_tt')"
+									:aria-label="t('triggers.actions.chat.reset_cooldown_tt')"
 									@click="resetCooldowns(true)"
 									transparent
 									light
@@ -75,6 +76,7 @@
 									class="resetBt"
 									icon="refresh"
 									v-tooltip="t('triggers.actions.chat.reset_cooldown_tt')"
+									:aria-label="t('triggers.actions.chat.reset_cooldown_tt')"
 									@click="resetCooldowns(false)"
 									transparent
 									light

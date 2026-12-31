@@ -27,6 +27,9 @@
 						secondary
 						@click="setOutcome(c)"
 						icon="checkmark"
+						:aria-label="
+							$t('prediction.state.choose_outcome_aria', { CHOICE: c.label })
+						"
 						v-if="prediction.pendingAnswer && canAnswer"
 						:loading="loading"
 					/>

@@ -140,6 +140,7 @@
 				"
 				@click="emit('showConversation', messageData)"
 				class="convBt"
+				:aria-label="t('chat.conversation')"
 			>
 				<Icon name="conversation" />
 			</button>
@@ -152,6 +153,7 @@
 				small
 				icon="show"
 				v-tooltip="t('chat.message.stop_autospoil')"
+				:aria-label="t('chat.message.stop_autospoil')"
 			/>
 
 			<ChatMessageInfoBadges

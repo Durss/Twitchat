@@ -644,6 +644,7 @@
 					:alert="alert || errorLocal"
 					:accept="paramData.accept ? paramData.accept : '*'"
 					:disabled="readonly"
+					:aria-label="t('global.browse')"
 					icon="upload"
 				/>
 			</div>
