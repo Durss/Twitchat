@@ -11,6 +11,7 @@
 			"vote_duration": "Vote duration (minutes)",
 			"youtube_duration": "YouTube polls have no duration. Twitchat will stop it once duration is over.",
 			"already_running": "A poll is already running.\nIt will be stopped before starting the new one.",
+			"youtube_no_live": "You have no live started on YouTube",
 			"overlay_name": "Poll"
 		},
 		"state": {

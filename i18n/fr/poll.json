@@ -11,6 +11,7 @@
 			"vote_duration": "Durée du vote (minutes)",
 			"youtube_duration": "Les sondages YouTube n'ont pas de durée. Twitchat arrêtera le sondage une fois la durée écoulée.",
 			"already_running": "Un sondage est déjà en cours.\nIl sera coupé avant de démarrer le nouveau.",
+			"youtube_no_live": "Vous n'avez lancé aucun live sur YouTube",
 			"overlay_name": "de sondages"
 		},
 		"state": {

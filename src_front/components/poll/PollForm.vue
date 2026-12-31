@@ -35,9 +35,13 @@
 						}"
 						:paramData="param_youtube"
 						v-model="param_youtube.value"
+						:disabled="!youtubeLive"
 					>
 						<div class="card-item alert alreadyRunning" v-if="isActiveYoutubePoll">
 							{{ t("poll.form.already_running") }}
+						</div>
+						<div class="noLiveRunning" v-if="!youtubeLive">
+							{{ t("poll.form.youtube_no_live") }}
 						</div>
 					</ParamItem>
 				</template>
@@ -233,10 +237,10 @@ const voiceController = ref<FormVoiceControllHelper>();
  * If so, we allow to select which platforms to start poll on
  */
 const youtubeAvailable = computed(
-	() =>
-		props.triggerMode === false &&
-		YoutubeHelper.instance.connected.value &&
-		YoutubeHelper.instance.currentLiveChatIds.value.length > 0,
+	() => props.triggerMode === false && YoutubeHelper.instance.connected.value,
+);
+const youtubeLive = computed(
+	() => youtubeAvailable.value && YoutubeHelper.instance.currentLiveChatIds.value.length > 0,
 );
 const sendOnTwitch = computed(() => !youtubeAvailable.value || param_twitch.value.value);
 const sendOnYoutube = computed(() => youtubeAvailable.value && param_youtube.value.value);
@@ -494,6 +498,20 @@ function selectPreset(params: (typeof pollHistory.value)[number]): void {
 				font-size: 0.9em;
 				white-space: pre-line;
 				line-height: 1.1em;
+			}
+
+			.noLiveRunning {
+				text-align: center;
+				font-size: 0.8em;
+				padding: 0.25em 0;
+				margin-top: 0.5em;
+				background-image: linear-gradient(
+					90deg,
+					transparent 0,
+					var(--color-secondary-fade) 10%,
+					var(--color-secondary-fade) 90%,
+					transparent 100%
+				);
 			}
 		}
 	}
