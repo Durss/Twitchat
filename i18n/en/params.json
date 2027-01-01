@@ -247,7 +247,8 @@
 			"unrestrict": "Unrestrict user from chatting",
 			"quickquiz": "Create a single question ephemeral quiz",
 			"banword": "Add temporary banword(s)",
-			"unbanword": "Remove banword(s)"
+			"unbanword": "Remove banword(s)",
+			"streamsocket_give": "Give StreamSocket points to a user"
 		}
 	}
 }

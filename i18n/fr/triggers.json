@@ -299,6 +299,8 @@
 				"action_mixitup_tt": "Vous devez connecter Twitchat à Mix It Up pour utiliser cette action",
 				"action_playability": "Action PlayAbility",
 				"action_playability_tt": "Vous devez connecter Twitchat à PlayAbility pour utiliser cette action",
+				"action_streamsocket_points": "Donner des points StreamSocket",
+				"action_streamsocket_points_tt": "Vous devez connecter Twitchat à StreamSocket pour utiliser cette action",
 				"action_groq": "Action Groq",
 				"action_groq_tt": "Vous devez connecter Twitchat à Groq pour utiliser cette action",
 				"action_timer": "Minuteur",
@@ -871,6 +873,15 @@
 				"output_release": "Relâcher le bouton",
 				"output_press_release": "Appuyer/Relâcher le bouton"
 			},
+			"streamsocket_points": {
+				"param_user": "Donner des points à",
+				"user_source_sender": "Personne déclenchant le trigger",
+				"param_points": "Nombre de points\n(valeur négative pour en retirer)",
+				"param_message": "Message affiché chez la personne (optionnel)",
+				"need_to_connect": "Cette action nécessite de {LINK}",
+				"need_to_connect_link": "connecter StreamSocket",
+				"not_persisted": "Les points sont stockés par StreamSocket et peuvent être perdus au redémarrage de leur serveur. Évitez de vous en servir pour des choses que vos viewers ont payées."
+			},
 			"groq": {
 				"preprompt": "Preprompt",
 				"prompt": "Prompt",
@@ -1401,7 +1412,7 @@
 			"bid_war_loser_amountFormatted": "Montant du côté perdant formaté",
 			"streamsocket_action_id": "ID de l'action",
 			"streamsocket_action_name": "Nom de l'action",
-			"streamsocket_action_bits": "Prix de l'action en bits",
+			"streamsocket_action_points": "Nombre de points dépensés",
 			"streamloots_card_name": "Nom de la carte",
 			"streamloots_card_id": "ID de la carte",
 			"streamloots_card_rarity": "Rareté de la carte (common, rare, epic, legendary)",

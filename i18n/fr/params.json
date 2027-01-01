@@ -241,13 +241,14 @@
 			"warn": "Envoyer un avertissement",
 			"giftpremium": "Offrir un abonnement premium",
 			"ungiftpremium": "Retire l'abonnement premium offert",
-			"monitor": "Surveiller les messages d'un utilisateurice",
-			"unmonitor": "Arrêter de surveiller les messages d'un utilisateurice",
-			"restrict": "Restreindre la discussion d'un utilisateurice",
-			"unrestrict": "Autoriser à nouveau la discussion d'un utilisateurice",
+			"monitor": "Surveiller les messages d'un·e utilisateurice",
+			"unmonitor": "Arrêter de surveiller les messages d'un·e utilisateurice",
+			"restrict": "Restreindre la discussion d'un·e utilisateurice",
+			"unrestrict": "Autoriser à nouveau la discussion d'un·e utilisateurice",
 			"quickquiz": "Créer un quiz éphémère à question unique",
 			"banword": "Bannir de(s) mot(s) temporairement",
-			"unbanword": "Débannir de(s) mot(s)"
+			"unbanword": "Débannir de(s) mot(s)",
+			"streamsocket_give": "Donner des points StreamSocket à un·e utilisateurice"
 		}
 	}
 }

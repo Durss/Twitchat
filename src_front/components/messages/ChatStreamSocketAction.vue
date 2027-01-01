@@ -22,9 +22,9 @@
 			</template>
 		</i18n-t>
 
-		<div class="bits" v-if="messageData.bits">
-			<Icon name="bits" />
-			<strong>{{ messageData.bits }}</strong>
+		<div class="points" v-if="messageData.points">
+			<Icon name="coin" />
+			<strong>{{ messageData.points }}</strong>
 		</div>
 	</div>
 </template>
@@ -53,7 +53,7 @@ export default toNative(ChatStreamSocketAction);
 	.holder {
 		flex-grow: 1;
 	}
-	.bits {
+	.points {
 		gap: 0.25em;
 		display: flex;
 		flex-direction: row;

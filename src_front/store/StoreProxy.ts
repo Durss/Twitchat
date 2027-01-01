@@ -4624,6 +4624,13 @@ export interface IStreamSocketActions {
 	 */
 	connect(secret: string, isReconnect?: boolean): Promise<boolean>;
 	/**
+	 * Gives points to viewers, or takes some back if "points" is negative.
+	 * @param userIds
+	 * @param points
+	 * @param message short message sent to user (128 chars max)
+	 */
+	changePoints(userIds: string[], points: number, message?: string): Promise<boolean>;
+	/**
 	 * Disconnects from streamlabs
 	 */
 	disconnect(clearStore?: boolean): void;

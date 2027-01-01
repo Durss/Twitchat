@@ -12,6 +12,7 @@ let socket: WebSocket | undefined = undefined;
 let reconnectTimeout: number = -1;
 let reconnectAttempts: number = 0;
 let autoReconnect: boolean = false;
+const pendingRequests = new Map<string, (success: boolean) => void>();
 
 export const storeStreamSocket = defineStore("streamSocket", {
 	state: (): IStreamSocketState => ({
@@ -77,6 +78,7 @@ export const storeStreamSocket = defineStore("streamSocket", {
 				};
 
 				socket.onclose = (_event) => {
+					cancelPendingRequests();
 					if (!autoReconnect) return;
 
 					this.connected = false;
@@ -136,8 +138,7 @@ export const storeStreamSocket = defineStore("streamSocket", {
 								type: TwitchatDataTypes.TwitchatMessageType.STREAMSOCKET_ACTION,
 								actionId: json.data.event_id,
 								actionName: json.data.event_display_name,
-								sku: json.data.product_sku,
-								bits: json.data.product_bits,
+								points: json.data.used_points ?? 0,
 								user: json.data.user_id
 									? StoreProxy.users.getUserFrom(
 											"twitch",
@@ -161,8 +162,16 @@ export const storeStreamSocket = defineStore("streamSocket", {
 							if (!this.connected) {
 								this.disconnect();
 								this.invalidSecret = true;
+							} else {
+								reconnectAttempts = 0;
 							}
 							this.connecting = false;
+							break;
+						}
+
+						case "response_points_change": {
+							if (!json.message_id) break;
+							pendingRequests.get(json.message_id)?.(json.data.success === true);
 							break;
 						}
 					}
@@ -170,8 +179,38 @@ export const storeStreamSocket = defineStore("streamSocket", {
 			});
 		},
 
+		async changePoints(userIds: string[], points: number, message?: string): Promise<boolean> {
+			if (!this.connected || socket?.readyState !== WebSocket.OPEN) return false;
+
+			const message_id = Utils.getUUID();
+			return new Promise<boolean>((resolve) => {
+				const complete = (success: boolean) => {
+					clearTimeout(timeout);
+					pendingRequests.delete(message_id);
+					resolve(success);
+				};
+				// if query fails, error sent by the server can't be linked to its request ID
+				// consider it failed after 5s with no answer
+				const timeout = window.setTimeout(() => complete(false), 5000);
+				pendingRequests.set(message_id, complete);
+
+				socket!.send(
+					JSON.stringify({
+						type: "request_points_change",
+						data: {
+							user_ids: userIds,
+							points_change: points,
+							message: message ? message.substring(0, 128) : undefined,
+						},
+						message_id,
+					}),
+				);
+			});
+		},
+
 		disconnect(clearStore: boolean = false): void {
 			autoReconnect = false;
+			cancelPendingRequests();
 			if (socket) {
 				socket.onopen = () => {};
 				socket.onclose = () => {};
@@ -202,6 +241,13 @@ export const storeStreamSocket = defineStore("streamSocket", {
 	>,
 });
 
+/**
+ * Flags all the requests waiting for an answer as failed
+ */
+function cancelPendingRequests(): void {
+	for (const complete of pendingRequests.values()) complete(false);
+}
+
 if (import.meta.hot) {
 	import.meta.hot.accept(acceptHMRUpdate(storeStreamSocket, import.meta.hot));
 }
@@ -215,7 +261,8 @@ export type StreamSocketIncomingMessage =
 	| ActionUsed
 	| ActionUpdate
 	| EventError
-	| RequestCheckAnswer;
+	| RequestCheckAnswer
+	| PointsChangeAnswer;
 
 interface ConnectionCheck {
 	type: "request_connection_check";
@@ -226,10 +273,9 @@ interface ActionUsed {
 	data: {
 		event_id: string;
 		event_display_name: string;
-		product_sku: string;
-		product_bits: number;
-		user_id: string;
-		user_display_name: string;
+		used_points?: number;
+		user_id?: string;
+		user_display_name?: string;
 	};
 }
 
@@ -248,11 +294,14 @@ interface RequestCheckAnswer {
 	};
 }
 
+interface PointsChangeAnswer {
+	type: "response_points_change";
+	data: {
+		success: boolean;
+	};
+	message_id?: string;
+}
+
 interface ActionUpdate {
 	type: "notification_config_update";
-	data: {
-		event_id: string;
-		event_display_name: string;
-		product_sku: string;
-	};
 }

@@ -121,6 +121,7 @@ export type TriggerActionTypes =
 	| TriggerActionJSONExtractData
 	| TriggerActionBlueskyData
 	| TriggerActionMeldStudioData
+	| TriggerActionStreamSocketPointsData
 	| TriggerActionPromptData;
 
 export type TriggerActionStringTypes = TriggerActionTypes["type"];
@@ -2076,6 +2077,28 @@ export interface TriggerActionBlueskyData extends TriggerActionData {
 /**
  * Contains data about a Meld Studio action
  */
+export interface TriggerActionStreamSocketPointsData extends TriggerActionData {
+	type: "streamsocket_points";
+	/**
+	 * StreamSocket points params
+	 */
+	streamsocketPointsData?: {
+		/**
+		 * Placeholder containing the user to give points to
+		 */
+		userSource: string;
+		/**
+		 * Points to give, negative to take some back.
+		 * Supports placeholders and math expressions
+		 */
+		points: string;
+		/**
+		 * Optional message sent along with the points
+		 */
+		message: string;
+	};
+}
+
 export interface TriggerActionMeldStudioData extends TriggerActionData {
 	type: "meldstudio";
 	meldstudioData?:
@@ -8583,9 +8606,9 @@ export function TriggerEventPlaceholders(key: TriggerTypesValue): ITriggerPlaceh
 			example: "Confetti",
 		} as ITriggerPlaceholder<TwitchatDataTypes.MessageStreamSocketActionData>,
 		{
-			tag: "ACTION_BITS",
-			descKey: "triggers.placeholders.streamsocket_action_bits",
-			pointer: "bits",
+			tag: "ACTION_POINTS",
+			descKey: "triggers.placeholders.streamsocket_action_points",
+			pointer: "points",
 			numberParsable: true,
 			isUserID: false,
 			example: "500",

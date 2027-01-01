@@ -825,6 +825,10 @@ export namespace TwitchatDataTypes {
 		 */
 		maxLength?: number;
 		/**
+		 * If true, max chars are shown but user can still type text
+		 */
+		softMaxLength?: boolean;
+		/**
 		 * Allow milliseconds? for "duration" type
 		 */
 		allowMs?: boolean;
@@ -1679,6 +1683,7 @@ export namespace TwitchatDataTypes {
 		needModerator?: boolean;
 		needBroadcaster?: boolean;
 		needDiscordChan?: boolean;
+		needStreamsocket?: boolean;
 		needPremium?: boolean;
 		twitchCmd?: boolean;
 		twitch_scopes?: TwitchScopesString[];
@@ -10063,13 +10068,9 @@ export namespace TwitchatDataTypes {
 		 */
 		actionName: string;
 		/**
-		 * Product sku for paid actions
+		 * Number of points used
 		 */
-		sku: string;
-		/**
-		 * Product cost in bits for paid actions
-		 */
-		bits: number;
+		points: number;
 		/**
 		 * User that triggered the action
 		 */

@@ -7102,14 +7102,17 @@ export default class TriggerActionHandler {
 						TriggerActionDataTypes.COUNTER_EDIT_SOURCE_SENDER
 					) {
 						const user = this.extractUserFromTrigger(trigger, message);
-						if (user) users.push({ id: user.id, platform: user.platform });
+						if (user && !user.anonymous)
+							users.push({ id: user.id, platform: user.platform });
 					} else if (
 						step.customBadgeUserSource ==
 						TriggerActionDataTypes.COUNTER_EDIT_SOURCE_CHATTERS
 					) {
-						users = StoreProxy.users.users.map((user) => {
-							return { id: user.id, platform: user.platform };
-						});
+						users = StoreProxy.users.users
+							.filter((v) => !v.anonymous)
+							.map((user) => {
+								return { id: user.id, platform: user.platform };
+							});
 					} else if (
 						step.customBadgeUserSource ==
 						TriggerActionDataTypes.COUNTER_EDIT_SOURCE_EVERYONE
@@ -7193,7 +7196,7 @@ export default class TriggerActionHandler {
 						TriggerActionDataTypes.COUNTER_EDIT_SOURCE_SENDER
 					) {
 						const user = this.extractUserFromTrigger(trigger, message);
-						if (user) {
+						if (user && !user.anonymous) {
 							users.push({ id: user.id, platform: user.platform });
 							logStep.messages.push({
 								date: Date.now(),
@@ -8905,6 +8908,111 @@ export default class TriggerActionHandler {
 										}
 									}
 								}
+							}
+						}
+					}
+				} else if (step.type == "streamsocket_points") {
+					if (!StoreProxy.streamSocket.connected) {
+						logStep.messages.push({
+							date: Date.now(),
+							value: "❌ StreamSocket not connected, cannot give points",
+						});
+						log.error = true;
+						logStep.error = true;
+					} else if (!step.streamsocketPointsData) {
+						logStep.messages.push({
+							date: Date.now(),
+							value: "❌ Missing StreamSocket related trigger action data",
+						});
+						log.error = true;
+						logStep.error = true;
+					} else {
+						const pointsData = step.streamsocketPointsData;
+						const pointsSrc = await this.parsePlaceholders({
+							dynamicPlaceholders,
+							actionPlaceholders,
+							trigger,
+							message,
+							src: pointsData.points || "",
+							subEvent,
+						});
+						const pointsMessage = await this.parsePlaceholders({
+							dynamicPlaceholders,
+							actionPlaceholders,
+							trigger,
+							message,
+							src: pointsData.message || "",
+							subEvent,
+						});
+
+						const points = Math.round(Number(evalMath(pointsSrc) ?? NaN));
+
+						let users: TwitchatDataTypes.TwitchatUser[] = [];
+						if (
+							pointsData.userSource ==
+							TriggerActionDataTypes.COUNTER_EDIT_SOURCE_SENDER
+						) {
+							const user = this.extractUserFromTrigger(trigger, message);
+							if (user) users.push(user);
+						} else {
+							users = await this.extractUserFromPlaceholder(
+								channel_id,
+								pointsData.userSource,
+								dynamicPlaceholders,
+								actionPlaceholders,
+								trigger,
+								message,
+								logStep,
+							);
+						}
+
+						const userIds = [
+							...new Set(
+								users
+									// only keep twitch users (excluding anonymous users from extensions)
+									.filter((v) => v.platform == "twitch" && !v.anonymous)
+									.map((v) => v.id),
+							),
+						];
+
+						if (!Number.isSafeInteger(points)) {
+							logStep.messages.push({
+								date: Date.now(),
+								value: '❌ Invalid number of points: "' + pointsSrc + '"',
+							});
+							log.error = true;
+							logStep.error = true;
+						} else if (userIds.length === 0) {
+							logStep.messages.push({
+								date: Date.now(),
+								value: "❌ No Twitch user found to give points to",
+							});
+							log.error = true;
+							logStep.error = true;
+						} else if (points === 0) {
+							logStep.messages.push({
+								date: Date.now(),
+								value: "✔ 0 points to give, nothing to do",
+							});
+						} else {
+							const success = await StoreProxy.streamSocket.changePoints(
+								userIds,
+								points,
+								pointsMessage,
+							);
+							logStep.messages.push({
+								date: Date.now(),
+								value:
+									(success
+										? "✔ Gave "
+										: "❌ StreamSocket did not confirm giving ") +
+									points +
+									" points to #" +
+									userIds.join(", #"),
+							});
+							if (!success) {
+								log.error = true;
+								logStep.error = true;
 							}
 						}
 					}

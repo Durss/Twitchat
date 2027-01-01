@@ -2505,8 +2505,7 @@ export const storeDebug = defineStore("debug", {
 						platform: "twitch",
 						actionId: Utils.getUUID(),
 						actionName: "My action name",
-						bits: Math.round(Math.random() * 100),
-						sku: "my_sku_id",
+						points: Math.round(Math.random() * 100),
 						user: fakeUser,
 					};
 

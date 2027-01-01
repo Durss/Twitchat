@@ -488,6 +488,23 @@
 
 					<TTButton
 						class="button"
+						@click.capture="selectActionType('streamsocket_points')"
+						:disabled="!storeStreamSocket.connected"
+						v-newflag="{
+							date: Config.instance.NEW_FLAGS_DATE_V17,
+							id: 'params_triggerAction_streamsocketPoints',
+						}"
+						v-tooltip="
+							storeStreamSocket.connected
+								? ''
+								: $t('triggers.actions.common.action_streamsocket_points_tt')
+						"
+						icon="streamsocket"
+						>{{ $t("triggers.actions.common.action_streamsocket_points") }}</TTButton
+					>
+
+					<TTButton
+						class="button"
 						@click.capture="selectActionType('groq')"
 						v-if="storeGroq.enabled"
 						:disabled="!storeGroq.connected"
@@ -846,6 +863,11 @@
 				:action="action"
 				:triggerData="triggerData"
 			/>
+			<TriggerActionStreamSocketPointsEntry
+				v-else-if="action.type == 'streamsocket_points'"
+				:action="action"
+				:triggerData="triggerData"
+			/>
 			<TriggerActionGroqEntry
 				v-else-if="action.type == 'groq'"
 				:action="action"
@@ -961,6 +983,7 @@ import { storePlayability as useStorePlayability } from "@/store/playability/sto
 import { storeRewards as useStoreRewards } from "@/store/rewards/storeRewards";
 import { storeSammi as useStoreSammi } from "@/store/sammi/storeSammi";
 import { storeStreamerbot as useStoreStreamerbot } from "@/store/streamerbot/storeStreamerbot";
+import { storeStreamSocket as useStoreStreamSocket } from "@/store/streamsocket/storeStreamSocket";
 import { storeTTS as useStoreTTS } from "@/store/tts/storeTTS";
 import {
 	TriggerEventPlaceholders,
@@ -1031,6 +1054,7 @@ import TriggerActionSammiEntry from "./entries/TriggerActionSammiEntry.vue";
 import TriggerActionSpoilMessageEntry from "./entries/TriggerActionSpoilMessageEntry.vue";
 import TriggerActionStopExecEntry from "./entries/TriggerActionStopExecEntry.vue";
 import TriggerActionStreamInfoEntry from "./entries/TriggerActionStreamInfoEntry.vue";
+import TriggerActionStreamSocketPointsEntry from "./entries/TriggerActionStreamSocketPointsEntry.vue";
 import TriggerActionStreamerbotEntry from "./entries/TriggerActionStreamerbotEntry.vue";
 import TriggerActionTTSEntry from "./entries/TriggerActionTTSEntry.vue";
 import TriggerActionTimerEntry from "./entries/TriggerActionTimerEntry.vue";
@@ -1084,6 +1108,7 @@ const storeCustomTrain = useStoreCustomTrain();
 const storeBidWar = useStoreBidWar();
 const storeRewards = useStoreRewards();
 const storeStreamerbot = useStoreStreamerbot();
+const storeStreamSocket = useStoreStreamSocket();
 const storeSammi = useStoreSammi();
 const storeMixitup = useStoreMixitup();
 const storeGroq = useStoreGroq();
@@ -1239,6 +1264,7 @@ const icons = computed(() => {
 	else if (props.action.type == "streamerbot") icons.push("streamerbot");
 	else if (props.action.type == "mixitup") icons.push("mixitup");
 	else if (props.action.type == "playability") icons.push("playability");
+	else if (props.action.type == "streamsocket_points") icons.push("streamsocket");
 	else if (props.action.type == "groq") icons.push("groq");
 	else if (props.action.type == "timer") icons.push("timer");
 	else if (props.action.type == "animated_text") icons.push("animate");
@@ -1451,6 +1477,16 @@ function selectActionType(type: TriggerActionStringTypes): void {
 				storeParams.openParamsPage(
 					TwitchatDataTypes.ParameterPages.CONNECTIONS,
 					TwitchatDataTypes.ParamDeepSections.MIXITUP,
+				);
+				return;
+			}
+			break;
+		}
+		case "streamsocket_points": {
+			if (!storeStreamSocket.connected) {
+				storeParams.openParamsPage(
+					TwitchatDataTypes.ParameterPages.CONNECTIONS,
+					TwitchatDataTypes.ParamDeepSections.STREAMSOCKET,
 				);
 				return;
 			}

@@ -104,6 +104,7 @@ import { storeParams as useStoreParams } from "@/store/params/storeParams";
 import { storeStream as useStoreStream } from "@/store/stream/storeStream";
 import { TriggerTypes } from "@/types/TriggerTypes";
 import { useCloseOnEscape } from "@/composables/useCloseOnEscape";
+import { storeStreamSocket as useStoreStreamSocket } from "@/store/streamsocket/storeStreamSocket";
 
 /**
  * This component is used to select an emote by typing ":xxx" on the
@@ -132,6 +133,7 @@ const storeDiscord = useStoreDiscord();
 const storeUsers = useStoreUsers();
 const storeParams = useStoreParams();
 const storeStream = useStoreStream();
+const storeStreamSocket = useStoreStreamSocket();
 useCloseOnEscape(() => close());
 
 const selectedIndex = ref(0);
@@ -391,6 +393,9 @@ function onSearchChange(): void {
 
 					//Remove discord related command if discord not configured
 					if (e.needDiscordChan === true && !hastoreDiscordCmd) continue;
+
+					//Remove streamsocket related command if streamsocket not connected
+					if (e.needStreamsocket === true && !storeStreamSocket.connected) continue;
 
 					res.push({
 						type: "slashCommand",

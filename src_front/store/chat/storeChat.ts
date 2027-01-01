@@ -816,6 +816,12 @@ export const storeChat = defineStore("chat", {
 				detailsKey: "params.commands.discord",
 				needDiscordChan: true,
 			},
+			{
+				id: "streamsocket_give",
+				cmd: "/streamsocket_give {user} {points}",
+				detailsKey: "params.commands.streamsocket_give",
+				needStreamsocket: true,
+			},
 		],
 
 		spoilerParams: {

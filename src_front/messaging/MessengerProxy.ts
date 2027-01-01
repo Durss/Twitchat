@@ -831,7 +831,7 @@ export default class MessengerProxy {
 				}
 				return true;
 			}
-		} else if ((isAdmin && cmd == "/fakeso") || cmd == "/fakeshoutout") {
+		} else if ((isAdmin && cmd == "/__fakeso__") || cmd == "/__fakeshoutout__") {
 			const fakeUsers = await TwitchUtils.getFakeUsers();
 			let user = Utils.pickRand(fakeUsers)!;
 			if (params[0] && params[0] != "true" && params[0] != "false") {
@@ -851,7 +851,7 @@ export default class MessengerProxy {
 				executeIn: 0,
 			});
 			return true;
-		} else if (isAdmin && cmd == "/fakesolist") {
+		} else if (isAdmin && cmd == "/__fakesolist__") {
 			const fakeUsers = await TwitchUtils.getFakeUsers();
 			for (let i = 0; i < 10; i++) {
 				const user = Utils.pickRand(fakeUsers)!;
@@ -869,7 +869,7 @@ export default class MessengerProxy {
 				});
 			}
 			return true;
-		} else if (isAdmin && cmd == "/fake") {
+		} else if (isAdmin && cmd == "/__fake__") {
 			let forcedMessage = params.join(" ");
 
 			const lorem = new LoremIpsum({ wordsPerSentence: { max: 8, min: 1 } });
@@ -1036,6 +1036,27 @@ export default class MessengerProxy {
 					toast(StoreProxy.i18n.t("error.quick_quiz_failed"));
 				});
 			return true;
+		} else if (cmd == "/streamsocket_give") {
+			if (params.length == 0) {
+				toast(StoreProxy.i18n.t("error.user_param_missing"), { type: "error" });
+			} else {
+				let users: TwitchDataTypes.UserInfo[] = [];
+				try {
+					users = await TwitchUtils.getUserInfo(undefined, [params[0]!]);
+				} catch (_error) {}
+
+				if (users.length == 0) {
+					toast(StoreProxy.i18n.t("error.user_param_not_found", { USER: params[0] }), {
+						type: "error",
+					});
+				} else {
+					void StoreProxy.streamSocket.changePoints(
+						[users[0]!.id],
+						parseInt(params[1]!) || 0,
+					);
+				}
+			}
+			return true;
 		} else if ((isAdmin && cmd == "/fakewhisper") || cmd == "/fakewhispers") {
 			const count = parseInt(params[0]!) || 1;
 			for (let i = 0; i < count; i++) {
@@ -1096,6 +1117,7 @@ export default class MessengerProxy {
 				}
 			}
 			return true;
+			// premium gift unlock
 		} else if (cmd && /^\/_p:.*_$/gi.test(cmd)) {
 			// Reject if user is already lifetime premium
 			const pType = StoreProxy.auth.premiumType;

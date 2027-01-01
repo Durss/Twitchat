@@ -157,7 +157,11 @@
 						:labelledby="label ? 'label' + key : undefined"
 						:placeholder="placeholder"
 						:autofocus="autofocus"
-						:maxlength="paramData.maxLength ? paramData.maxLength : 524288"
+						:maxlength="
+							paramData.maxLength && paramData.softMaxLength !== true
+								? paramData.maxLength
+								: 524288
+						"
 						:disabled="
 							premiumLocked || disabled !== false || paramData.disabled === true
 						"
@@ -181,7 +185,11 @@
 						:id="'text' + key"
 						:name="paramData.fieldName"
 						:placeholder="placeholder"
-						:maxlength="paramData.maxLength ? paramData.maxLength : 524288"
+						:maxlength="
+							paramData.maxLength && paramData.softMaxLength !== true
+								? paramData.maxLength
+								: 524288
+						"
 						:disabled="
 							premiumLocked || disabled !== false || paramData.disabled === true
 						"
@@ -201,7 +209,11 @@
 						:type="nativeInputType"
 						:step="paramData.type == 'time' ? 1 : undefined"
 						:placeholder="placeholder"
-						:maxlength="paramData.maxLength ? paramData.maxLength : 524288"
+						:maxlength="
+							paramData.maxLength && paramData.softMaxLength !== true
+								? paramData.maxLength
+								: 524288
+						"
 						:disabled="
 							premiumLocked || disabled !== false || paramData.disabled === true
 						"
@@ -219,7 +231,8 @@
 						class="maxlength"
 						v-if="showMaxLength"
 						:class="{
-							maxReached: (paramData.value as string).length == paramData.maxLength,
+							maxReached:
+								(paramData.value as string).length >= (paramData.maxLength || 0),
 						}"
 					>
 						{{ (paramData.value as string).length }}/{{ paramData.maxLength }}

@@ -1559,6 +1559,16 @@ const UserDataSchema = {
 										subAction: { type: "string", maxLength: 50 },
 									},
 								},
+
+								streamsocketPointsData: {
+									type: "object",
+									additionalProperties: false,
+									properties: {
+										userSource: { type: "string", maxLength: 50 },
+										points: { type: "string", maxLength: 100 },
+										message: { type: "string", maxLength: 500 },
+									},
+								},
 							},
 						},
 					},
