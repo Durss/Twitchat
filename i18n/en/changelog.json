@@ -184,8 +184,8 @@
 						"description": "<ul><li>Quiz complete</li><li>Keys typed on the stream from Twitchat Companion</li><li>Custom Power Up redeemed</li><li>Jewels received on YouTube</li><li>User joins a raffle</li><li>Bid war: started, ended and updated</li><li>Meld Studio: start/stop streaming, scene change, layer visibility change, effect enabled/disabled and track mute/unmute</li><li>Streamloots: card played, packs purchased, packs gifted to someone or to the community, legendary card obtained, reaction played and emotes sent</li><li>Patreon: member resubscribed or changed tier</li><li>Voicemod: voice changer enabled/disabled</li><li>Shared chat session started/joined/left/ended</li><li>GIF received on Twitch</li></ul>"
 					},
 					{
-						"title": "11 new trigger actions",
-						"description": "<ul><li>Toggle clickable area</li><li>Edit a label</li>{_LI}<li>Ask for streamer input</li><li>Post on Bluesky</li><li>Control Meld Studio</li><li>Change OBS filters settings</li><li>Change OBS sources audio tracks</li><li>Update a bid war</li><li>Create, edit or toggle custom Power Ups</li><li>Enable/disable trigger folders</li><li>Edit a counter's settings</li></ul>"
+						"title": "12 new trigger actions",
+						"description": "<ul><li>Toggle clickable area</li><li>Edit a label</li>{_LI}<li>Ask for streamer input</li><li>Post on Bluesky</li><li>Control Meld Studio</li><li>Change OBS filters settings</li><li>Change OBS sources audio tracks</li><li>Update a bid war</li><li>Create, edit or toggle custom Power Ups</li><li>Enable/disable trigger folders</li><li>Edit a counter's settings</li><li>Give StreamSocket points</li></ul>"
 					}
 				]
 			},

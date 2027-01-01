@@ -1411,6 +1411,8 @@
 			"streamsocket_action_id": "Action ID",
 			"streamsocket_action_name": "Action Name",
 			"streamsocket_action_points": "Number of points spent",
+			"streamsocket_action_inputs": "All the values filled by the viewer (comma separated)",
+			"streamsocket_action_input": "Value of the custom input n°{INDEX} filled by the viewer",
 			"streamloots_card_name": "Card name",
 			"streamloots_card_id": "Card ID",
 			"streamloots_card_rarity": "Card rarity (common, rare, epic, legendary)",

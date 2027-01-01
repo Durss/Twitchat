@@ -695,7 +695,8 @@
 			"record": "record"
 		},
 		"stream_socket": {
-			"action": "{USER} used StreamSocket action \"{ACTION}\""
+			"action": "{USER} used StreamSocket action \"{ACTION}\"",
+			"inputs": "User inputs '{COUNT}'"
 		},
 		"many_replies": {
 			"label": "This message is getting attention with {COUNT} direct or indirect replies",

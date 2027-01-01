@@ -2506,6 +2506,12 @@ export const storeDebug = defineStore("debug", {
 						actionId: Utils.getUUID(),
 						actionName: "My action name",
 						points: Math.round(Math.random() * 100),
+						inputs: [
+							{ id: "message", type: "string", value: message },
+							{ type: "number", value: Math.round(Math.random() * 100).toString() },
+							{ type: "color", value: "#9147ff" },
+							{ type: "boolean", value: "true" },
+						],
 						user: fakeUser,
 					};
 

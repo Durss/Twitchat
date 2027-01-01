@@ -8613,6 +8613,27 @@ export function TriggerEventPlaceholders(key: TriggerTypesValue): ITriggerPlaceh
 			isUserID: false,
 			example: "500",
 		} as ITriggerPlaceholder<TwitchatDataTypes.MessageStreamSocketActionData>,
+		{
+			tag: "ACTION_INPUTS",
+			descKey: "triggers.placeholders.streamsocket_action_inputs",
+			pointer: "inputs.0.value",
+			numberParsable: false,
+			isUserID: false,
+			example: "Hello world!, 42, #ff0000",
+		} as ITriggerPlaceholder<TwitchatDataTypes.MessageStreamSocketActionData>,
+		//StreamSocket allows up to 9 custom inputs per action
+		...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
+			(index) =>
+				({
+					tag: "ACTION_INPUT_" + index,
+					descKey: "triggers.placeholders.streamsocket_action_input",
+					descReplacedValues: { INDEX: index.toString() },
+					pointer: `inputs.${index}.value`,
+					numberParsable: true,
+					isUserID: false,
+					example: "42",
+				}) as ITriggerPlaceholder<TwitchatDataTypes.MessageStreamSocketActionData>,
+		),
 	];
 
 	map[TriggerTypes.STREAMLOOTS_CARD] = [

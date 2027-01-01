@@ -10072,6 +10072,23 @@ export namespace TwitchatDataTypes {
 		 */
 		points: number;
 		/**
+		 * Values filled by the user
+		 */
+		inputs: {
+			/**
+			 * Optional ID defined by the streamer
+			 */
+			id?: string;
+			/**
+			 * Type of value
+			 */
+			type: "string" | "color" | "number" | "boolean";
+			/**
+			 * Value as a string.
+			 */
+			value: string;
+		}[];
+		/**
 		 * User that triggered the action
 		 */
 		user: TwitchatUser;

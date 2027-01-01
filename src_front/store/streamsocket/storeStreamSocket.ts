@@ -139,6 +139,11 @@ export const storeStreamSocket = defineStore("streamSocket", {
 								actionId: json.data.event_id,
 								actionName: json.data.event_display_name,
 								points: json.data.used_points ?? 0,
+								inputs: (json.data.inputs ?? []).map((input) => ({
+									id: input.id || undefined,
+									type: input.value_type,
+									value: input.value?.toString() ?? "",
+								})),
 								user: json.data.user_id
 									? StoreProxy.users.getUserFrom(
 											"twitch",
@@ -276,6 +281,14 @@ interface ActionUsed {
 		used_points?: number;
 		user_id?: string;
 		user_display_name?: string;
+		/**
+		 * Custom fields user can fill on extension
+		 */
+		inputs?: {
+			id?: string;
+			value_type: "string" | "color" | "number" | "boolean";
+			value?: string | number | boolean | null;
+		}[];
 	};
 }
 

@@ -1413,6 +1413,8 @@
 			"streamsocket_action_id": "ID de l'action",
 			"streamsocket_action_name": "Nom de l'action",
 			"streamsocket_action_points": "Nombre de points dépensés",
+			"streamsocket_action_inputs": "Toutes les valeurs saisies par la personne (séparées par des virgules)",
+			"streamsocket_action_input": "Valeur n°{INDEX} saisie par la personne",
 			"streamloots_card_name": "Nom de la carte",
 			"streamloots_card_id": "ID de la carte",
 			"streamloots_card_rarity": "Rareté de la carte (common, rare, epic, legendary)",

@@ -184,8 +184,8 @@
 						"description": "<ul><li>Quiz terminé</li><li>Touches saisies sur le stream depuis <a href=\"https://dashboard.twitch.tv/extensions/zo8hnik5ey8nv1zcb97hh65sol97a2\" target=\"_blank\">Twitchat Companion</a></li><li>Power up personnalisé acheté</li><li>Joyaux YouTube reçus</li><li>Quelqu'un rejoint un tirage au sort</li><li>Bid war : démarrée, terminée ou mise à jour</li><li>Meld Studio : démarrage/arrêt du stream, changement de scène, changement de visibilité d'un calque, activation/désactivation d'un effet et mute/unmute d'une piste</li><li>Streamloots : carte jouée, packs achetés, packs offerts à quelqu'un ou à la communauté, carte légendaire obtenue, réaction jouée et emotes envoyées</li><li>Patreon : réabonnement ou changement de palier d'un·e membre</li><li>Voicemod : changement de voix activé/désactivé</li><li>Session de tchat partagée démarrée/rejointe/quittée/terminée</li><li>GIF reçu sur Twitch</li></ul>"
 					},
 					{
-						"title": "11 nouvelles actions de trigger",
-						"description": "<ul><li>Activer/désactiver une zone cliquable</li><li>Modifier un label</li>{_LI}<li>Demander une saisie</li><li>Publier sur Bluesky</li><li>Contrôler Meld Studio</li><li>Modifier les paramètres de filtres OBS</li><li>Modifier les pistes audio d'une source OBS</li><li>Mettre à jour une bid war</li><li>Créer, modifier ou activer/désactiver des Power Ups personnalisés</li><li>Activer/désactiver des dossiers de triggers</li><li>Modifier les paramètres d'un compteur</li></ul>"
+						"title": "12 nouvelles actions de trigger",
+						"description": "<ul><li>Activer/désactiver une zone cliquable</li><li>Modifier un label</li>{_LI}<li>Demander une saisie</li><li>Publier sur Bluesky</li><li>Contrôler Meld Studio</li><li>Modifier les paramètres de filtres OBS</li><li>Modifier les pistes audio d'une source OBS</li><li>Mettre à jour une bid war</li><li>Créer, modifier ou activer/désactiver des Power Ups personnalisés</li><li>Activer/désactiver des dossiers de triggers</li><li>Modifier les paramètres d'un compteur</li><li>Donner des points StreamSocket</li></ul>"
 					}
 				]
 			},
