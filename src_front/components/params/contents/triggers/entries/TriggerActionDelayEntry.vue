@@ -1,81 +1,114 @@
 <template>
 	<div class="triggeractiondelayentry triggerActionLight">
-		<Icon name="dragZone"
-			class="orderBt"
-			data-noselect
-			v-tooltip="$t('triggers.reorder_tt')" />
+		<Icon name="dragZone" class="orderBt" data-noselect v-tooltip="t('triggers.reorder_tt')" />
 
-		<ToggleButton v-model="action.enabled" small />
+		<ToggleButton v-model="props.action.enabled" small @change="emit('toggle', $event)" />
 
-		<Icon name="timer" class="icon" theme="light" @click="action.enabled = !action.enabled" />
+		<Icon name="timer" class="icon" theme="light" data-noselect />
 
-		<DurationForm style="color:#fff" v-if="isNumericValue" class="field" v-model="action.delay" allowMs />
-
-		<TTButton v-else icon="trash" small secondary @click="action.delay = 0">{{ action.delay }}</TTButton>
+		<ParamItem
+			class="field"
+			noBackground
+			placeholdersAsPopout
+			:paramData="param_delay"
+			v-model="props.action.delay"
+		/>
 
 		<div class="actions">
-			<PlaceholderSelector class="placeholders" v-if="placeholderList?.length > 0"
-				:placeholders="placeholderList"
-				:secondary="true"
-				:popoutMode="true"
-				@insert="insertTag"
+			<TTButton
+				v-if="!props.action.conditionList"
+				transparent
+				icon="merge"
+				light
+				@click="emit('addCondition')"
+				v-tooltip="t('triggers.condition.add_tt')"
 			/>
-
-			<TTButton transparent icon="merge" light @click="$emit('addCondition')" v-tooltip="$t('triggers.condition.add_tt')" />
-			<TTButton alert icon="trash" @click="$emit('delete')" />
+			<TTButton alert icon="trash" @click="emit('delete')" />
 		</div>
 	</div>
 </template>
 
-<script lang="ts">
-import DurationForm from '@/components/DurationForm.vue';
-import TTButton from '@/components/TTButton.vue';
-import ToggleButton from '@/components/ToggleButton.vue';
-import ParamItem from '@/components/params/ParamItem.vue';
-import PlaceholderSelector from '@/components/params/PlaceholderSelector.vue';
-import type { TriggerActionTypes, TriggerData } from '@/types/TriggerActionDataTypes';
-import { Component, Prop, toNative } from 'vue-facing-decorator';
-import AbstractTriggerActionEntry from './AbstractTriggerActionEntry';
+<script setup lang="ts">
+import Icon from "@/components/Icon.vue";
+import TTButton from "@/components/TTButton.vue";
+import ToggleButton from "@/components/ToggleButton.vue";
+import ParamItem from "@/components/params/ParamItem.vue";
+import { useTriggerActionPlaceholders } from "@/composables/useTriggerActionPlaceholders";
+import type {
+	ITriggerPlaceholder,
+	TriggerActionDelayData,
+	TriggerData,
+} from "@/types/TriggerActionDataTypes";
+import type { TwitchatDataTypes } from "@/types/TwitchatDataTypes";
+import { onBeforeMount, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
-@Component({
-	components:{
-		TTButton,
-		ParamItem,
-		ToggleButton,
-		DurationForm,
-		PlaceholderSelector,
-	},
-	emits:["delete", "addCondition"],
-})
-class TriggerActionDelayEntry extends AbstractTriggerActionEntry {
+const props = defineProps<{
+	action: TriggerActionDelayData;
+	triggerData: TriggerData;
+}>();
 
-	@Prop
-	declare action:TriggerActionTypes;
+const emit = defineEmits<{
+	delete: [];
+	addCondition: [];
+	toggle: [enabled: boolean];
+}>();
 
-	@Prop
-	declare triggerData:TriggerData;
+const { t } = useI18n();
 
-	public get isNumericValue():boolean {
-		return typeof(this.action.delay) != 'string';
-	}
+const param_delay = ref<TwitchatDataTypes.ParameterData<number | string>>({
+	type: "duration",
+	value: 0,
+	allowMs: true,
+});
 
-	public beforeMount():void {
-		super.beforeMount();
-		if(!this.action.delay) this.action.delay = 0;
-	}
-
-	/**
-	 * Called when inserting a placeholder's tag
-	 */
-	public insertTag(tag:string):void {
-		this.action.delay = tag;
-	}
-
+/**
+ * Called when the available placeholder list is updated
+ */
+function onPlaceholderUpdate(list: ITriggerPlaceholder<unknown>[]): void {
+	param_delay.value.placeholderList = list;
 }
-export default toNative(TriggerActionDelayEntry);
+
+useTriggerActionPlaceholders(props.action, props.triggerData, onPlaceholderUpdate);
+
+onBeforeMount(() => {
+	if (!props.action.delay) props.action.delay = 0;
+});
 </script>
 
 <style scoped lang="less">
-.triggeractiondelayentry{
+.triggeractiondelayentry {
+	.field {
+		//Make the duration field blend within the action's background
+		:deep(.durationform) {
+			color: var(--color-light);
+			background-color: transparent;
+			padding-top: 0;
+			padding-bottom: 0;
+			padding-left: 0;
+		}
+		:deep(.content) {
+			gap: 0.5em;
+			display: flex;
+			flex-direction: row;
+			align-items: stretch;
+			&::before {
+				display: none;
+			}
+			.placeholderselector {
+				border-radius: 0;
+				position: relative;
+				transform: none;
+				top: auto;
+				right: auto;
+			}
+			.durationform {
+				padding-right: 0;
+			}
+			.duration > .button {
+				padding-right: 0.7em;
+			}
+		}
+	}
 }
 </style>

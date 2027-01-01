@@ -1,0 +1,13 @@
+{
+	"onboarding": {
+		"title": "Welcome to Twitchat!",
+		"description": "How do you want your chat to be organized?",
+		"single_title": "One column",
+		"single_description": "Chat messages and all events (follows, subs, raids...) in a single feed.",
+		"double_title": "Two columns",
+		"double_description": "Chat messages on one side, events and moderation alerts on the other.",
+		"recommended": "Recommended for this window size",
+		"change_info": "You can change this anytime from each column's options.",
+		"start": "Let's go!"
+	}
+}

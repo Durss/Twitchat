@@ -1,0 +1,318 @@
+{
+	"placeholder_modifiers": {
+		"categories": {
+			"text": "Texte",
+			"numbers": "Nombres",
+			"date_duration": "Date et durée",
+			"lists": "Listes",
+			"logic": "Logique",
+			"encoding": "Encodage",
+			"values_counters": "Valeurs / Compteurs"
+		},
+		"modifiers": {
+			"uppercase": {
+				"description": "Convertit la valeur en majuscules."
+			},
+			"lowercase": {
+				"description": "Convertit la valeur en minuscules."
+			},
+			"capitalize": {
+				"description": "Met le premier caractère en majuscule."
+			},
+			"titlecase": {
+				"description": "Met en majuscule le premier caractère de chaque mot. Le reste de chaque mot n'est pas modifié."
+			},
+			"trim": {
+				"description": "Supprime les espaces avant et après la valeur."
+			},
+			"nospace": {
+				"description": "Supprime tous les espaces de la valeur, pas seulement ceux qui l'entourent."
+			},
+			"reverse": {
+				"description": "Inverse la valeur. Les emojis restent intactes."
+			},
+			"length": {
+				"description": "Nombre de caractères de la valeur. Un emoji compte pour un seul caractère."
+			},
+			"repeat": {
+				"description": "Répète la valeur.",
+				"params": {
+					"count": "Nombre de répétitions. 1 par défaut, 100 maximum."
+				}
+			},
+			"truncate": {
+				"description": "Tronque la valeur et ajoute des points de suspension si elle est plus longue que le nombre indiqué.",
+				"params": {
+					"size": "Nombre maximum de caractères. 50 par défaut.",
+					"ellipsis": "Texte ajouté quand la valeur est coupée. \"…\" par défaut."
+				}
+			},
+			"left": {
+				"description": "Ne garde que les premiers caractères de la valeur.",
+				"params": {
+					"count": "Nombre de caractères à garder. 0 par défaut."
+				}
+			},
+			"right": {
+				"description": "Ne garde que les derniers caractères de la valeur.",
+				"params": {
+					"count": "Nombre de caractères à garder. 0 par défaut."
+				}
+			},
+			"padstart": {
+				"description": "Complète le début de la valeur jusqu'à atteindre la taille demandée.",
+				"params": {
+					"size": "Taille à atteindre. 0 par défaut.",
+					"char": "Caractère de remplissage. Un espace par défaut."
+				}
+			},
+			"padend": {
+				"description": "Complète la fin de la valeur jusqu'à atteindre la taille demandée.",
+				"params": {
+					"size": "Taille à atteindre. 0 par défaut.",
+					"char": "Caractère de remplissage. Un espace par défaut."
+				}
+			},
+			"replace": {
+				"description": "Remplace toutes les occurrences d'un texte par un autre.",
+				"params": {
+					"search": "Texte à rechercher.",
+					"replacement": "Texte de remplacement. Vide par défaut."
+				}
+			},
+			"remove": {
+				"description": "Supprime toutes les occurrences d'un texte.",
+				"params": {
+					"search": "Texte à supprimer."
+				}
+			},
+			"initials": {
+				"description": "Garde la première lettre de chaque mot, en majuscule."
+			},
+			"deaccent": {
+				"description": "Supprime les accents de la valeur."
+			},
+			"stripemoji": {
+				"description": "Supprime tous les emojis de la valeur."
+			},
+			"striphtml": {
+				"description": "Supprime les balises HTML de la valeur."
+			},
+			"nourl": {
+				"description": "Supprime tous les liens de la valeur."
+			},
+			"slug": {
+				"description": "Convertit la valeur en un texte utilisable dans une URL. Les accents sont supprimés et tout ce qui n'est ni une lettre ni un chiffre devient un tiret."
+			},
+			"mock": {
+				"description": "Alterne minuscules et majuscules à chaque caractère"
+			},
+			"mask": {
+				"description": "Remplace les derniers caractères par une \"*\" par défaut.",
+				"params": {
+					"keep": "Nombre de caractères à laisser visibles. 0 par défaut => cache tout.",
+					"char": "Caractère servant à cacher la valeur. \"*\" par défaut."
+				}
+			},
+			"round": {
+				"description": "Arrondit le nombre à la valeur la plus proche.",
+				"params": {
+					"decimals": "Nombre de décimales à garder. 0 par défaut."
+				}
+			},
+			"floor": {
+				"description": "Arrondit le nombre à l'entier inférieur."
+			},
+			"ceil": {
+				"description": "Arrondit le nombre à l'entier supérieur."
+			},
+			"abs": {
+				"description": "Force le nombre en valeure positive."
+			},
+			"add": {
+				"description": "Ajoute un nombre à la valeur.",
+				"params": {
+					"amount": "Nombre à ajouter. 0 par défaut."
+				}
+			},
+			"sub": {
+				"description": "Soustrait un nombre de la valeur.",
+				"params": {
+					"amount": "Nombre à soustraire. 0 par défaut."
+				}
+			},
+			"mul": {
+				"description": "Multiplie la valeur par un nombre.",
+				"params": {
+					"amount": "Nombre par lequel multiplier. 1 par défaut."
+				}
+			},
+			"div": {
+				"description": "Divise la valeur par un nombre. Diviser par 0 donne 0.",
+				"params": {
+					"amount": "Nombre par lequel diviser. 1 par défaut."
+				}
+			},
+			"min": {
+				"description": "Renvoie le plus petit nombre entre la valeur et la limite donnée.",
+				"params": {
+					"limit": "Valeur maximale."
+				}
+			},
+			"max": {
+				"description": "Renvoie le plus grand nombre entre la valeur et la limite donnée.",
+				"params": {
+					"limit": "Valeur minimale."
+				}
+			},
+			"clamp": {
+				"description": "Limite la valeur entre un minimum et un maximum.",
+				"params": {
+					"min": "Valeur minimale.",
+					"max": "Valeur maximale."
+				}
+			},
+			"decimals": {
+				"description": "Force un nombre fixe de décimales. Ajoute des zéros à la fin si besoin.",
+				"params": {
+					"count": "Nombre de décimales à afficher. 0 par défaut, 20 au maximum."
+				}
+			},
+			"sign": {
+				"description": "Force l'affichage du signe du nombre, y compris le \"+\" des nombres positifs."
+			},
+			"separator": {
+				"description": "Sépare les grands nombres pour les rendre plus lisibles."
+			},
+			"compact": {
+				"description": "Raccourcit les grands nombres."
+			},
+			"currency": {
+				"description": "Affiche le nombre comme une somme d'argent. Un code de devise inconnu renvoie le nombre brut.",
+				"params": {
+					"code": "Code de la devise, ex : EUR, USD, GBP. USD par défaut."
+				}
+			},
+			"ordinal": {
+				"description": "Transforme le nombre en rang de classement."
+			},
+			"percent": {
+				"description": "Convertit la valeur en pourcentage d'un total.",
+				"params": {
+					"total": "Valeur représentant 100%. 100 par défaut."
+				}
+			},
+			"duration": {
+				"description": "Convertit un nombre de millisecondes en une durée lisible."
+			},
+			"date": {
+				"description": "Convertit un timestamp en date."
+			},
+			"time": {
+				"description": "Convertit un timestamp en heure de la journée."
+			},
+			"datetime": {
+				"description": "Convertit un timestamp en date et heure."
+			},
+			"ago": {
+				"description": "Convertit un timestamp en temps écoulé."
+			},
+			"first": {
+				"description": "Premier élément d'une valeur séparée par des virgules."
+			},
+			"last": {
+				"description": "Dernier élément d'une valeur séparée par des virgules."
+			},
+			"nth": {
+				"description": "Un élément précis d'une valeur séparée par des virgules.",
+				"params": {
+					"index": "Position de l'élément, à partir de 1. 1 par défaut."
+				}
+			},
+			"count": {
+				"description": "Nombre d'éléments d'une valeur séparée par des virgules."
+			},
+			"join": {
+				"description": "Réécrit une valeur séparée par des virgules avec un autre séparateur.",
+				"params": {
+					"separator": "Texte placé entre les éléments. \", \" par défaut."
+				}
+			},
+			"sort": {
+				"description": "Trie alphabétiquement les éléments d'une valeur séparée par des virgules."
+			},
+			"unique": {
+				"description": "Supprime les doublons d'une valeur séparée par des virgules."
+			},
+			"shuffle": {
+				"description": "Mélange les éléments d'une valeur séparée par des virgules."
+			},
+			"split": {
+				"description": "Découpe la valeur selon un séparateur et garde un des morceaux.",
+				"params": {
+					"separator": "Texte selon lequel découper la valeur. \",\" par défaut.",
+					"index": "Position du morceau à garder, à partir de 1. 1 par défaut."
+				}
+			},
+			"default": {
+				"description": "Remplace la valeur par une autre quand elle est vide.",
+				"params": {
+					"fallback": "Texte utilisé quand la valeur est vide. Vide par défaut."
+				}
+			},
+			"bool": {
+				"description": "Convertit une valeur vrai/faux en vos propres mots. \"true\", \"1\", \"yes\" et \"on\" comptent comme vrai, tout le reste comme faux.",
+				"params": {
+					"ifTrue": "Texte utilisé quand la valeur est vraie.",
+					"ifFalse": "Texte utilisé quand la valeur est fausse."
+				}
+			},
+			"plural": {
+				"description": "Choisit le mot au singulier ou au pluriel selon le nombre.",
+				"params": {
+					"singular": "Mot utilisé quand la valeur est 1 ou -1.",
+					"plural": "Mot utilisé dans les autres cas.",
+					"zero": "Mot facultatif utilisé quand la valeur est exactement 0."
+				}
+			},
+			"equals": {
+				"description": "Compare la valeur à un texte et choisit entre deux résultats. La comparaison ignore la casse et les espaces autour.",
+				"params": {
+					"compareTo": "Texte auquel comparer la valeur.",
+					"ifEqual": "Texte utilisé quand les deux correspondent.",
+					"ifDifferent": "Texte utilisé dans le cas contraire. La valeur elle-même par défaut."
+				}
+			},
+			"urlencode": {
+				"description": "Permet d'utiliser la valeur dans une URL sans risque."
+			},
+			"urldecode": {
+				"description": "Décode une valeur encodée pour une URL. Les valeurs invalides ne sont pas modifiées."
+			},
+			"jsonescape": {
+				"description": "Permet d'utiliser la valeur dans un texte JSON sans risque. Les guillemets autour ne sont pas ajoutés. Les actions de trigger HTTP et websocket le font déjà pour vous, ce n'est utile que si vous écrivez du JSON à la main ailleurs."
+			},
+			"htmlescape": {
+				"description": "Permet d'utiliser la valeur dans du HTML sans risque."
+			},
+			"base64": {
+				"description": "Encode la valeur en base 64."
+			},
+			"base64decode": {
+				"description": "Décode une valeur en base 64. Les valeurs invalides ne sont pas modifiées."
+			},
+			"user": {
+				"description": "Récupère la valeur d'un Compteur ou d'une Valeur par utilisateur·ice pour une personne précise.",
+				"params": {
+					"user": "Nom ou ID de l'utilisateur·ice. Peut être un placeholder."
+				}
+			},
+			"has": {
+				"description": "Indique si une personne précise fait partie d'un Compteur ou d'une Valeur par utilisateur·ice. Donne \"true\" ou \"false\".",
+				"params": {
+					"user": "Nom ou ID de l'utilisateur·ice. Peut être un placeholder."
+				}
+			}
+		}
+	}
+}

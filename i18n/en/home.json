@@ -1,163 +1,319 @@
 {
-	"home":{
-		"info":"Made with 💘 by",
-		"head":"Alternative Twitch chat for streamers with lots of extra features for enhanced streaming comfort",
-		"loginBt":"Connect",
-		"streamdeckBt":"Stream Deck™ plugin",
-		"discordBt":"Join Discord",
-		"youtubeBt":"YouTube channel",
-		"sponsorBt":"Support me 🤍",
-		"features":{
-			"title":"Features",
-			"list":[
-				{
-					"icon":"tiktok",
-					"image":"tiktok_messages.png",
-					"title":"TikTok",
-					"description":"Find your TikTok messages in the same place as your Twitch messages (requires <a href='https://tikfinity.zerody.one/app/' target='_blank'>TikFinity</a>)"
+	"home": {
+		"info": "Made with 💘 by",
+		"loginBt": "Connect",
+		"nav": {
+			"label": "Main",
+			"back_to_top": "Twitchat, back to top",
+			"language": "Language",
+			"menu": "Menu",
+			"features": "Features",
+			"overlays": "Overlays",
+			"integrations": "Integrations",
+			"premium": "Premium",
+			"faq": "FAQ"
+		},
+		"hero": {
+			"title": "The Twitch chat made for {accent}",
+			"title_accent": "streamers",
+			"quote": "I never realized twitch was missing so much things until I used Twitchat",
+			"quote_author": "someone using ~5% of Twitchat",
+			"loginBt": "Log in with Twitch",
+			"discordBt": "Discord",
+			"streamdeckBt": "Stream Deck™ plugin",
+			"youtubeBt": "Tutorials"
+		},
+		"preview": {
+			"label": "Preview of the Twitchat chat",
+			"sticker_greet": "1st messages today",
+			"sticker_readmark": "read mark",
+			"sticker_readmark_info": "(click any message)",
+			"sticker_spoiler": "spoiler",
+			"sticker_emergency": "emergency button",
+			"columns_label": "Chat columns",
+			"columns": "{COUNT} column | {COUNT}+ columns",
+			"msg_raid": "hi! I came from the raid",
+			"msg_overlays": "hey chat! the overlays look great today",
+			"follow_only_on": "This room is now in 1 month followers-only mode.",
+			"follow_only_off": "This room is no longer in followers-only mode.",
+			"random": {
+				"messages": [
+					"lets gooo",
+					"that was so close",
+					"what game is next?",
+					"chat is cozy today",
+					"how did you set up those overlays?",
+					"!raffle",
+					"GG",
+					"can we raid someone at the end?",
+					"the music is so good today",
+					"is there a stream schedule?",
+					"that jump was insane",
+					"back! what did I miss?",
+					"you should try hard mode",
+					"lurking but loving it",
+					"who's ready for the boss?",
+					"clip it!",
+					"hydration check, everyone drink some water",
+					"I can't believe that worked"
+				],
+				"first_today": [
+					"Hello!",
+					"hey chat!",
+					"hi everyone o/",
+					"good evening chat!",
+					"hey hey!",
+					"yo! how's the stream going?"
+				],
+				"spoilers": [
+					"the mentor is the real villain",
+					"you die in the next room",
+					"the final boss has a second phase",
+					"the cat was a ghost all along"
+				],
+				"polls": [
+					{
+						"title": "Which should I play?",
+						"choices": ["Knight", "Archer", "Mage", "Bard"]
+					},
+					{
+						"title": "Pineapple on pizza?",
+						"choices": ["oh yeat yumyum", "No f** way", "don't care"]
+					},
+					{
+						"title": "Extra stream this week?",
+						"choices": ["Saturday", "Sunday", "Both!"]
+					},
+					{
+						"title": "Should we try hard mode?",
+						"choices": ["Let's go", "No way"]
+					},
+					{
+						"title": "Which boss first?",
+						"choices": ["The dragon", "The giant crab", "The lich"]
+					}
+				],
+				"predictions": [
+					{
+						"title": "Beat boss 1st try?",
+						"outcomes": ["Yes", "No"]
+					},
+					{
+						"title": "how fast do i end this level?",
+						"outcomes": ["Less than 5", "5 or more"]
+					},
+					{
+						"title": "I finish the game the evening?",
+						"outcomes": ["of course", "nope"]
+					}
+				],
+				"raids": [
+					{
+						"title": "First run, no guide, send help",
+						"category": "Hollow Knight: Silksong"
+					},
+					{
+						"title": "Building a cozy village with chat",
+						"category": "Minecraft"
+					},
+					{
+						"title": "Last stream before the holidays!",
+						"category": "Stardew Valley"
+					},
+					{
+						"title": "Speedrun practice, PB attempts",
+						"category": "Celeste"
+					}
+				]
+			}
+		},
+		"features": {
+			"video_play": "Play video",
+			"video_pause": "Pause video",
+			"title": "Few Twitchat {accent}",
+			"title_accent": "features",
+			"highlights": {
+				"antispam": {
+					"title": "Anti-spam",
+					"description": "Consecutive messages of a user appear as one single message",
+					"alt": "Consecutive messages of a viewer merged into one"
 				},
-				{
-					"icon":"youtube",
-					"image":"youtube_messages.png",
-					"title":"YouTube",
-					"description":"Connect up to 3 simultaneous YouTube live streams and receive their messages in one place"
+				"youtube": {
+					"title": "YouTube",
+					"description": "Connect up to 3 simultaneous YouTube live streams to receive their messages in one place",
+					"alt": "YouTube messages and events in Twitchat"
 				},
-				{
-					"icon":"merge",
-					"image":"merge_messages.gif",
-					"title":"Anti-spam",
-					"description":"Make all consecutive messages of a user appear as one single message"
+				"badges": {
+					"title": "Custom badges and usernames",
+					"description": "Create custom chat badges and set custom usernames to your viewers.\n<i>(only visible by you)</i>",
+					"alt": "Custom badges and usernames in the chat"
 				},
-				{
-					"icon":"badge",
-					"image":"custom_badges_name.gif",
-					"title":"Custom badges and usernames",
-					"description":"Create custom chat badges and set custom usernames to your viewers. This can be automated from channel point rewards, chat commands, subs, bits, ..."
+				"many_replies": {
+					"title": "Trending messages",
+					"description": "Get notified when a message generates a lot of replies. This helps you spot interesting or problematic messages.",
+					"alt": "Notice showing a message that received 7 replies in the chat"
 				},
-				{
-					"icon":"goxlr",
-					"image":"goxlr.png",
-					"title":"GoXLR",
-					"description":"Control Twitchat from your GoXLR and control your GoXLR from channel point rewards, subs, bit, ..."
+				"goxlr": {
+					"title": "GoXLR",
+					"description": "Control Twitchat from your GoXLR and control your GoXLR from Twitchat.\nRequires <a href='https://github.com/GoXLR-on-Linux/goxlr-utility/releases/latest ' target='_blank'>GoXLR Utility</a>.",
+					"alt": "GoXLR integration in Twitchat"
 				},
-				{
-					"icon":"elgato",
-					"image":"streamdeck.jpg",
-					"title":"Stream Deck™",
-					"description":"Scroll chat feed, move read mark, moderate messages, highlight them on stream, start emergency mode, ..."
+				"alert": {
+					"title": "Alert command",
+					"description": "Let your moderators get your attention with the <mark>!alert</mark> command",
+					"alt": "Alert command sent by a moderator"
 				},
-				{
-					"icon":"voicemod",
-					"image":"voicemod.webp",
-					"title":"Voicemod",
-					"description":"Control <a href='https://www.voicemod.net' target='_blank'>Voicemod</a> from Twitchat and automate actions when effect is changed"
+				"shoutout": {
+					"title": "Shoutout queue",
+					"description": "Twitch limits the number of shoutouts you can send.\nJust send them anyways, Twitchat will send them as soon as possible for you.",
+					"alt": "Pending shoutouts with the time left before each one"
 				},
-				{
-					"icon":"spotify",
-					"image":"musicPlayer.png",
-					"title":"Spotify",
-					"description":"Connect Twitchat with Spotify to display the current track on your stream or allow your viewers to add tracks to the queue"
-				},
-				{
-					"icon":"pin",
-					"video":"save.webm",
-					"title":"Save messages",
-					"description":"Save any message and find them back in a dedicated list"
-				},
-				{
-					"icon":"show",
-					"image":"spoiler.png",
-					"title":"Spoiler command",
-					"description":"Messages starting with <mark>||</mark> will be shown as spoilers.<br>Your mods will be able to set another user's message as spoiler by responding to it with the <mark>!spoiler</mark> command"
-				},
-				{
-					"icon":"search",
-					"image":"search.png",
-					"title":"Search messages",
-					"description":"Quickly search for messages containing any word with the <mark>/search</mark> command"
-				},
-				{
-					"icon":"alert",
-					"video":"alert.webm",
-					"title":"Alert command",
-					"description":"Let your moderator get your attention with a configurable alert command"
-				},
-				{
-					"icon":"emergency",
-					"video":"emergency.webm",
-					"title":"Emergency button",
-					"description":"Protect yourself from doxxing, hate raids and follow bot raids with the simple click of a configurable button"
-				},
-				{
-					"icon":"tts",
-					"image":"tts.gif",
-					"title":"Read messages out loud",
-					"description":"You can make Twitchat read any messages the way you want"
-				},
-				{
-					"icon":"hand",
-					"image":"greet.png",
-					"title":"Greet your viewers",
-					"description":"Twitchat remembers the first message of every viewer so you don't forget to greet them"
-				},
-				{
-					"icon":"checkmark",
-					"video":"readMark.webm",
-					"title":"Read mark",
-					"description":"Click any message so you remember where you stopped reading at"
-				},
-				{
-					"icon":"conversation",
-					"video":"conversation.webm",
-					"title":"Conversations",
-					"description":"Follow conversation between viewers with the simple click of a button"
-				},
-				{
-					"icon":"ticket",
-					"image":"raffle.gif",
-					"title":"Create a Raffle",
-					"description":"Let your viewers enter a raffle and pick one or multiple random winners"
-				},
-				{
-					"icon":"bingo",
-					"image":"bingo.gif",
-					"title":"Create a Bingo",
-					"description":"Let your viewers guess a random number, emote or message"
-				},
-				{
-					"icon":"voice",
-					"video":"voiceControl.webm",
-					"title":"Voice control",
-					"description":"Control the chat, create polls and predictions and much more with your voice thanks to the voice bot"
-				},
-				{
-					"icon":"broadcast",
-					"image":"triggers.png",
-					"title":"Automate actions",
-					"description":"Twitchat provides a <strong>Trigger</strong> system to control OBS, send messages on chat, control Spotify, create commands, react to channel points events, subs, cheers, polls, predictions, ..."
-				},
-				{
-					"icon":"params",
-					"title":"Twitchat also allows you to",
-					"items":[
-						"Receive whispers on chat and respond to them",
-						"See users not following you",
-						"Display your viewers' pronouns",
-						"Display BTTV, FFZ and 7TV emotes",
-						"Hide messages sent from your bots",
-						"See who's live amongst your followings to raid them",
-						"Send a shoutout with a simple click",
-						"Automatically see last stream info of a raider",
-						"Know when users enter/leave your chat",
-						"Replace badges by minified plain color versions",
-						"And much more..."
+				"triggers": {
+					"title": "Automate actions",
+					"description": "Twitchat provides a <strong>Trigger</strong> system to control OBS, send messages on chat, control Spotify, create commands, react to channel points events, subs, cheers, polls, predictions, ...",
+					"alt": "Trigger events: rewards, subs, cheers, timers, OBS, Spotify and more"
+				}
+			}
+		},
+		"more": {
+			"title": "And {accent} more",
+			"title_accent": "much",
+			"categories": {
+				"comfort": {
+					"title": "Chat comfort",
+					"items": [
+						"Read mark",
+						"Merge spammed messages",
+						"/search messages",
+						"Follow conversations",
+						"BTTV, FFZ, 7TV emotes",
+						"Viewers' pronouns",
+						"@:params.categories.tts",
+						"Automatic translation"
 					]
+				},
+				"moderation": {
+					"title": "Moderation",
+					"items": [
+						"Shoutouts queue",
+						"Emergency mode",
+						"send {'|'}{'|'}spoilers{'|'}{'|'}",
+						"!alert command for mods",
+						"Hide your bots",
+						"Non-followers indicator",
+						"Recent account indicator",
+						"One-click shoutouts",
+						"Who's live to raid",
+						"Raid history",
+						"Receive your DMs",
+						"Auto remod after timeout",
+						"Spot trending messages",
+						"Hate raid protection"
+					]
+				},
+				"engagement": {
+					"title": "Engagement",
+					"items": [
+						"Raffles and wheel",
+						"Bingo grids",
+						"Quizzes",
+						"Q&A sessions",
+						"Ending credits",
+						"Twitch polls\nand predictions",
+						"Chat polls",
+						"@:premium.cleanup.custom_badges",
+						"@:premium.cleanup.custom_usernames",
+						"Raider's last\nstream info"
+					]
+				},
+				"automation": {
+					"title": "Automation",
+					"items": [
+						"@:params.categories.triggers",
+						"OBS scenes and sources",
+						"Meld Studio scenes\nand sources",
+						"@:params.categories.chatcommands",
+						"Automatic/Scheduled\nmessages",
+						"Stream Deck™ and GoXLR"
+					]
+				}
+			}
+		},
+		"overlays": {
+			"title": "Shipped with {accent}",
+			"title_accent": "overlays",
+			"subtitle": "20+ overlays to make your stream more engaging",
+			"mock": {
+				"label": "Example of a stream with Twitchat overlays",
+				"deaths": "Deaths",
+				"poll_title": "Which boss next?",
+				"poll_choice1": "Dragon",
+				"poll_choice2": "Goblin",
+				"ad": "Ad in 28s"
+			}
+		},
+		"integrations": {
+			"title": "Connects with {accent}",
+			"title_accent": "other tools",
+			"subtitle": "Connect the tools you already use and control them from Twitchat",
+			"more": "and more…"
+		},
+		"premium": {
+			"title": "Go further with {accent}",
+			"title_accent": "Premium",
+			"subtitle": "Most of Twitchat is free. Premium raises some limits and unlocks a few more features",
+			"showBt": "Compare plans",
+			"hideBt": "Hide comparison"
+		},
+		"faq": {
+			"title": "FAQ",
+			"discord": "Still have a question? Ask it on Discord",
+			"items": [
+				{
+					"q": " Is Twitchat free?",
+					"i": "coin",
+					"a": "Yes!\nThe vast majority of what Twitchat offers is free. Some features are limited if you're not a premium member, but still accessible.\nOnly a few features, like the YouTube chat or the notifications from donation platforms such as Ko-fi, StreamElements or Patreon, are reserved for premium members."
+				},
+				{
+					"q": " Do I need to install something?",
+					"i": "download",
+					"a": "No.\nTwitchat runs in your browser. You can add it to your OBS docks, and also install it from Settings => Account => \"Install Twitchat\" if your browser supports it. This doesn't actually install Twitchat, but lets you open it in a browser window without an address bar or tabs."
+				},
+				{
+					"q": " Why does Twitchat ask for so many Twitch permissions?",
+					"i": "lock_fit",
+					"a": "To give you as many features as possible. Almost all of them are optional, but granting them all is recommended for the best experience."
+				},
+				{
+					"q": " Does Twitchat support music platforms other than Spotify?",
+					"i": "music",
+					"a": "No.\nSadly, the alternatives to Spotify generally don't offer anything comparable that would allow such a complete integration. Simply getting the current track is impossible with almost every other platform. Controlling playback is even less supported."
+				},
+				{
+					"q": " Can I use my channel points from Twitchat?",
+					"i": "channelPoints",
+					"a": "No.\nTwitch doesn't allow third-party apps to spend your channel points. However, you can manage your rewards and automate actions when they're redeemed."
+				},
+				{
+					"q": " Can I combine multiple streaming platforms?",
+					"i": "youtube,tiktok,twitch,kick",
+					"a": "Yes!\nTwitchat offers a full integration of Twitch and YouTube.\nYou can also connect TikTok through the <a href='https://tikfinity.zerody.one' target='_blank'>Tikfinity</a> app. Kick has no native integration, but the <a href='https://github.com/BlazingBeskar/kick-twitchat-connector' target='_blank'>Kick Twitchat Connector</a> app still lets you receive its messages."
+				},
+				{
+					"q": " Is Twitchat made by Twitch?",
+					"i": "twitch",
+					"a": "No.\nIt's an independent open-source project made by Durss. The sources are on <a href='https://github.com/Durss/Twitchat' target='_blank'>GitHub</a>."
 				}
 			]
 		},
-		"footer":{
-			"title":"Sources on",
-			"disclaimer":"Twitchat is NOT affiliated with <a href=\"https://twitch.tv\" target=\"_blank\">Twitch</a> by any means"
+		"cta": {
+			"title": "Try it on your next stream",
+			"description": "Log in with your Twitch account, it only takes a few seconds!"
+		},
+		"footer": {
+			"title": "Sources on",
+			"nav_label": "Footer",
+			"disclaimer": "Twitchat is NOT affiliated with <a href=\"https://twitch.tv\" target=\"_blank\">Twitch</a>"
 		}
 	}
 }
