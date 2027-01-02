@@ -14,6 +14,7 @@
 		},
 		"state": {
 			"choose_outcome": "Choose outcome",
+			"choose_outcome_aria": "Choose \"{CHOICE}\"",
 			"cancelBt": "Cancel prediction",
 			"outcome_confirm_title": "Confirm choice?",
 			"outcome_confirm_desc": "Do you confirm \"{CHOICE}\"?",

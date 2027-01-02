@@ -128,8 +128,18 @@
 				</template>
 
 				<template #right_actions>
-					<TTButton icon="copy" @click.stop="duplicate(entry)" v-if="!maxReached" />
-					<TTButton alert icon="trash" @click.stop="deleteEntry(entry)" />
+					<TTButton
+						icon="copy"
+						:aria-label="t('global.duplicate')"
+						@click.stop="duplicate(entry)"
+						v-if="!maxReached"
+					/>
+					<TTButton
+						alert
+						icon="trash"
+						:aria-label="t('global.delete')"
+						@click.stop="deleteEntry(entry)"
+					/>
 				</template>
 
 				<ChatCommandEntryForm :entry="entry" @change="save()" />

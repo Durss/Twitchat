@@ -293,6 +293,8 @@
 									<ClearButton
 										class="lockBt"
 										v-tooltip="t('bingo_grid.form.lock_bt_tt')"
+										:aria-label="t('bingo_grid.form.lock_bt_tt')"
+										:aria-pressed="element.lock"
 										:icon="element.lock ? 'lock' : 'unlock'"
 										@click.stop="element.lock = !element.lock"
 									></ClearButton>
@@ -300,6 +302,8 @@
 									<ClearButton
 										class="moveBt"
 										icon="move"
+										tabindex="-1"
+										aria-hidden="true"
 										v-if="!element.lock"
 									></ClearButton>
 								</div>

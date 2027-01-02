@@ -36,13 +36,20 @@
 						:copy="entry.id"
 						icon="id"
 						v-tooltip="t('global.copy_id')"
+						:aria-label="t('global.copy_id')"
 					/>
-					<TTButton @click.stop="storeBidWar.deleteBidWar(entry.id)" icon="trash" alert />
+					<TTButton
+						@click.stop="storeBidWar.deleteBidWar(entry.id)"
+						icon="trash"
+						:aria-label="t('global.delete')"
+						alert
+					/>
 				</template>
 
 				<template #left_actions>
 					<ToggleButton
 						:modelValue="entry.enabled"
+						:aria-label="t('global.enable')"
 						@change="onToggleEnabled(entry, $event)"
 						@click.stop
 						v-if="

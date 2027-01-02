@@ -15,7 +15,13 @@
 		:onHidden="onTooltipHidden"
 	>
 		<template #default>
-			<TTButton class="tooltipTrigger" icon="lock_fit" secondary small />
+			<TTButton
+				class="tooltipTrigger"
+				icon="lock_fit"
+				:aria-label="t('triggers.actions.chat.allowed_users')"
+				secondary
+				small
+			/>
 		</template>
 		<template #content>
 			<div class="title">
